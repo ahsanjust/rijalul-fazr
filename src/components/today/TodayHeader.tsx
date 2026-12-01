@@ -1,7 +1,8 @@
 "use client";
 
 import { memo, useState } from "react";
-import { HelpCircle } from "lucide-react";
+import Link from "next/link";
+import { HelpCircle, Home } from "lucide-react";
 import {
   formatBanglaDateHeader,
   formatBanglaHijriDate,
@@ -80,9 +81,14 @@ export const TodayHeader = memo(function TodayHeader({
       <div className="flex items-start justify-between gap-3 sm:gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-emerald-50">
-              রিজালুল-ফজর · JUST IKSS
-            </span>
+            <Link
+              href="/"
+              title="মূল পাতায় যান"
+              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-emerald-50 transition-colors hover:bg-white/25"
+            >
+              <Home className="h-3 w-3" />
+              মূল পাতা
+            </Link>
             <span className="inline-flex items-center rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-50">
               {toBanglaNumber(completedCount)}/৫ ওয়াক্ত
             </span>

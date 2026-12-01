@@ -736,14 +736,25 @@ export function ProfileView() {
               রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society (JUST
               IKSS)
             </p>
-            <a
-              href="https://www.facebook.com/JUST.IKSS"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-0.5 inline-block text-[#0e5b3a] hover:underline"
-            >
-              JUST IKSS অফিসিয়াল ফেসবুক পেজ →
-            </a>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/"
+                className="font-semibold text-[#0e5b3a] hover:underline"
+              >
+                মূল পাতা (হোম পেজ) →
+              </Link>
+              <span aria-hidden="true" className="text-[#d6d0c4]">
+                ·
+              </span>
+              <a
+                href="https://www.facebook.com/JUST.IKSS"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#0e5b3a] hover:underline"
+              >
+                JUST IKSS অফিসিয়াল ফেসবুক পেজ →
+              </a>
+            </div>
           </footer>
         </div>
       )}

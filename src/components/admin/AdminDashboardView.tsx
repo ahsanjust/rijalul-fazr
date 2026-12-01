@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
   Download,
   Flame,
+  Home,
   LogOut,
   Mail,
   RefreshCw,
@@ -239,10 +241,19 @@ export function AdminDashboardView() {
       <header className="islamic-pattern-bg rounded-b-[2rem] px-4 pt-5 pb-7 text-white shadow-sm sm:px-5 sm:pt-6 sm:pb-8">
         <div className="mx-auto max-w-4xl lg:max-w-5xl">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              অ্যাডমিন কনসোল · JUST IKSS
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                অ্যাডমিন কনসোল · JUST IKSS
+              </span>
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/25"
+              >
+                <Home className="h-3.5 w-3.5" />
+                মূল পাতা
+              </Link>
+            </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <button

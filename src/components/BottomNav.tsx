@@ -6,12 +6,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, Flame, Home, MoonStar, UserRound } from "lucide-react";
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "আজ", icon: Home },
+  { href: "/", label: "হোম", icon: Home },
+  { href: "/dashboard", label: "আজ", icon: MoonStar },
   { href: "/dashboard/progress", label: "অগ্রগতি", icon: BarChart3 },
   { href: "/dashboard/me", label: "আমি", icon: UserRound },
 ];
 
 function isNavItemActive(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/";
   return href === "/dashboard"
     ? pathname === "/dashboard"
     : pathname.startsWith(href);
@@ -31,7 +33,8 @@ export function DesktopTopNav() {
     <header className="sticky top-0 z-40 hidden border-b border-[#e8e3d7] bg-white shadow-[0_2px_10px_rgba(14,91,58,0.05)] lg:block">
       <div className="mx-auto flex h-15 max-w-5xl items-center justify-between gap-4 px-4">
         <Link
-          href="/dashboard"
+          href="/"
+          title="মূল পাতায় যান"
           className="flex items-center gap-2.5 transition-opacity hover:opacity-90"
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0e5b3a] text-white shadow-sm">
