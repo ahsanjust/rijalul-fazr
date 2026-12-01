@@ -339,9 +339,56 @@ export function formatBanglaHijriDate(dateStr: string): string {
   }
 }
 
+export const MAX_HISTORY_MONTHS = 3;
+
 export function formatBanglaMonthYear(monthStr: string): string {
   const [y, m] = monthStr.split("-").map(Number);
   return `${BANGLA_MONTHS[m - 1] ?? ""} ${toBanglaNumber(y)}`;
+}
+
+/**
+ * Shifts a YYYY-MM month string by `delta` months using UTC calendar arithmetic.
+ */
+export function shiftMonthString(monthStr: string, delta: number): string {
+  const [y, m] = monthStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1 + delta, 1, 12, 0, 0));
+  const yyyy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  return `${yyyy}-${mm}`;
+}
+
+/**
+ * Returns the inclusive [minMonth, maxMonth] YYYY-MM window allowed for analytics
+ * (no future months, and at most `maxBackMonths` into the past).
+ */
+export function getAllowedMonthRange(
+  currentMonth: string,
+  maxBackMonths = MAX_HISTORY_MONTHS
+): { minMonth: string; maxMonth: string } {
+  return {
+    minMonth: shiftMonthString(currentMonth, -Math.max(0, maxBackMonths)),
+    maxMonth: currentMonth,
+  };
+}
+
+/**
+ * Clamps a user-supplied month parameter into the allowed [minMonth, currentMonth] window.
+ */
+export function clampValidMonth(
+  rawMonth: string | null | undefined,
+  currentMonth: string,
+  maxBackMonths = MAX_HISTORY_MONTHS
+): string {
+  if (!rawMonth || !/^\d{4}-(0[1-9]|1[0-2])$/.test(rawMonth)) {
+    return currentMonth;
+  }
+  const { minMonth, maxMonth } = getAllowedMonthRange(
+    currentMonth,
+    maxBackMonths
+  );
+  if (rawMonth > maxMonth) return maxMonth;
+  if (rawMonth < minMonth) return minMonth;
+  return rawMonth;
 }
 
 /**

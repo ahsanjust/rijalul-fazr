@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import { formatBanglaMonthYear } from "@/lib/scoring";
+import {
+  formatBanglaMonthYear,
+  getAllowedMonthRange,
+  shiftMonthString,
+} from "@/lib/scoring";
 import { FajrCampaignCard } from "@/components/progress/FajrCampaignCard";
 import { StatsGrid } from "@/components/progress/StatsGrid";
 import { MonthlyHeatmap } from "@/components/progress/MonthlyHeatmap";
@@ -19,14 +23,6 @@ import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
 import type { LeaderboardResponse } from "@/lib/leaderboard";
 
 const LAST_MONTH_KEY = "analytics:last";
-
-function shiftMonth(monthStr: string, delta: number): string {
-  const [y, m] = monthStr.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1 + delta, 1, 12, 0, 0));
-  const yyyy = dt.getUTCFullYear();
-  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
-  return `${yyyy}-${mm}`;
-}
 
 export default function ProgressPage() {
   const [boot] = useState(() => {
@@ -97,8 +93,13 @@ export default function ProgressPage() {
           }
         }
 
-        // Warm the previous month so "<" navigation is instant.
-        void prefetchMonth(shiftMonth(json.month, -1));
+        // Warm the previous month (within allowed range) so "<" navigation is instant.
+        const currentMonth = json.todayStr.slice(0, 7);
+        const { minMonth } = getAllowedMonthRange(currentMonth);
+        const prevMonth = shiftMonthString(json.month, -1);
+        if (prevMonth >= minMonth) {
+          void prefetchMonth(prevMonth);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -123,6 +124,13 @@ export default function ProgressPage() {
     }
   }, []);
 
+  const currentMonth = data?.todayStr ? data.todayStr.slice(0, 7) : "";
+  const { minMonth, maxMonth } = currentMonth
+    ? getAllowedMonthRange(currentMonth)
+    : { minMonth: "", maxMonth: "" };
+  const canGoPrev = Boolean(month && minMonth && month > minMonth);
+  const canGoNext = Boolean(month && maxMonth && month < maxMonth);
+
   return (
     <div className="space-y-4 px-3 pt-6 pb-8 sm:px-4">
       {/* Header + Month Selector matching Muslim Bangla Progress screen */}
@@ -138,9 +146,9 @@ export default function ProgressPage() {
           <button
             type="button"
             aria-label="আগের মাস"
-            disabled={!month}
-            onClick={() => month && goToMonth(shiftMonth(month, -1))}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[#667068] transition-transform duration-100 active:scale-90 hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:opacity-40"
+            disabled={!canGoPrev}
+            onClick={() => canGoPrev && goToMonth(shiftMonthString(month, -1))}
+            className="flex h-7 w-7 items-center justify-center rounded-full text-[#667068] transition-transform duration-100 active:scale-90 hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -150,9 +158,9 @@ export default function ProgressPage() {
           <button
             type="button"
             aria-label="পরের মাস"
-            disabled={!month}
-            onClick={() => month && goToMonth(shiftMonth(month, 1))}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[#667068] transition-transform duration-100 active:scale-90 hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:opacity-40"
+            disabled={!canGoNext}
+            onClick={() => canGoNext && goToMonth(shiftMonthString(month, 1))}
+            className="flex h-7 w-7 items-center justify-center rounded-full text-[#667068] transition-transform duration-100 active:scale-90 hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

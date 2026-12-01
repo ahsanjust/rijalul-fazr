@@ -6,9 +6,11 @@ import {
   calculatePrayerScore,
   calculateSalahPoints,
   calculateWaqtPoints,
+  clampValidMonth,
   countCompletedWaqts,
   formatBanglaDateHeader,
   formatBanglaHijriDate,
+  getAllowedMonthRange,
   getHeatmapClassByCount,
   getSevenDayStrip,
   getWaqtMaxPoints,
@@ -17,6 +19,7 @@ import {
   normalizeNaflDetails,
   normalizePrayerLog,
   pointsToPercent,
+  shiftMonthString,
   toBanglaNumber,
 } from "@/lib/scoring";
 import { createEmptyPrayerLog } from "@/types/amal";
@@ -207,4 +210,27 @@ test("getHeatmapClassByCount maps completion counts to colour classes", () => {
   assert.match(getHeatmapClassByCount(4), /bg-emerald-500/);
   assert.match(getHeatmapClassByCount(5), /bg-emerald-700/);
   assert.match(getHeatmapClassByCount(9), /bg-emerald-700/);
+});
+
+test("month range helpers block future months and limit history to 3 months back", () => {
+  assert.equal(shiftMonthString("2026-12", -3), "2026-09");
+  assert.equal(shiftMonthString("2026-02", -3), "2025-11");
+  assert.equal(shiftMonthString("2026-12", 1), "2027-01");
+
+  const range = getAllowedMonthRange("2026-12");
+  assert.deepEqual(range, { minMonth: "2026-09", maxMonth: "2026-12" });
+
+  // Future months clamp to currentMonth
+  assert.equal(clampValidMonth("2027-01", "2026-12"), "2026-12");
+  assert.equal(clampValidMonth("2029-05", "2026-12"), "2026-12");
+
+  // Months older than 3 months clamp to minMonth
+  assert.equal(clampValidMonth("2026-08", "2026-12"), "2026-09");
+  assert.equal(clampValidMonth("2024-01", "2026-12"), "2026-09");
+
+  // Allowed months and invalid strings work safely
+  assert.equal(clampValidMonth("2026-10", "2026-12"), "2026-10");
+  assert.equal(clampValidMonth("2026-12", "2026-12"), "2026-12");
+  assert.equal(clampValidMonth("invalid", "2026-12"), "2026-12");
+  assert.equal(clampValidMonth(null, "2026-12"), "2026-12");
 });

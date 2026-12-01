@@ -5,6 +5,7 @@ import {
   calculateDailyPoints,
   calculateSalahPoints,
   calculateWaqtPoints,
+  clampValidMonth,
   countCompletedWaqts,
   getLocalDateString,
   getStatusField,
@@ -69,11 +70,7 @@ export async function GET(request: NextRequest) {
   const todayStr = getLocalDateString();
   const defaultMonth = todayStr.slice(0, 7);
   const monthParam = request.nextUrl.searchParams.get("month");
-  // Only YYYY-MM with months 01..12 are accepted; anything else falls back.
-  const monthMatch =
-    monthParam && /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam)
-      ? monthParam
-      : defaultMonth;
+  const monthMatch = clampValidMonth(monthParam, defaultMonth);
 
   const [yearNum, monthNum] = monthMatch.split("-").map(Number);
   const allDatesInMonth = getDaysInMonth(yearNum, monthNum - 1);

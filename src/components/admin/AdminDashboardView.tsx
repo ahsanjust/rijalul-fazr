@@ -22,8 +22,10 @@ import { invalidatePrefix } from "@/lib/clientCache";
 import {
   formatBanglaDateHeader,
   formatBanglaMonthYear,
+  getAllowedMonthRange,
   getWaqtMaxPoints,
   isPrayerDone,
+  shiftMonthString,
   toBanglaNumber,
 } from "@/lib/scoring";
 import {
@@ -35,14 +37,6 @@ import {
   PRAYER_STATUS_LABELS,
 } from "@/types/amal";
 import { AdminUserDetailModal } from "@/components/admin/AdminUserDetailModal";
-
-function shiftMonth(monthStr: string, delta: number): string {
-  const [y, m] = monthStr.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1 + delta, 1, 12, 0, 0));
-  const yyyy = dt.getUTCFullYear();
-  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
-  return `${yyyy}-${mm}`;
-}
 
 type FilterMode =
   | "all"
@@ -275,27 +269,46 @@ export function AdminDashboardView() {
               )}
 
               <div className="flex items-center gap-1 rounded-full bg-white/15 px-2 py-1">
-                <button
-                  type="button"
-                  aria-label="আগের মাস"
-                  disabled={!month}
-                  onClick={() => month && setMonth((p) => shiftMonth(p, -1))}
-                  className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/20 disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <span className="min-w-[92px] text-center text-xs font-semibold">
-                  {month ? formatBanglaMonthYear(month) : "..."}
-                </span>
-                <button
-                  type="button"
-                  aria-label="পরের মাস"
-                  disabled={!month}
-                  onClick={() => month && setMonth((p) => shiftMonth(p, 1))}
-                  className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/20 disabled:opacity-40"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
+                {(() => {
+                  const currentMonth = data?.todayStr
+                    ? data.todayStr.slice(0, 7)
+                    : "";
+                  const { minMonth, maxMonth } = currentMonth
+                    ? getAllowedMonthRange(currentMonth)
+                    : { minMonth: "", maxMonth: "" };
+                  const canPrev = Boolean(month && minMonth && month > minMonth);
+                  const canNext = Boolean(month && maxMonth && month < maxMonth);
+
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="আগের মাস"
+                        disabled={!canPrev}
+                        onClick={() =>
+                          canPrev && setMonth((p) => shiftMonthString(p, -1))
+                        }
+                        className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <span className="min-w-[92px] text-center text-xs font-semibold">
+                        {month ? formatBanglaMonthYear(month) : "..."}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="পরের মাস"
+                        disabled={!canNext}
+                        onClick={() =>
+                          canNext && setMonth((p) => shiftMonthString(p, 1))
+                        }
+                        className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </>
+                  );
+                })()}
               </div>
 
               <button
