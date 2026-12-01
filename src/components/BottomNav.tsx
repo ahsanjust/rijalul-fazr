@@ -10,7 +10,7 @@ import { toBanglaNumber } from "@/lib/scoring";
 import { NotificationBell } from "@/components/NotificationBell";
 
 const NAV_ITEMS = [
-  { href: "/", label: "হোম", icon: Home },
+  { href: "/", label: "মূল পাতা", icon: Home },
   { href: "/dashboard", label: "আজ", icon: MoonStar },
   { href: "/dashboard/progress", label: "অগ্রগতি", icon: BarChart3 },
   { href: "/dashboard/me", label: "আমি", icon: UserRound },

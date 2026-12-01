@@ -14,6 +14,7 @@ import {
   Award,
   CheckCircle2,
   CloudCheck,
+  Home,
   Loader2,
   Lock,
   LogOut,
@@ -363,9 +364,19 @@ export function ProfileView() {
             imageAlt="মসজিদে শিক্ষার্থীদের হালাকা"
             className="rounded-3xl p-5 sm:p-6"
           >
-            <p className="mb-3 text-xs font-semibold tracking-wide text-amber-200/95">
-              রিজালুল-ফজর · আমলের মুহাসাবা ও প্রোফাইল
-            </p>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold tracking-wide text-amber-200/95">
+                রিজালুল-ফজর · আমলের মুহাসাবা ও প্রোফাইল
+              </p>
+              <Link
+                href="/"
+                title="মূল পাতায় যান"
+                className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-white/20 bg-white/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-50 backdrop-blur-md transition-colors hover:bg-white/22"
+              >
+                <Home className="h-3 w-3" />
+                মূল পাতা
+              </Link>
+            </div>
             <div className="flex items-center gap-4">
               <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15 backdrop-blur-md">
                 <UserRound className="h-7 w-7" strokeWidth={1.8} />
@@ -705,11 +716,19 @@ export function ProfileView() {
                   </p>
                 </div>
 
+                <Link
+                  href="/"
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-[#bfe0cc] bg-[#f4faf6] py-3 text-sm font-semibold text-[#0e5b3a] transition-colors hover:bg-[#e7f3ec] active:scale-[0.98]"
+                >
+                  <Home className="h-4 w-4" />
+                  মূল পাতায় (হোম পেজ) ফিরে যান
+                </Link>
+
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
                   disabled={loggingOut}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 py-3 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 py-3 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {loggingOut ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

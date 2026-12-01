@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Home } from "lucide-react";
 import {
   formatBanglaMonthYear,
   getAllowedMonthRange,
@@ -144,10 +144,20 @@ export default function ProgressPage() {
       >
         <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-semibold tracking-wide text-amber-200/95">
-              রিজালুল-ফজর · আপনার আমলের যাত্রা
-            </p>
-            <h1 className="mt-0.5 text-2xl font-bold text-white">অগ্রগতি</h1>
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <Link
+                href="/"
+                title="মূল পাতায় যান"
+                className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-white/20 bg-white/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-50 backdrop-blur-md transition-colors hover:bg-white/22"
+              >
+                <Home className="h-3 w-3" />
+                মূল পাতা
+              </Link>
+              <p className="text-xs font-semibold tracking-wide text-amber-200/95">
+                রিজালুল-ফজর · আপনার আমলের যাত্রা
+              </p>
+            </div>
+            <h1 className="text-2xl font-bold text-white">অগ্রগতি</h1>
             <p className="mt-1 text-xs text-emerald-100/85">
               দৈনিক ধারাবাহিকতা, হিটম্যাপ ও ওয়াক্তভিত্তিক মূল্যায়ন
             </p>
