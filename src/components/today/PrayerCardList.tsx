@@ -107,7 +107,9 @@ interface PrayerCardListProps {
   log: DailyPrayerLog;
   gender: Gender;
   savingState: "idle" | "saving" | "saved" | "error";
-  onChangeLog: (updated: DailyPrayerLog) => void;
+  onChangeLog: (
+    updater: DailyPrayerLog | ((prev: DailyPrayerLog) => DailyPrayerLog)
+  ) => void;
   onRetrySave?: () => void;
 }
 
@@ -139,31 +141,35 @@ export const PrayerCardList = memo(function PrayerCardList({
 
   function toggleExtraAmal(key: ExtraAmalKey) {
     if (key === "nafl_prayer") {
-      const nextNafl = !hasAnyNaflDone(log);
-      onChangeLog({
-        ...log,
-        nafl_prayer: nextNafl,
-        nafl_details: nextNafl ? log.nafl_details : {},
+      onChangeLog((prev) => {
+        const nextNafl = !hasAnyNaflDone(prev);
+        return {
+          ...prev,
+          nafl_prayer: nextNafl,
+          nafl_details: nextNafl ? prev.nafl_details : {},
+        };
       });
       return;
     }
-    onChangeLog({
-      ...log,
-      [key]: !log[key],
-    });
+    onChangeLog((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
   }
 
   function toggleNaflSubitem(subKey: NaflDetailKey) {
-    const currentDetails = log.nafl_details ?? {};
-    const nextDetails = {
-      ...currentDetails,
-      [subKey]: !currentDetails[subKey],
-    };
-    const anySub = NAFL_SUBITEMS.some((item) => Boolean(nextDetails[item.key]));
-    onChangeLog({
-      ...log,
-      nafl_details: nextDetails,
-      nafl_prayer: anySub,
+    onChangeLog((prev) => {
+      const currentDetails = prev.nafl_details ?? {};
+      const nextDetails = {
+        ...currentDetails,
+        [subKey]: !currentDetails[subKey],
+      };
+      const anySub = NAFL_SUBITEMS.some((item) => Boolean(nextDetails[item.key]));
+      return {
+        ...prev,
+        nafl_details: nextDetails,
+        nafl_prayer: anySub,
+      };
     });
   }
 
@@ -177,21 +183,33 @@ export const PrayerCardList = memo(function PrayerCardList({
     const sunnahField = getSunnahField(prayer);
     const jamatField = getJamatField(prayer);
 
-    const next: DailyPrayerLog = {
-      ...log,
+    onChangeLog((prev) => ({
+      ...prev,
       [statusField]: status,
       ...(status === "pending" || status === "excused"
         ? { [jamatField]: false }
         : {}),
       ...(status === "pending" ? { [sunnahField]: false } : {}),
-    };
-    onChangeLog(next);
+    }));
   }
 
   function toggleQuickDone(prayer: PrayerName) {
     const statusField = getStatusField(prayer);
-    const current = log[statusField];
-    updatePrayerStatus(prayer, isPrayerDone(current) ? "pending" : "ontime");
+    const sunnahField = getSunnahField(prayer);
+    const jamatField = getJamatField(prayer);
+
+    onChangeLog((prev) => {
+      const nextStatus: PrayerStatus = isPrayerDone(prev[statusField])
+        ? "pending"
+        : "ontime";
+      return {
+        ...prev,
+        [statusField]: nextStatus,
+        ...(nextStatus === "pending"
+          ? { [jamatField]: false, [sunnahField]: false }
+          : {}),
+      };
+    });
   }
 
   function toggleBooleanField(
@@ -199,18 +217,19 @@ export const PrayerCardList = memo(function PrayerCardList({
   ) {
     const prayer = field.split("_")[0] as PrayerName;
     const statusField = getStatusField(prayer);
-    const currentStatus = log[statusField];
-    const nextValue = !log[field];
 
-    const next: DailyPrayerLog = {
-      ...log,
-      [field]: nextValue,
-      // Auto-mark prayer ontime if user checks sunnah/jamat from pending
-      ...(nextValue && currentStatus === "pending"
-        ? { [statusField]: "ontime" as PrayerStatus }
-        : {}),
-    };
-    onChangeLog(next);
+    onChangeLog((prev) => {
+      const currentStatus = prev[statusField];
+      const nextValue = !prev[field];
+      return {
+        ...prev,
+        [field]: nextValue,
+        // Auto-mark prayer ontime if user checks sunnah/jamat from pending
+        ...(nextValue && currentStatus === "pending"
+          ? { [statusField]: "ontime" as PrayerStatus }
+          : {}),
+      };
+    });
   }
 
   const showSalah = sectionFilter === "all" || sectionFilter === "salah";
@@ -556,10 +575,10 @@ export const PrayerCardList = memo(function PrayerCardList({
                           <button
                             type="button"
                             onClick={() =>
-                              onChangeLog({
-                                ...log,
-                                witr_done: !log.witr_done,
-                              })
+                              onChangeLog((prev) => ({
+                                ...prev,
+                                witr_done: !prev.witr_done,
+                              }))
                             }
                             className="flex w-full items-center gap-3 text-left"
                           >
@@ -854,9 +873,10 @@ export const PrayerCardList = memo(function PrayerCardList({
               value={note}
               maxLength={500}
               rows={3}
-              onChange={(event) =>
-                onChangeLog({ ...log, note: event.target.value })
-              }
+              onChange={(event) => {
+                const nextNote = event.target.value;
+                onChangeLog((prev) => ({ ...prev, note: nextNote }));
+              }}
               placeholder="আজকের নামাজ বা আমল নিয়ে কোনো অনুভূতি বা শিক্ষা..."
               className="w-full resize-none rounded-xl border border-[#e8e3d7] bg-[#faf8f3] p-3 text-sm text-[#1a241d] outline-none transition-colors placeholder:text-[#667068]/70 focus:border-[#0e5b3a] focus:bg-white"
             />

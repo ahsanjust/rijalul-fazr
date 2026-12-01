@@ -34,6 +34,10 @@ interface DailyApiResponse {
 const META_KEY = "daily:meta";
 const SAVE_DEBOUNCE_MS = 250;
 
+export type DailyLogUpdater =
+  | DailyPrayerLog
+  | ((prev: DailyPrayerLog) => DailyPrayerLog);
+
 export default function DashboardTodayPage() {
   const [boot] = useState(() => {
     const meta = getCache<DailyApiResponse>(META_KEY)?.data;
@@ -72,13 +76,12 @@ export default function DashboardTodayPage() {
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seqByDateRef = useRef<Map<string, number>>(new Map());
   const userIdRef = useRef(userId);
-  const activeLogRef = useRef(log);
+  const latestLogRef = useRef<DailyPrayerLog>(log);
   const aliveRef = useRef(true);
 
   useEffect(() => {
     userIdRef.current = userId;
-    activeLogRef.current = log;
-  }, [userId, log]);
+  }, [userId]);
 
   const persistLog = useCallback(
     async (logToSave: DailyPrayerLog, ownerId?: string) => {
@@ -91,7 +94,7 @@ export default function DashboardTodayPage() {
 
       // Keep a local draft until the server confirms persistence.
       writePendingLog(effectiveUserId, logToSave);
-      if (aliveRef.current && activeLogRef.current.log_date === targetDate) {
+      if (aliveRef.current && latestLogRef.current.log_date === targetDate) {
         setSavingState("saving");
       }
 
@@ -110,7 +113,7 @@ export default function DashboardTodayPage() {
           if (
             aliveRef.current &&
             isLatestForDate &&
-            activeLogRef.current.log_date === targetDate
+            latestLogRef.current.log_date === targetDate
           ) {
             setSavingState("error");
           }
@@ -144,7 +147,7 @@ export default function DashboardTodayPage() {
         if (
           aliveRef.current &&
           isLatestForDate &&
-          activeLogRef.current.log_date === targetDate
+          latestLogRef.current.log_date === targetDate
         ) {
           setSavingState("saved");
         }
@@ -154,7 +157,7 @@ export default function DashboardTodayPage() {
         if (
           aliveRef.current &&
           isLatestForDate &&
-          activeLogRef.current.log_date === targetDate
+          latestLogRef.current.log_date === targetDate
         ) {
           setSavingState("error");
         }
@@ -188,7 +191,7 @@ export default function DashboardTodayPage() {
       flushPendingSave();
     };
     const handleOnline = () => {
-      const currentDate = activeLogRef.current.log_date;
+      const currentDate = latestLogRef.current.log_date;
       if (!currentDate) return;
       const unsynced = readPendingLog(userIdRef.current, currentDate);
       if (unsynced) {
@@ -259,6 +262,7 @@ export default function DashboardTodayPage() {
         }
 
         if (localDraft) {
+          latestLogRef.current = localDraft;
           setLog(localDraft);
           setWeekCounts({
             ...(json.weekCounts ?? {}),
@@ -268,6 +272,7 @@ export default function DashboardTodayPage() {
           return;
         }
 
+        latestLogRef.current = json.log;
         setLog(json.log);
         setWeekCounts(json.weekCounts ?? {});
       } catch {
@@ -298,6 +303,7 @@ export default function DashboardTodayPage() {
       setSelectedDate(date);
 
       if (localDraft) {
+        latestLogRef.current = localDraft;
         setLog(localDraft);
         setWeekCounts((prev) => ({
           ...prev,
@@ -305,6 +311,7 @@ export default function DashboardTodayPage() {
         }));
         setLoading(false);
       } else if (cached) {
+        latestLogRef.current = cached.log;
         setLog(cached.log);
         setGender(cached.gender);
         if (typeof cached.userName === "string") setUserName(cached.userName);
@@ -312,7 +319,9 @@ export default function DashboardTodayPage() {
         setLoading(false);
       } else {
         // Clear stale log while loading so another day's values can never be saved into this date.
-        setLog(createEmptyPrayerLog(""));
+        const empty = createEmptyPrayerLog("");
+        latestLogRef.current = empty;
+        setLog(empty);
         setSavingState("idle");
         setLoading(true);
       }
@@ -321,7 +330,11 @@ export default function DashboardTodayPage() {
   );
 
   const handleChangeLog = useCallback(
-    (updated: DailyPrayerLog) => {
+    (updater: DailyLogUpdater) => {
+      const base = latestLogRef.current;
+      if (!base.log_date) return;
+
+      const updated = typeof updater === "function" ? updater(base) : updater;
       if (!updated.log_date) return;
 
       const nextPoints = calculateDailyPoints(updated, gender);
@@ -333,8 +346,9 @@ export default function DashboardTodayPage() {
         daily_score: nextScore,
       };
 
-      // Persist immediately in localStorage draft + optimistic memory state so
-      // even an instant crash or dropped network never loses the user's tap.
+      // Update synchronous ref immediately so back-to-back taps in the same
+      // frame never clobber one another, plus write localStorage draft backup.
+      latestLogRef.current = optimistic;
       writePendingLog(userIdRef.current, optimistic);
       setLog(optimistic);
       setWeekCounts((prev) => ({
@@ -367,7 +381,7 @@ export default function DashboardTodayPage() {
   );
 
   const handleRetrySave = useCallback(() => {
-    const current = pendingLogRef.current ?? activeLogRef.current;
+    const current = pendingLogRef.current ?? latestLogRef.current;
     if (!current.log_date) return;
     pendingLogRef.current = null;
     if (saveTimerRef.current) {
