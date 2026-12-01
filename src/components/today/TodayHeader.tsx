@@ -13,6 +13,7 @@ import { MAX_DAILY_POINTS } from "@/types/amal";
 import { ScoringGuideModal } from "@/components/ScoringGuideModal";
 import { LivePrayerClockBar } from "@/components/today/LivePrayerClockBar";
 import { AtmosphericHeader } from "@/components/AtmosphericHeader";
+import { NotificationBell } from "@/components/NotificationBell";
 
 interface TodayHeaderProps {
   todayStr: string;
@@ -107,6 +108,7 @@ export const TodayHeader = memo(function TodayHeader({
               <HelpCircle className="h-3.5 w-3.5" />
               নিয়মাবলি
             </button>
+            <NotificationBell variant="header" />
           </div>
           {firstName && (
             <p className="mt-2 text-xs font-semibold text-amber-200/95">

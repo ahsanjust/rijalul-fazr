@@ -2,10 +2,12 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import {
+  BellPlus,
   CalendarDays,
   CheckCircle2,
   Loader2,
   Mail,
+  Send,
   ShieldCheck,
   Trash2,
   UserCog,
@@ -17,6 +19,7 @@ import {
   EXTRA_AMAL_METADATA,
   Gender,
   MAX_DAILY_POINTS,
+  NotificationKind,
   PRAYER_METADATA,
   PRAYER_STATUS_LABELS,
   UserRole,
@@ -29,7 +32,7 @@ interface AdminUserDetailModalProps {
   onUserDeleted: (userId: string) => void;
 }
 
-type ModalTab = "overview" | "logs" | "manage";
+type ModalTab = "overview" | "logs" | "manage" | "notify";
 
 function formatShortIsoDate(iso?: string | null): string {
   if (!iso) return "নেই";
@@ -53,6 +56,14 @@ export function AdminUserDetailModal({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [feedback, setFeedback] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+  const [notifTitle, setNotifTitle] = useState("");
+  const [notifMessage, setNotifMessage] = useState("");
+  const [notifKind, setNotifKind] = useState<NotificationKind>("reminder");
+  const [sendingNotif, setSendingNotif] = useState(false);
+  const [notifStatus, setNotifStatus] = useState<{
     type: "ok" | "err";
     text: string;
   } | null>(null);
@@ -211,6 +222,7 @@ export function AdminUserDetailModal({
                 label: `দৈনিক হিসাব (${toBanglaNumber(user.recentLogs?.length ?? 0)})`,
               },
               { id: "manage", label: "এডিট ও নিয়ন্ত্রণ" },
+              { id: "notify", label: "নোটিফিকেশন পাঠান" },
             ] as const
           ).map((t) => (
             <button
@@ -576,6 +588,134 @@ export function AdminUserDetailModal({
                 )}
               </div>
             </div>
+          )}
+
+          {tab === "notify" && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setNotifStatus(null);
+                if (!notifTitle.trim() || !notifMessage.trim()) {
+                  setNotifStatus({
+                    type: "err",
+                    text: "শিরোনাম ও বার্তা উভয়ই লিখুন।",
+                  });
+                  return;
+                }
+                setSendingNotif(true);
+                try {
+                  const res = await fetch("/api/admin/notifications", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      recipientId: user.id,
+                      kind: notifKind,
+                      title: notifTitle.trim(),
+                      message: notifMessage.trim(),
+                    }),
+                  });
+                  const json = (await res.json().catch(() => null)) as {
+                    error?: string;
+                  } | null;
+                  if (!res.ok) {
+                    throw new Error(json?.error ?? "পাঠানো যায়নি।");
+                  }
+                  setNotifTitle("");
+                  setNotifMessage("");
+                  setNotifStatus({
+                    type: "ok",
+                    text: `${user.full_name}-এর কাছে নোটিফিকেশন পাঠানো হয়েছে।`,
+                  });
+                } catch (err) {
+                  setNotifStatus({
+                    type: "err",
+                    text:
+                      err instanceof Error
+                        ? err.message
+                        : "নোটিফিকেশন পাঠানো যায়নি।",
+                  });
+                } finally {
+                  setSendingNotif(false);
+                }
+              }}
+              className="space-y-4 rounded-2xl border border-[#e8e3d7] bg-white p-4"
+            >
+              <div className="flex items-center gap-2 text-xs font-bold text-[#1a241d]">
+                <BellPlus className="h-4 w-4 text-[#0e5b3a]" />
+                {user.full_name}-কে ব্যক্তিগত নোটিফিকেশন পাঠান (ওয়ান-ওয়ে)
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#1a241d]">
+                  ধরন
+                </label>
+                <select
+                  value={notifKind}
+                  onChange={(e) =>
+                    setNotifKind(e.target.value as NotificationKind)
+                  }
+                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs outline-none focus:border-[#0e5b3a]"
+                >
+                  <option value="reminder">রিমাইন্ডার</option>
+                  <option value="info">সাধারণ ঘোষণা</option>
+                  <option value="campaign">ক্যাম্পেইন</option>
+                  <option value="urgent">জরুরি বিজ্ঞপ্তি</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#1a241d]">
+                  শিরোনাম
+                </label>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={notifTitle}
+                  onChange={(e) => setNotifTitle(e.target.value)}
+                  placeholder="যেমন: ফজরের জামাতে নিয়মিত থাকার অনুরোধ"
+                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs outline-none focus:border-[#0e5b3a]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#1a241d]">
+                  বার্তা
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={1000}
+                  value={notifMessage}
+                  onChange={(e) => setNotifMessage(e.target.value)}
+                  placeholder="সদস্যের উদ্দেশ্যে সংক্ষিপ্ত ও আন্তরিক বার্তা লিখুন..."
+                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs outline-none focus:border-[#0e5b3a]"
+                />
+              </div>
+
+              {notifStatus && (
+                <p
+                  className={`rounded-xl px-3 py-2 text-xs font-medium ${
+                    notifStatus.type === "ok"
+                      ? "bg-[#e7f3ec] text-[#0e5b3a]"
+                      : "bg-red-50 text-red-700"
+                  }`}
+                >
+                  {notifStatus.text}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={sendingNotif}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0e5b3a] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0b492e] disabled:opacity-60"
+              >
+                {sendingNotif ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+                {sendingNotif ? "পাঠানো হচ্ছে..." : "নোটিফিকেশন পাঠান"}
+              </button>
+            </form>
           )}
         </div>
       </div>

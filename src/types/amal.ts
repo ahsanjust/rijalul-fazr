@@ -319,6 +319,37 @@ export const PRAYER_STATUS_LABELS: Record<
   },
 };
 
+export type NotificationKind = "info" | "campaign" | "reminder" | "urgent";
+
+export interface CampaignSettings {
+  campaignDays: number;
+  campaignTitle: string;
+  announcementText: string;
+  startDate: string | null;
+  updatedAt: string | null;
+  tableReady?: boolean;
+}
+
+export interface AppNotification {
+  id: string;
+  recipientId: string | null;
+  title: string;
+  message: string;
+  kind: NotificationKind;
+  createdAt: string;
+  isRead: boolean;
+}
+
+export interface AdminNotificationRecord {
+  id: string;
+  recipientId: string | null;
+  recipientName: string;
+  title: string;
+  message: string;
+  kind: NotificationKind;
+  createdAt: string;
+}
+
 export function createEmptyPrayerLog(dateStr: string): DailyPrayerLog {
   return {
     log_date: dateStr,

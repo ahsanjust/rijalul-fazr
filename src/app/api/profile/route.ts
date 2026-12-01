@@ -67,7 +67,7 @@ function computeProfileSummary(
   };
 }
 
-const DEFAULT_FAJR_GOAL_DAYS = 40;
+const DEFAULT_FAJR_GOAL_DAYS = 30;
 
 function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });

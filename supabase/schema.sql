@@ -9,7 +9,7 @@ create table if not exists public.profiles (
   full_name text not null default '',
   gender text not null default 'male' check (gender in ('male', 'female')),
   role text not null default 'member' check (role in ('member', 'admin')),
-  fajr_goal_days integer not null default 40 check (fajr_goal_days >= 1 and fajr_goal_days <= 365),
+  fajr_goal_days integer not null default 30 check (fajr_goal_days >= 1 and fajr_goal_days <= 365),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -136,3 +136,76 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
+
+-- Ensure existing profiles default aligns with 30-day campaign
+alter table public.profiles
+  alter column fajr_goal_days set default 30;
+
+-- 3. Global Campaign Settings (Admin-controlled duration & pinned announcement)
+create table if not exists public.campaign_settings (
+  id integer primary key default 1 check (id = 1),
+  campaign_days integer not null default 30 check (campaign_days >= 1 and campaign_days <= 365),
+  campaign_title text not null default 'রিজালুল-ফজর ক্যাম্পেইন',
+  announcement_text text not null default '',
+  start_date date,
+  updated_by uuid references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.campaign_settings (id, campaign_days, campaign_title)
+values (1, 30, 'রিজালুল-ফজর ক্যাম্পেইন')
+on conflict (id) do nothing;
+
+alter table public.campaign_settings enable row level security;
+
+drop policy if exists "Anyone can read campaign settings" on public.campaign_settings;
+create policy "Anyone can read campaign settings"
+  on public.campaign_settings for select
+  using (true);
+
+drop policy if exists "Admins manage campaign settings" on public.campaign_settings;
+create policy "Admins manage campaign settings"
+  on public.campaign_settings for all
+  using (public.is_admin())
+  with check (public.is_admin());
+
+-- 4. One-way Admin Notifications (Broadcast when recipient_id is null, or Direct per user)
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  recipient_id uuid references auth.users(id) on delete cascade,
+  title text not null,
+  message text not null,
+  kind text not null default 'info' check (kind in ('info', 'campaign', 'reminder', 'urgent')),
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_notifications_recipient_created
+  on public.notifications (recipient_id, created_at desc);
+
+create table if not exists public.notification_reads (
+  notification_id uuid not null references public.notifications(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  read_at timestamptz not null default now(),
+  primary key (notification_id, user_id)
+);
+
+alter table public.notifications enable row level security;
+alter table public.notification_reads enable row level security;
+
+drop policy if exists "Users view broadcast and own notifications" on public.notifications;
+create policy "Users view broadcast and own notifications"
+  on public.notifications for select
+  using (recipient_id is null or recipient_id = auth.uid() or public.is_admin());
+
+drop policy if exists "Admins create and delete notifications" on public.notifications;
+create policy "Admins create and delete notifications"
+  on public.notifications for all
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "Users manage own notification reads" on public.notification_reads;
+create policy "Users manage own notification reads"
+  on public.notification_reads for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);

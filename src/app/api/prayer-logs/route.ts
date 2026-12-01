@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { DEFAULT_CAMPAIGN_DAYS } from "@/lib/campaign";
+import { getCampaignSettingsServer } from "@/lib/campaignServer";
 import {
   calculateDailyPoints,
   countCompletedWaqts,
@@ -45,7 +47,7 @@ export async function GET(request: NextRequest) {
       log: createEmptyPrayerLog(dateStr),
       gender: "male" as Gender,
       userName: "",
-      fajrGoalDays: 40,
+      fajrGoalDays: DEFAULT_CAMPAIGN_DAYS,
       weekCounts: Object.fromEntries(strip.map((d) => [d.date, 0])),
     });
   }
@@ -57,7 +59,7 @@ export async function GET(request: NextRequest) {
       log: createEmptyPrayerLog(dateStr),
       gender: "male" as Gender,
       userName: "",
-      fajrGoalDays: 40,
+      fajrGoalDays: DEFAULT_CAMPAIGN_DAYS,
       weekCounts: Object.fromEntries(strip.map((d) => [d.date, 0])),
     });
   }
@@ -73,7 +75,7 @@ export async function GET(request: NextRequest) {
   const stripStart = strip[0]?.date ?? todayStr;
   const stripEnd = strip[strip.length - 1]?.date ?? todayStr;
 
-  const [logRes, profileRes, weekRes] = await Promise.all([
+  const [logRes, profileRes, weekRes, campaign] = await Promise.all([
     supabase
       .from("prayer_logs")
       .select("*")
@@ -91,6 +93,7 @@ export async function GET(request: NextRequest) {
       .eq("user_id", user.id)
       .gte("log_date", stripStart)
       .lte("log_date", stripEnd),
+    getCampaignSettingsServer(),
   ]);
 
   const weekCounts: Record<string, number> = {};
@@ -113,7 +116,7 @@ export async function GET(request: NextRequest) {
     log,
     gender,
     userName: profileRes.data?.full_name ?? "",
-    fajrGoalDays: profileRes.data?.fajr_goal_days ?? 40,
+    fajrGoalDays: campaign.campaignDays,
     weekCounts,
   });
 }

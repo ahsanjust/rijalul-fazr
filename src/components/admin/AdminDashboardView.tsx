@@ -23,6 +23,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { invalidatePrefix } from "@/lib/clientCache";
 import { AtmosphericHeader } from "@/components/AtmosphericHeader";
+import { AdminCampaignAndNotifications } from "@/components/admin/AdminCampaignAndNotifications";
 import {
   formatBanglaDateHeader,
   formatBanglaMonthYear,
@@ -434,6 +435,13 @@ export function AdminDashboardView() {
                 </p>
               </div>
             </section>
+
+            {/* Admin Campaign Control & One-Way Notification Center */}
+            <AdminCampaignAndNotifications
+              todayStr={data.todayStr}
+              users={data.users}
+              onCampaignSaved={() => void loadStats(month, true)}
+            />
 
             {/* Org-wide 5 Waqt + Extra Breakdown */}
             <section className="mb-card p-4 sm:p-5">

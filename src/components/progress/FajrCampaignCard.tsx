@@ -34,7 +34,7 @@ export const FajrCampaignCard = memo(function FajrCampaignCard({
   fajrGoalDays,
   fajrCompletedInWindow,
 }: FajrCampaignCardProps) {
-  const goal = fajrGoalDays > 0 ? fajrGoalDays : 40;
+  const goal = fajrGoalDays > 0 ? fajrGoalDays : 30;
   const streak = Math.max(0, currentFajrStreak);
   const percent = Math.min(100, Math.round((streak / goal) * 100));
   const remaining = Math.max(0, goal - streak);

@@ -396,7 +396,7 @@ export async function GET(request: NextRequest) {
       lastLogDate,
       gender,
       role: p.role === "admin" ? "admin" : "member",
-      fajr_goal_days: p.fajr_goal_days ?? 40,
+      fajr_goal_days: p.fajr_goal_days ?? 30,
       joined_at: p.created_at ?? "",
       todayCompletedCount,
       todayPoints,

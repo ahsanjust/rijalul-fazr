@@ -16,6 +16,13 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { toBanglaNumber } from "@/lib/scoring";
+import { DEFAULT_CAMPAIGN_DAYS } from "@/lib/campaign";
+import { getCampaignSettingsServer } from "@/lib/campaignServer";
+
+async function CampaignDaysLabel() {
+  const { campaignDays } = await getCampaignSettingsServer();
+  return <>{toBanglaNumber(campaignDays)}</>;
+}
 
 const FEATURES = [
   {
@@ -26,7 +33,7 @@ const FEATURES = [
   },
   {
     icon: CalendarDays,
-    title: "৪০ দিনের ফজর চ্যালেঞ্জ ও ধারা",
+    title: "৩০ দিনের ফজর চ্যালেঞ্জ ও ধারা",
     description:
       "ফজর ক্যাম্পেইন স্ট্রিক, মাসিক ক্যালেন্ডার হিটম্যাপ ও দৈনিক স্কোর গ্রাফ দেখুন এক নজরে।",
   },
@@ -249,8 +256,11 @@ export default function Home() {
 
               <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-emerald-50/90 sm:text-[15px]">
                 যবিপ্রবির শিক্ষার্থীদের আত্মিক উন্নয়ন ও আমলের ধারাবাহিকতা ধরে
-                রাখতে ৪০ দিনের{" "}
-                <strong className="text-white">রিজালুল-ফজর</strong>{" "}
+                রাখতে{" "}
+                <Suspense fallback={toBanglaNumber(DEFAULT_CAMPAIGN_DAYS)}>
+                  <CampaignDaysLabel />
+                </Suspense>{" "}
+                দিনের <strong className="text-white">রিজালুল-ফজর</strong>{" "}
                 ক্যাম্পেইন। প্রতিদিনের {toBanglaNumber(5)} ওয়াক্ত নামাজ, সুন্নত,
                 জামাত, কুরআন তিলাওয়াত ও সকাল-সন্ধ্যার জিকির হিসাব রাখুন সহজেই।
               </p>
@@ -415,7 +425,10 @@ export default function Home() {
           <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
             <div className="max-w-xl">
               <p className="text-xs font-semibold text-amber-200">
-                ৪০ দিনের রিজালুল-ফজর চ্যালেঞ্জ
+                <Suspense fallback={toBanglaNumber(DEFAULT_CAMPAIGN_DAYS)}>
+                  <CampaignDaysLabel />
+                </Suspense>{" "}
+                দিনের রিজালুল-ফজর চ্যালেঞ্জ
               </p>
               <h2 className="mt-1 text-xl font-bold sm:text-2xl">
                 আজ থেকেই নিজের আমলের হিসাব রাখা শুরু করুন

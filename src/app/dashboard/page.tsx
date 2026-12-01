@@ -10,6 +10,7 @@ import {
 import { createEmptyPrayerLog, DailyPrayerLog, Gender } from "@/types/amal";
 import { TodayHeader } from "@/components/today/TodayHeader";
 import { PrayerCardList } from "@/components/today/PrayerCardList";
+import { CampaignAnnouncementBanner } from "@/components/today/CampaignAnnouncementBanner";
 import {
   getCache,
   invalidatePrefix,
@@ -409,6 +410,12 @@ export default function DashboardTodayPage() {
         weekCounts={weekCounts}
         userName={userName}
       />
+
+      {todayStr && (
+        <div className="px-3 pt-3 sm:px-4">
+          <CampaignAnnouncementBanner todayStr={todayStr} />
+        </div>
+      )}
 
       {loading ? (
         <div className="space-y-3 px-4 pt-4">

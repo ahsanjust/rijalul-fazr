@@ -246,7 +246,7 @@ export default function LoginPage() {
                 <ul className="mt-5 space-y-2.5 text-xs text-emerald-50/90">
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-[#f2d06b]" />
-                    <span>৪০ দিনের রিজালুল-ফজর চ্যালেঞ্জ ও স্ট্রিক</span>
+                    <span>৩০ দিনের রিজালুল-ফজর চ্যালেঞ্জ ও স্ট্রিক</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-[#f2d06b]" />
@@ -512,7 +512,7 @@ export default function LoginPage() {
           </div>
             </div>
             <p className="mt-6 text-center text-[11px] text-[#667068]">
-              রিজালুল-ফজর · ৪০ দিনের ফজর ও ৫ ওয়াক্ত নামাজ ক্যাম্পেইন (JUST IKSS)
+              রিজালুল-ফজর · ৩০ দিনের ফজর ও ৫ ওয়াক্ত নামাজ ক্যাম্পেইন (JUST IKSS)
             </p>
           </div>
         </div>

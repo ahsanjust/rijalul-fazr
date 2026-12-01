@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, Flame, Home, MoonStar, UserRound } from "lucide-react";
+import { DEFAULT_CAMPAIGN_DAYS } from "@/lib/campaign";
+import { toBanglaNumber } from "@/lib/scoring";
+import { NotificationBell } from "@/components/NotificationBell";
 
 const NAV_ITEMS = [
   { href: "/", label: "হোম", icon: Home },
@@ -23,11 +26,24 @@ function isNavItemActive(pathname: string, href: string): boolean {
 export function DesktopTopNav() {
   const pathname = usePathname();
   const router = useRouter();
+  const [campaignDays, setCampaignDays] = useState(DEFAULT_CAMPAIGN_DAYS);
 
   useEffect(() => {
     for (const item of NAV_ITEMS) {
       router.prefetch(item.href);
     }
+    let active = true;
+    fetch("/api/campaign", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { campaignDays?: number } | null) => {
+        if (active && data?.campaignDays) {
+          setCampaignDays(data.campaignDays);
+        }
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   return (
@@ -77,13 +93,16 @@ export function DesktopTopNav() {
           })}
         </nav>
 
-        <Link
-          href="/dashboard/progress"
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#ebe6da] bg-[#faf8f3] px-3 py-1.5 text-xs font-semibold text-[#0e5b3a] transition-colors hover:bg-[#e7f3ec]"
-        >
-          <Flame className="h-3.5 w-3.5 text-[#c59b27]" />
-          <span>৪০ দিন ফজর লক্ষ্য</span>
-        </Link>
+        <div className="flex items-center gap-2">
+          <NotificationBell variant="nav" />
+          <Link
+            href="/dashboard/progress"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#ebe6da] bg-[#faf8f3] px-3 py-1.5 text-xs font-semibold text-[#0e5b3a] transition-colors hover:bg-[#e7f3ec]"
+          >
+            <Flame className="h-3.5 w-3.5 text-[#c59b27]" />
+            <span>{toBanglaNumber(campaignDays)} দিন ফজর লক্ষ্য</span>
+          </Link>
+        </div>
       </div>
     </header>
   );

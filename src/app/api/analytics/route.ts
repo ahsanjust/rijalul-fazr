@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { DEFAULT_CAMPAIGN_DAYS } from "@/lib/campaign";
+import { getCampaignSettingsServer } from "@/lib/campaignServer";
 import {
   calculateDailyPoints,
   calculateSalahPoints,
@@ -129,7 +131,7 @@ export async function GET(request: NextRequest) {
     currentFajrStreak: 0,
     bestFajrStreak: 0,
     loggedDaysCount: 0,
-    fajrGoalDays: 40,
+    fajrGoalDays: DEFAULT_CAMPAIGN_DAYS,
     days: allDatesInMonth.map((date) => ({
       date,
       completedCount: 0,
@@ -171,21 +173,19 @@ export async function GET(request: NextRequest) {
   const monthStart = `${monthMatch}-01`;
   const monthEnd = allDatesInMonth[allDatesInMonth.length - 1];
 
-  // The goal decides how far back the campaign window must reach, so the
-  // profile is read before the log queries.
-  const profileRes = await supabase
-    .from("profiles")
-    .select("gender, fajr_goal_days")
-    .eq("id", user.id)
-    .maybeSingle();
+  // Admin-configured campaign duration is the official campaign goal.
+  const [profileRes, campaign] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("gender, fajr_goal_days")
+      .eq("id", user.id)
+      .maybeSingle(),
+    getCampaignSettingsServer(),
+  ]);
 
   const gender: Gender =
     profileRes.data?.gender === "female" ? "female" : "male";
-  const rawGoalDays = Number(profileRes.data?.fajr_goal_days);
-  const fajrGoalDays =
-    Number.isFinite(rawGoalDays) && rawGoalDays >= 1 && rawGoalDays <= 365
-      ? Math.floor(rawGoalDays)
-      : 40;
+  const fajrGoalDays = campaign.campaignDays;
 
   // Streaks need at least 120 days of history; longer goals reach further back.
   const streakLookbackDays = Math.max(120, fajrGoalDays);
