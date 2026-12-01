@@ -1,66 +1,75 @@
-# রিজালুল-ফজর · Rijalul-Fazr (JUST IKSS)
+# রিজালুল-ফজর · Rijalul-Fazr
 
-প্রতিদিনের ৫ ওয়াক্ত নামাজ, সুন্নত, জামাত ও রিজালুল-ফজর ক্যাম্পেইনের ধারাবাহিকতা ট্র্যাক করার সহজ বাংলা অ্যাপ।
-A Bangla-first 5-waqt prayer tracker built with Next.js, Tailwind CSS and Supabase.
-
----
-
-## ১. ডাটাবেজ তৈরি করুন · Create the database
-
-1. [supabase.com](https://supabase.com) এ নতুন প্রজেক্ট খুলুন।
-2. **SQL Editor → New query** এ `supabase/schema.sql` ফাইলের পুরো কনটেন্ট পেস্ট করে **Run** করুন।
-   এটি `profiles` ও `prayer_logs` টেবিল, RLS পলিসি এবং সাইনআপে অটো-প্রোফাইল ট্রিগার তৈরি করবে।
-3. **Project Settings → API** থেকে **Project URL** এবং **anon public** key কপি করুন।
-
-## ২. এনভায়রনমেন্ট ভ্যারিয়েবল · Environment variables
-
-প্রজেক্ট রুটে `.env.local` তৈরি করে বসান (নমুনা: `.env.example`):
-
-```bash
-NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
-```
-
-> এই দুটি ভ্যারিয়েবল ছাড়াও অ্যাপ খুলবে, তবে ডাটা সেভ হবে না—পেজে সেটআপ ব্যানার দেখাবে।
-
-তারপর লোকালি চালান:
-
-```bash
-npm install
-npm run dev
-```
-
-[http://localhost:3000](http://localhost:3000) খুলে নতুন অ্যাকাউন্ট তৈরি করে নামাজের হিসাব রাখা শুরু করুন।
-
-## ৩. Vercel-এ ডিপ্লয় · Deploy to Vercel
-
-1. GitHub-এ রিপো পুশ করে [vercel.com/new](https://vercel.com/new) এ ইমপোর্ট করুন (Framework: **Next.js**, বিল্ড সেটিংস ডিফল্ট রাখুন)।
-2. **Environment Variables** এ `NEXT_PUBLIC_SUPABASE_URL` ও `NEXT_PUBLIC_SUPABASE_ANON_KEY` যোগ করুন (Production, Preview, Development সবগুলোর জন্য)।
-3. **Deploy** চাপুন। শেষে Supabase → **Authentication → URL Configuration** এ **Site URL** ও **Redirect URLs** এ আপনার Vercel ডোমেইন (যেমন `https://your-app.vercel.app/**`) যোগ করুন।
+A Bangla-first, mobile-friendly 5-waqt prayer & daily *Muhasabah* web application built for **JUST Islamic Knowledge Seekers' Society (JUST IKSS)** to support the 30-day **Rijalul-Fazr** campaign.
 
 ---
 
-## প্রযুক্তি · Tech stack
+## Key Features
 
-- Next.js 16 (App Router) + React 19 + TypeScript
-- Tailwind CSS 4, Hind Siliguri (বাংলা ফন্ট)
-- Supabase Auth (email/password) + Postgres Row Level Security
+- **45-Point Daily Muhasabah**: Track 5 daily prayers (Fard, Sunnah, Jamat), Quran recitation, Hadith reading, Nafl prayers (Tahajjud, Ishraq, Duha, Awwabin), and optional daily reflections.
+- **Fajr-to-Fajr Day Boundary**: Each Amal day runs from **Jashore Fajr start time** until right before the next day's Fajr. Once the next Fajr begins, the previous day's log locks automatically to preserve accountability.
+- **Live Jashore Prayer Clock**: Real-time astronomical prayer schedule (Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha) calibrated for JUST Campus, Jashore with a live waqt countdown.
+- **Built-in Readers & Personal Amals**: Read Surah Yasin, Al-Waqiah, and Al-Mulk, morning/evening Adhkar sets, and manage personal custom amals with local backup/restore.
+- **Progress, Streaks & Leaderboard**: Track Fajr campaign streaks, monthly calendar heatmaps, 7-day score trends, category breakdowns, and the community leaderboard (with privacy masking).
+- **Admin Dashboard**: Manage campaign duration, start dates, announcements, member statistics, and broadcast/direct notifications.
+- **Installable PWA**: Works seamlessly on mobile and desktop with offline draft protection.
 
-## স্ক্রিপ্ট · Scripts
+---
 
-| কমান্ড | কাজ |
-| --- | --- |
-| `npm run dev` | লোকাল ডেভ সার্ভার |
-| `npm run build` | প্রোডাকশন বিল্ড |
-| `npm run start` | প্রোডাকশন সার্ভার চালু |
-| `npm run lint` | ESLint |
+## Daily Scoring Rubric (45 Points)
 
-## ফোল্ডার · Project structure
+| Category | Breakdown | Max Points |
+| --- | --- | --- |
+| **Fajr** | Fard (`10`) + Sunnah (`5`) + Jamat (`5`) | **20** |
+| **Dhuhr, Asr, Maghrib, Isha** | Fard (`3`) + Sunnah (`1`) + Jamat (`1`) per waqt (`5 × 4`) | **20** |
+| **Extra Amals** | Quran (`2`) + Hadith (`2`) + Nafl (`1`) | **5** |
+| **Total** | | **45** |
 
+---
+
+## Tech Stack
+
+- **Framework**: Next.js 16 (App Router) · React 19 · TypeScript
+- **Styling**: Tailwind CSS 4 · `Hind Siliguri` Bangla typography
+- **Backend & Auth**: Supabase (Auth, Postgres, Row Level Security)
+- **Hosting**: Vercel
+
+---
+
+## Project Structure
+
+```text
+src/
+├── app/            # App Router pages (/, /login, /dashboard/*, /admin) & API routes
+├── components/     # UI components (today, progress, me, admin, navigation)
+├── data/           # Static datasets (Surahs, Adhkar sets, Fajr amals)
+├── lib/            # Prayer times, 45-point scoring, campaign logic, Supabase helpers
+└── types/          # Shared TypeScript interfaces & prayer metadata
+supabase/
+└── schema.sql      # Postgres schema, triggers, and RLS policies
+tests/              # Node test runner unit tests
 ```
-src/app/             পেজ ও API রুট (/, /login, /dashboard/*)
-src/components/      BottomNav, today, progress, me
-src/lib/             Supabase ক্লায়েন্ট, স্কোরিং ও বাংলা সংখ্যা হেল্পার
-src/types/amal.ts    শেয়ার্ড টাইপ ও নামাজের মেটাডেটা
-supabase/schema.sql  ডাটাবেজ স্কিমা (Supabase-এ একবার রান করুন)
-```
+
+---
+
+## Local Development (For Contributors)
+
+1. **Install dependencies**:
+   ```bash
+   npm install
+   ```
+
+2. **Configure environment**:
+   Copy `.env.example` to `.env.local` and add the project's Supabase credentials (ask a maintainer for the shared development keys).
+
+3. **Run the development server**:
+   ```bash
+   npm run dev
+   ```
+
+4. **Verify changes before opening a PR**:
+   ```bash
+   npm test
+   npm run lint
+   npm run build
+   ```
