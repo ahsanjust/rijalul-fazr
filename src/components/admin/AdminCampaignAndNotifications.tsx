@@ -297,7 +297,7 @@ export function AdminCampaignAndNotifications({
                 value={campaignDays}
                 onChange={(e) => setCampaignDays(Number(e.target.value) || 30)}
                 aria-label="কাস্টম ক্যাম্পেইন দিন"
-                className="w-20 rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-2.5 py-1.5 text-center text-xs font-bold text-[#1a241d] outline-none focus:border-[#0e5b3a] focus:bg-white"
+                className="w-20 rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-2.5 py-1.5 text-center text-xs font-bold text-[#1a241d] focus:border-[#0e5b3a] focus:bg-white"
               />
             </div>
           </div>
@@ -316,7 +316,7 @@ export function AdminCampaignAndNotifications({
                 maxLength={120}
                 value={campaignTitle}
                 onChange={(e) => setCampaignTitle(e.target.value)}
-                className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs outline-none focus:border-[#0e5b3a] focus:bg-white"
+                className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a] focus:bg-white"
               />
             </div>
 
@@ -332,7 +332,7 @@ export function AdminCampaignAndNotifications({
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs outline-none focus:border-[#0e5b3a] focus:bg-white"
+                className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a] focus:bg-white"
               />
             </div>
           </div>
@@ -351,12 +351,13 @@ export function AdminCampaignAndNotifications({
               value={announcementText}
               onChange={(e) => setAnnouncementText(e.target.value)}
               placeholder="যেমন: ৩০ দিনের রিজালুল-ফজর ক্যাম্পেইন শুরু হয়েছে — প্রতিদিন ফজরের জামাতে অংশ নিন।"
-              className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs outline-none focus:border-[#0e5b3a] focus:bg-white"
+              className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a] focus:bg-white"
             />
           </div>
 
           {campaignFeedback && (
             <p
+              role={campaignFeedback.type === "ok" ? "status" : "alert"}
               className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium ${
                 campaignFeedback.type === "ok"
                   ? "bg-[#e7f3ec] text-[#0e5b3a]"
@@ -430,7 +431,7 @@ export function AdminCampaignAndNotifications({
                 id="admin-notif-recipient"
                 value={recipientId}
                 onChange={(e) => setRecipientId(e.target.value)}
-                className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs outline-none focus:border-[#0e5b3a] focus:bg-white"
+                className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a] focus:bg-white"
               >
                 <option value="">সকল সদস্য (Broadcast)</option>
                 {users
@@ -456,7 +457,7 @@ export function AdminCampaignAndNotifications({
                 onChange={(e) =>
                   setNotifKind(e.target.value as NotificationKind)
                 }
-                className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs outline-none focus:border-[#0e5b3a] focus:bg-white"
+                className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a] focus:bg-white"
               >
                 {KIND_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -481,7 +482,7 @@ export function AdminCampaignAndNotifications({
               value={notifTitle}
               onChange={(e) => setNotifTitle(e.target.value)}
               placeholder="যেমন: আজকের ফজরের জামাতে বিশেষ দোয়া"
-              className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs outline-none focus:border-[#0e5b3a] focus:bg-white"
+              className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a] focus:bg-white"
             />
           </div>
 
@@ -499,12 +500,13 @@ export function AdminCampaignAndNotifications({
               value={notifMessage}
               onChange={(e) => setNotifMessage(e.target.value)}
               placeholder="সদস্যদের উদ্দেশ্যে সংক্ষিপ্ত ও স্পষ্ট বার্তা লিখুন..."
-              className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs outline-none focus:border-[#0e5b3a] focus:bg-white"
+              className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a] focus:bg-white"
             />
           </div>
 
           {notifFeedback && (
             <p
+              role={notifFeedback.type === "ok" ? "status" : "alert"}
               className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium ${
                 notifFeedback.type === "ok"
                   ? "bg-[#e7f3ec] text-[#0e5b3a]"

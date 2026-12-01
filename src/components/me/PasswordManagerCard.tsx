@@ -88,7 +88,7 @@ export const PasswordManagerCard = memo(function PasswordManagerCard() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="কমপক্ষে ৬ অক্ষর"
-              className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-3.5 pr-10 text-sm outline-none transition-colors focus:border-[#0e5b3a] focus:bg-white"
+              className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-3.5 pr-10 text-sm transition-colors focus:border-[#0e5b3a] focus:bg-white"
             />
             <button
               type="button"
@@ -120,18 +120,18 @@ export const PasswordManagerCard = memo(function PasswordManagerCard() {
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="আবার লিখুন"
-            className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[#0e5b3a] focus:bg-white"
+            className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3.5 py-2.5 text-sm transition-colors focus:border-[#0e5b3a] focus:bg-white"
           />
         </div>
 
         {errorMsg && (
-          <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
             {errorMsg}
           </p>
         )}
 
         {successMsg && (
-          <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-800">
+          <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-800">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{successMsg}</span>
           </div>

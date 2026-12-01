@@ -8,8 +8,8 @@ import {
   Megaphone,
   Sparkles,
   UserCheck,
-  X,
 } from "lucide-react";
+import { DialogShell } from "@/components/ui";
 import { toBanglaNumber } from "@/lib/scoring";
 import type { AppNotification, NotificationKind } from "@/types/amal";
 
@@ -99,17 +99,7 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
       }
       setLoading(false);
     });
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      active = false;
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = prevOverflow;
-    };
+    return () => { active = false; };
   }, [open, fetchNotifications]);
 
   async function markOneRead(item: AppNotification) {
@@ -141,10 +131,7 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
     }
   }
 
-  const buttonClass =
-    variant === "header"
-      ? "relative inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-2.5 py-1 text-[11px] font-semibold text-emerald-50 backdrop-blur-md transition-colors hover:bg-white/22"
-      : "relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#ebe6da] bg-[#faf8f3] text-[#1a241d] transition-colors hover:bg-[#e7f3ec] hover:text-[#0e5b3a]";
+  const buttonClass = "button button-quiet icon-button relative";
 
   return (
     <>
@@ -155,6 +142,8 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
           setOpen(true);
         }}
         aria-label="নোটিফিকেশন দেখুন"
+        aria-expanded={open}
+        aria-haspopup="dialog"
         title="অ্যাডমিন ঘোষণা ও নোটিফিকেশন"
         className={buttonClass}
       >
@@ -174,58 +163,16 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
       </button>
 
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
-          onClick={() => setOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="নোটিফিকেশন ও ঘোষণা"
-            className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-[#e8e3d7] bg-[#f5f3ec] shadow-2xl sm:rounded-3xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[#e8e3d7] bg-white px-5 py-4">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
-                  <Megaphone className="h-4.5 w-4.5" />
-                </span>
-                <div>
-                  <h2 className="text-sm font-bold text-[#1a241d]">
-                    নোটিফিকেশন ও ঘোষণা
-                  </h2>
-                  <p className="text-[11px] text-[#667068]">
-                    {unreadCount > 0
-                      ? `${toBanglaNumber(unreadCount)}টি অপঠিত বিজ্ঞপ্তি`
-                      : "সব বিজ্ঞপ্তি পড়া হয়েছে"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {unreadCount > 0 && (
-                  <button
-                    type="button"
-                    disabled={markingAll}
-                    onClick={() => void handleMarkAllRead()}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#bfe0cc] bg-[#e7f3ec] px-2.5 py-1 text-[11px] font-semibold text-[#0e5b3a] hover:bg-[#d8ecdf] disabled:opacity-50"
-                  >
-                    <CheckCheck className="h-3.5 w-3.5" />
-                    সব পঠিত
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setOpen(false)}
-                  aria-label="বন্ধ করুন"
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#667068] hover:bg-[#f5f3ec] hover:text-[#1a241d]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+        <DialogShell title="নোটিফিকেশন ও ঘোষণা" onClose={() => setOpen(false)}>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted">{unreadCount > 0 ? `${toBanglaNumber(unreadCount)}টি অপঠিত বিজ্ঞপ্তি` : "সব বিজ্ঞপ্তি পড়া হয়েছে"}</p>
+            {unreadCount > 0 && (
+              <button type="button" disabled={markingAll} onClick={() => void handleMarkAllRead()} className="button button-secondary">
+                <CheckCheck className="h-4 w-4" />সব পঠিত
+              </button>
+            )}
+          </div>
+          <div className="space-y-2.5">
               {loading ? (
                 <div className="flex items-center justify-center py-12 text-xs text-[#667068]">
                   <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0e5b3a]" />
@@ -298,9 +245,8 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
                   );
                 })
               )}
-            </div>
           </div>
-        </div>
+        </DialogShell>
       )}
     </>
   );

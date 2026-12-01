@@ -180,7 +180,9 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
         </div>
 
         <form onSubmit={handleAdd} className="mt-3.5 flex gap-2">
+          <label htmlFor="custom-amal-title" className="sr-only">নতুন আমলের নাম</label>
           <input
+            id="custom-amal-title"
             type="text"
             value={newTitle}
             onChange={(e) => {
@@ -189,7 +191,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
             }}
             maxLength={60}
             placeholder="যেমন: দরূদ শরীফ ১০০ বার বা সদকা..."
-            className="min-w-0 flex-1 rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs text-[#1a241d] outline-none transition-colors focus:border-[#0e5b3a] focus:bg-white"
+            className="min-w-0 flex-1 rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs text-[#1a241d] transition-colors focus:border-[#0e5b3a] focus:bg-white"
           />
           <button
             type="submit"
@@ -201,7 +203,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
         </form>
 
         {formMsg && (
-          <p className="mt-2 text-[11px] font-medium text-red-600">
+          <p role="alert" className="mt-2 text-[11px] font-medium text-red-600">
             {formMsg}
           </p>
         )}
@@ -279,7 +281,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
         />
 
         {backupMsg && (
-          <p className="mt-2.5 text-[11px] font-semibold text-[#0e5b3a]">
+          <p role="status" className="mt-2.5 text-[11px] font-semibold text-[#0e5b3a]">
             {backupMsg}
           </p>
         )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState, type KeyboardEvent } from "react";
 import {
   BellPlus,
   CalendarDays,
@@ -11,8 +11,8 @@ import {
   ShieldCheck,
   Trash2,
   UserCog,
-  X,
 } from "lucide-react";
+import { DialogShell } from "@/components/ui";
 import { formatBanglaDateHeader, isPrayerDone, toBanglaNumber } from "@/lib/scoring";
 import {
   AdminUserStat,
@@ -67,19 +67,6 @@ export function AdminUserDetailModal({
     type: "ok" | "err";
     text: string;
   } | null>(null);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [onClose]);
 
   async function handleSaveUser(event: FormEvent) {
     event.preventDefault();
@@ -161,59 +148,20 @@ export function AdminUserDetailModal({
     }
   }
 
+  function changeTabWithKeyboard(event: KeyboardEvent<HTMLButtonElement>, nextTab: ModalTab) {
+    event.preventDefault();
+    setTab(nextTab);
+    requestAnimationFrame(() => document.getElementById(`admin-detail-${nextTab}-tab`)?.focus());
+  }
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="admin-detail-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4"
-      onClick={onClose}
-    >
-      <div
-        className="mb-card flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl sm:max-h-[86vh] sm:rounded-3xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#ebe6da] p-4 sm:p-5">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3
-                id="admin-detail-title"
-                className="truncate text-lg font-bold text-[#1a241d]"
-              >
-                {user.full_name}
-              </h3>
-              <span className="rounded-full bg-[#e7f3ec] px-2 py-0.5 text-[10px] font-semibold text-[#0e5b3a]">
-                {user.gender === "female" ? "মহিলা" : "পুরুষ"}
-              </span>
-              <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-[#667068]">
-                {user.authProvider === "google" ? "গুগল" : "ইমেইল"}
-              </span>
-            </div>
-            {user.email && (
-              <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-[#667068]">
-                <Mail className="h-3.5 w-3.5 shrink-0" />
-                {user.email}
-              </p>
-            )}
-            <p className="mt-1 text-[11px] text-[#667068]">
-              যোগদান: {formatShortIsoDate(user.joined_at)} · সর্বশেষ লগইন:{" "}
-              {formatShortIsoDate(user.lastSignInAt)}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            aria-label="বন্ধ করুন"
-            onClick={onClose}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#667068] hover:bg-stone-100"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Sub-Tabs */}
-        <div className="flex gap-1.5 border-b border-[#ebe6da] bg-[#faf8f3] px-4 py-2 sm:px-5">
+    <DialogShell title={user.full_name} onClose={onClose}>
+      <div className="mb-4 space-y-1 text-sm text-muted">
+        {user.email && <p className="flex items-center gap-1.5"><Mail className="h-4 w-4 shrink-0" />{user.email}</p>}
+        <p>{user.gender === "female" ? "মহিলা" : "পুরুষ"} · {user.authProvider === "google" ? "গুগল" : "ইমেইল"}</p>
+        <p>যোগদান: {formatShortIsoDate(user.joined_at)} · সর্বশেষ লগইন: {formatShortIsoDate(user.lastSignInAt)}</p>
+      </div>
+        <div className="flex flex-wrap gap-2 border-b border-border pb-3" role="tablist" aria-label="সদস্যের বিভাগ">
           {(
             [
               { id: "overview", label: "পরিসংখ্যান" },
@@ -227,9 +175,22 @@ export function AdminUserDetailModal({
           ).map((t) => (
             <button
               key={t.id}
+              id={`admin-detail-${t.id}-tab`}
+              role="tab"
               type="button"
+              aria-selected={tab === t.id}
+              aria-controls="admin-detail-panel"
+              tabIndex={tab === t.id ? 0 : -1}
               onClick={() => setTab(t.id)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+              onKeyDown={(event) => {
+                if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+                  const direction = event.key === "ArrowRight" ? 1 : -1;
+                  const tabs: ModalTab[] = ["overview", "logs", "manage", "notify"];
+                  const index = tabs.indexOf(t.id);
+                  changeTabWithKeyboard(event, tabs[(index + direction + tabs.length) % tabs.length]);
+                }
+              }}
+              className={`min-h-[44px] rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
                 tab === t.id
                   ? "border-[#0e5b3a] bg-[#0e5b3a] text-white"
                   : "border-[#e8e3d7] bg-white text-[#667068] hover:border-[#0e5b3a]/40"
@@ -241,7 +202,7 @@ export function AdminUserDetailModal({
         </div>
 
         {/* Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+        <div id="admin-detail-panel" role="tabpanel" aria-labelledby={`admin-detail-${tab}-tab`} className="pt-4">
           {tab === "overview" && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-2.5 text-center sm:grid-cols-4">
@@ -445,7 +406,7 @@ export function AdminUserDetailModal({
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
                     maxLength={80}
-                    className="w-full rounded-xl border border-[#e8e3d7] bg-white px-3 py-2 text-xs text-[#1a241d] outline-none focus:border-[#0e5b3a]"
+                    className="w-full rounded-xl border border-[#e8e3d7] bg-white px-3 py-2 text-xs text-[#1a241d] focus:border-[#0e5b3a]"
                   />
                 </div>
 
@@ -457,7 +418,7 @@ export function AdminUserDetailModal({
                     <select
                       value={editGender}
                       onChange={(e) => setEditGender(e.target.value as Gender)}
-                      className="w-full rounded-xl border border-[#e8e3d7] bg-white px-3 py-2 text-xs text-[#1a241d] outline-none focus:border-[#0e5b3a]"
+                      className="w-full rounded-xl border border-[#e8e3d7] bg-white px-3 py-2 text-xs text-[#1a241d] focus:border-[#0e5b3a]"
                     >
                       <option value="male">পুরুষ</option>
                       <option value="female">মহিলা</option>
@@ -475,7 +436,7 @@ export function AdminUserDetailModal({
                       onChange={(e) =>
                         setEditGoalDays(Math.max(1, Number(e.target.value) || 40))
                       }
-                      className="w-full rounded-xl border border-[#e8e3d7] bg-white px-3 py-2 text-xs text-[#1a241d] outline-none focus:border-[#0e5b3a]"
+                      className="w-full rounded-xl border border-[#e8e3d7] bg-white px-3 py-2 text-xs text-[#1a241d] focus:border-[#0e5b3a]"
                     />
                   </div>
                 </div>
@@ -532,6 +493,7 @@ export function AdminUserDetailModal({
 
               {feedback && (
                 <p
+                  role={feedback.type === "ok" ? "status" : "alert"}
                   className={`rounded-xl border px-3 py-2 text-xs font-medium ${
                     feedback.type === "ok"
                       ? "border-emerald-200 bg-emerald-50 text-emerald-800"
@@ -654,7 +616,7 @@ export function AdminUserDetailModal({
                   onChange={(e) =>
                     setNotifKind(e.target.value as NotificationKind)
                   }
-                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs outline-none focus:border-[#0e5b3a]"
+                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a]"
                 >
                   <option value="reminder">রিমাইন্ডার</option>
                   <option value="info">সাধারণ ঘোষণা</option>
@@ -673,7 +635,7 @@ export function AdminUserDetailModal({
                   value={notifTitle}
                   onChange={(e) => setNotifTitle(e.target.value)}
                   placeholder="যেমন: ফজরের জামাতে নিয়মিত থাকার অনুরোধ"
-                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs outline-none focus:border-[#0e5b3a]"
+                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a]"
                 />
               </div>
 
@@ -687,12 +649,13 @@ export function AdminUserDetailModal({
                   value={notifMessage}
                   onChange={(e) => setNotifMessage(e.target.value)}
                   placeholder="সদস্যের উদ্দেশ্যে সংক্ষিপ্ত ও আন্তরিক বার্তা লিখুন..."
-                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs outline-none focus:border-[#0e5b3a]"
+                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a]"
                 />
               </div>
 
               {notifStatus && (
                 <p
+                  role={notifStatus.type === "ok" ? "status" : "alert"}
                   className={`rounded-xl px-3 py-2 text-xs font-medium ${
                     notifStatus.type === "ok"
                       ? "bg-[#e7f3ec] text-[#0e5b3a]"
@@ -718,7 +681,6 @@ export function AdminUserDetailModal({
             </form>
           )}
         </div>
-      </div>
-    </div>
+    </DialogShell>
   );
 }

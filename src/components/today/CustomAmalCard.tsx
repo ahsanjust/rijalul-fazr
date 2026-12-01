@@ -103,6 +103,7 @@ export const CustomAmalCard = memo(function CustomAmalCard({
                 setComposerOpen((prev) => !prev);
               }}
               aria-expanded={composerOpen}
+              aria-controls="custom-amal-composer"
               className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#d8ebdf] bg-[#faf8f3] px-3 py-1 text-[11px] font-semibold text-[#0e5b3a] transition-colors hover:bg-[#e7f3ec]"
             >
               {composerOpen ? (
@@ -123,11 +124,14 @@ export const CustomAmalCard = memo(function CustomAmalCard({
 
       {composerOpen && (
         <form
+          id="custom-amal-composer"
           onSubmit={handleAddSubmit}
           className="mt-3 rounded-2xl border border-[#bfe0cc] bg-[#f4faf6] p-3"
         >
           <div className="flex gap-2">
+            <label htmlFor="custom-amal-new" className="sr-only">নতুন আমলের নাম</label>
             <input
+              id="custom-amal-new"
               type="text"
               value={draftTitle}
               onChange={(e) => {
@@ -136,7 +140,7 @@ export const CustomAmalCard = memo(function CustomAmalCard({
               }}
               maxLength={60}
               placeholder="যেমন: ১০০ বার দরূদ শরীফ, ইস্তিগফার"
-              className="min-w-0 flex-1 rounded-xl border border-[#e8e3d7] bg-white px-3 py-2 text-xs text-[#1a241d] outline-none transition-colors focus:border-[#0e5b3a]"
+              className="min-w-0 flex-1 rounded-xl border border-[#e8e3d7] bg-white px-3 py-2 text-xs text-[#1a241d] transition-colors focus:border-[#0e5b3a]"
               autoFocus
             />
             <button
@@ -147,7 +151,7 @@ export const CustomAmalCard = memo(function CustomAmalCard({
             </button>
           </div>
           {formError && (
-            <p className="mt-1.5 text-[11px] font-medium text-red-700">
+            <p role="alert" className="mt-1.5 text-[11px] font-medium text-red-700">
               {formError}
             </p>
           )}

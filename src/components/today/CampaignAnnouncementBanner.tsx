@@ -48,7 +48,7 @@ export function CampaignAnnouncementBanner({
   return (
     <section
       aria-label="ক্যাম্পেইন ঘোষণা"
-      className="mb-card border-[#bfe0cc] bg-[#f4faf6] p-3.5 sm:p-4"
+      className="notice notice-info"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">

@@ -68,7 +68,8 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
         যেকোনো দিনে ট্যাপ করে সেই দিনের ৫ ওয়াক্তের হিসাব দেখুন
       </p>
 
-      <div className="mt-4 grid grid-cols-7 gap-1.5 text-center sm:gap-2">
+      <div className="mt-4 overflow-x-auto pb-1" tabIndex={0} aria-label="মাসের দিন নির্বাচন; ছোট স্ক্রিনে পাশে সরান">
+      <div className="grid min-w-[356px] grid-cols-7 gap-2 text-center sm:min-w-0">
         {WEEK_HEADERS.map((label) => (
           <div
             key={label}
@@ -94,8 +95,8 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
               type="button"
               onClick={() => setSelectedDate(item.date)}
               aria-pressed={isSelected}
-              aria-label={`${formatBanglaDateHeader(item.date).dateBn}, ${toBanglaNumber(item.completedCount)}/৫ ওয়াক্ত সম্পন্ন`}
-              className={`relative flex h-9 items-center justify-center rounded-lg border text-xs font-semibold transition-colors active:scale-95 sm:h-10 sm:rounded-xl sm:text-sm ${colorCls} ${
+              aria-label={`${formatBanglaDateHeader(item.date).dateBn}${isToday ? ", আজ" : ""}, ${toBanglaNumber(item.completedCount)}/৫ ওয়াক্ত সম্পন্ন`}
+              className={`relative flex h-11 items-center justify-center rounded-lg border text-base font-semibold transition-colors sm:h-12 ${colorCls} ${
                 isSelected
                   ? "ring-2 ring-[#c59b27] ring-offset-2 ring-offset-white"
                   : "hover:opacity-90"
@@ -108,6 +109,7 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
             </button>
           );
         })}
+      </div>
       </div>
 
       {/* Legend */}

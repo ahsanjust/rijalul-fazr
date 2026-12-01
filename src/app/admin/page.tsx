@@ -27,7 +27,7 @@ async function AdminGate() {
 
   if (!isAdmin) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f5f3ec] px-4 py-12">
+      <main id="main-content" className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12">
         <div className="mb-card w-full max-w-md p-6 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
             <ShieldAlert className="h-7 w-7" />

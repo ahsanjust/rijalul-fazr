@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Home } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   formatBanglaMonthYear,
   getAllowedMonthRange,
@@ -15,7 +15,7 @@ import { MonthlyHeatmap } from "@/components/progress/MonthlyHeatmap";
 import { WaqtProgressList } from "@/components/progress/WaqtProgressList";
 import { CategoryBreakdownCard } from "@/components/progress/CategoryBreakdownCard";
 import { LeaderboardCard } from "@/components/progress/LeaderboardCard";
-import { AtmosphericHeader } from "@/components/AtmosphericHeader";
+import { InlineNotice } from "@/components/ui";
 import {
   getCache,
   hasCache,
@@ -45,6 +45,8 @@ export default function ProgressPage() {
         : null
   );
   const [loading, setLoading] = useState(!boot.data);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   const prefetchedRef = useRef<Set<string>>(new Set());
 
@@ -69,6 +71,7 @@ export default function ProgressPage() {
     let active = true;
 
     async function load() {
+      setLoadError(null);
       try {
         const query = month ? `?month=${month}` : "";
         const [res, lbRes] = await Promise.all([
@@ -77,7 +80,10 @@ export default function ProgressPage() {
             () => null
           ),
         ]);
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (active) setLoadError("অগ্রগতির তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।");
+          return;
+        }
 
         const json = (await res.json()) as AnalyticsApiResponse;
         if (!active) return;
@@ -102,6 +108,8 @@ export default function ProgressPage() {
         if (prevMonth >= minMonth) {
           void prefetchMonth(prevMonth);
         }
+      } catch {
+        if (active) setLoadError("অগ্রগতির তথ্য লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
       } finally {
         if (active) setLoading(false);
       }
@@ -111,7 +119,7 @@ export default function ProgressPage() {
     return () => {
       active = false;
     };
-  }, [month, prefetchMonth]);
+  }, [month, prefetchMonth, retryCount]);
 
   const goToMonth = useCallback((next: string) => {
     const cached = getCache<AnalyticsApiResponse>(`analytics:${next}`)?.data;
@@ -135,73 +143,38 @@ export default function ProgressPage() {
 
   return (
     <div className="space-y-4 px-3 pt-6 pb-8 sm:px-4">
-      {/* Atmospheric Progress Hero + Glassmorphic Month Selector */}
-      <AtmosphericHeader
-        as="header"
-        imageSrc="/images/ikss/central-mosque-blue-hour.png"
-        imageAlt="যবিপ্রবি কেন্দ্রীয় মসজিদ"
-        className="rounded-3xl px-5 py-5 sm:px-6 sm:py-6"
-      >
-        <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-          <div>
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <Link
-                href="/"
-                title="মূল পাতায় যান"
-                className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-white/20 bg-white/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-50 backdrop-blur-md transition-colors hover:bg-white/22 lg:hidden"
-              >
-                <Home className="h-3 w-3" />
-                মূল পাতা
-              </Link>
-              <p className="text-xs font-semibold tracking-wide text-amber-200/95">
-                রিজালুল-ফজর · আপনার আমলের যাত্রা
-              </p>
-            </div>
-            <h1 className="text-2xl font-bold text-white">অগ্রগতি</h1>
-            <p className="mt-1 text-xs text-emerald-100/85">
-              দৈনিক ধারাবাহিকতা, হিটম্যাপ ও ওয়াক্তভিত্তিক মূল্যায়ন
-            </p>
-          </div>
-
-          <div className="flex items-center gap-1.5 self-start rounded-full border border-white/15 bg-[#051e13]/65 px-2 py-1.5 shadow-sm backdrop-blur-md sm:self-auto">
-            <button
-              type="button"
-              aria-label="আগের মাস"
-              disabled={!canGoPrev}
-              onClick={() => canGoPrev && goToMonth(shiftMonthString(month, -1))}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-emerald-50 transition-transform duration-100 active:scale-90 hover:bg-white/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <span className="min-w-[105px] text-center text-sm font-semibold text-white">
-              {month ? formatBanglaMonthYear(month) : "..."}
-            </span>
-            <button
-              type="button"
-              aria-label="পরের মাস"
-              disabled={!canGoNext}
-              onClick={() => canGoNext && goToMonth(shiftMonthString(month, 1))}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-emerald-50 transition-transform duration-100 active:scale-90 hover:bg-white/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
+      <header className="page-header">
+        <div>
+          <h1 className="page-title">অগ্রগতি</h1>
+          <p className="page-description">আপনার নামাজ ও আমলের মাসিক হিসাব</p>
         </div>
-      </AtmosphericHeader>
+        <div className="page-actions">
+          <button type="button" aria-label="আগের মাস" disabled={!canGoPrev} onClick={() => canGoPrev && goToMonth(shiftMonthString(month, -1))} className="button button-secondary icon-button">
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <span className="min-w-32 text-center text-base font-semibold" aria-live="polite">{month ? formatBanglaMonthYear(month) : "লোড হচ্ছে..."}</span>
+          <button type="button" aria-label="পরের মাস" disabled={!canGoNext} onClick={() => canGoNext && goToMonth(shiftMonthString(month, 1))} className="button button-secondary icon-button">
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+      </header>
+
+      {loadError && (
+        <InlineNotice tone="error">
+          <p>{loadError}</p>
+          <button type="button" className="button button-secondary mt-2" onClick={() => { setLoading(true); setRetryCount((count) => count + 1); }}>
+            আবার চেষ্টা করুন
+          </button>
+        </InlineNotice>
+      )}
 
       {loading || !data ? (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-            {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="mb-card h-32 animate-pulse bg-white/70 p-4"
-              />
-            ))}
+        !loadError ? (
+          <div className="space-y-4" aria-label="অগ্রগতি লোড হচ্ছে">
+            <div className="h-24 animate-pulse rounded-lg bg-surface-muted" />
+            <div className="h-96 animate-pulse rounded-lg bg-surface-muted" />
           </div>
-          <div className="mb-card h-64 animate-pulse bg-white/70 p-4" />
-          <div className="mb-card h-72 animate-pulse bg-white/70 p-4" />
-        </div>
+        ) : null
       ) : (
         <>
           {data.loggedDaysCount === 0 && (

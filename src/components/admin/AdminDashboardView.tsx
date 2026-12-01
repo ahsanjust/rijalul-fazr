@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -14,7 +13,6 @@ import {
   Mail,
   RefreshCw,
   Search,
-  ShieldCheck,
   Sunrise,
   Target,
   Trophy,
@@ -22,7 +20,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { invalidatePrefix } from "@/lib/clientCache";
-import { AtmosphericHeader } from "@/components/AtmosphericHeader";
+import { PageHeader } from "@/components/ui";
 import { AdminCampaignAndNotifications } from "@/components/admin/AdminCampaignAndNotifications";
 import {
   formatBanglaDateHeader,
@@ -240,132 +238,41 @@ export function AdminDashboardView() {
 
   return (
     <div className="min-h-screen bg-[#f5f3ec] pb-12 sm:pb-16">
-      {/* Dedicated Atmospheric Admin Header (No Member Salah Tracker Links) */}
-      <AtmosphericHeader
-        as="header"
-        imageSrc="/images/ikss/just-campus.jpg"
-        imageAlt="যবিপ্রবি ক্যাম্পাস"
-        priority
-        className="rounded-b-[2rem] px-4 pt-5 pb-7 sm:px-5 sm:pt-6 sm:pb-8"
-      >
-        <div className="mx-auto max-w-4xl lg:max-w-5xl">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/12 py-1 pr-3 pl-1.5 text-xs font-semibold text-white backdrop-blur-md">
-                <Image
-                  src="/images/ikss/ikss-logo.jpg"
-                  alt="JUST IKSS"
-                  width={22}
-                  height={22}
-                  className="h-5 w-5 rounded-full bg-white object-contain p-0.5"
-                />
-                <ShieldCheck className="h-3.5 w-3.5 text-amber-200" />
-                অ্যাডমিন কনসোল · JUST IKSS
-              </span>
-              <Link
-                href="/"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/22"
-              >
-                <Home className="h-3.5 w-3.5" />
-                মূল পাতা
-              </Link>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={refreshing}
-                onClick={() => void loadStats(month, true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/22 disabled:opacity-50"
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-                />
-                রিফ্রেশ
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto max-w-6xl px-4">
+          <PageHeader eyebrow="JUST IKSS" title="অ্যাডমিন ড্যাশবোর্ড" description="সদস্য, ক্যাম্পেইন ও নোটিফিকেশন ব্যবস্থাপনা" actions={<Link href="/" className="button button-quiet"><Home className="h-4 w-4" />মূল পাতা</Link>} />
+          <div className="flex flex-wrap items-center gap-2 pb-5" aria-label="অ্যাডমিন নিয়ন্ত্রণ">
+            <button type="button" disabled={refreshing} onClick={() => void loadStats(month, true)} className="button button-secondary">
+              <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />রিফ্রেশ
+            </button>
+            {data && data.users.length > 0 && (
+              <button type="button" onClick={handleExportCsv} className="button button-secondary">
+                <Download className="h-4 w-4" />রিপোর্ট ডাউনলোড
               </button>
-
-              {data && data.users.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleExportCsv}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/22"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  রিপোর্ট ডাউনলোড
-                </button>
-              )}
-
-              <div className="flex items-center gap-1 rounded-full border border-white/20 bg-white/12 px-2 py-1 backdrop-blur-md">
-                {(() => {
-                  const currentMonth = data?.todayStr
-                    ? data.todayStr.slice(0, 7)
-                    : "";
-                  const { minMonth, maxMonth } = currentMonth
-                    ? getAllowedMonthRange(currentMonth)
-                    : { minMonth: "", maxMonth: "" };
-                  const canPrev = Boolean(month && minMonth && month > minMonth);
-                  const canNext = Boolean(month && maxMonth && month < maxMonth);
-
-                  return (
-                    <>
-                      <button
-                        type="button"
-                        aria-label="আগের মাস"
-                        disabled={!canPrev}
-                        onClick={() =>
-                          canPrev && setMonth((p) => shiftMonthString(p, -1))
-                        }
-                        className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35"
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </button>
-                      <span className="min-w-[92px] text-center text-xs font-semibold">
-                        {month ? formatBanglaMonthYear(month) : "..."}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="পরের মাস"
-                        disabled={!canNext}
-                        onClick={() =>
-                          canNext && setMonth((p) => shiftMonthString(p, 1))
-                        }
-                        className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35"
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                    </>
-                  );
-                })()}
-              </div>
-
-              <button
-                type="button"
-                disabled={loggingOut}
-                onClick={() => void handleLogout()}
-                className="inline-flex items-center gap-1.5 rounded-full border border-red-300/40 bg-red-500/20 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-red-500/35 disabled:opacity-50"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                {loggingOut ? "বের হচ্ছে..." : "লগআউট"}
-              </button>
+            )}
+            <div className="page-actions" aria-label="মাস নির্বাচন">
+              {(() => {
+                const currentMonth = data?.todayStr ? data.todayStr.slice(0, 7) : "";
+                const { minMonth, maxMonth } = currentMonth ? getAllowedMonthRange(currentMonth) : { minMonth: "", maxMonth: "" };
+                const canPrev = Boolean(month && minMonth && month > minMonth);
+                const canNext = Boolean(month && maxMonth && month < maxMonth);
+                return (
+                  <>
+                    <button type="button" aria-label="আগের মাস" disabled={!canPrev} onClick={() => canPrev && setMonth((p) => shiftMonthString(p, -1))} className="button button-secondary icon-button"><ChevronLeft className="h-4 w-4" /></button>
+                    <span className="min-w-32 text-center text-sm font-semibold">{month ? formatBanglaMonthYear(month) : "লোড হচ্ছে..."}</span>
+                    <button type="button" aria-label="পরের মাস" disabled={!canNext} onClick={() => canNext && setMonth((p) => shiftMonthString(p, 1))} className="button button-secondary icon-button"><ChevronRight className="h-4 w-4" /></button>
+                  </>
+                );
+              })()}
             </div>
-          </div>
-
-          <div className="mt-4">
-            <p className="text-xs font-semibold tracking-wide text-amber-200/95">
-              JUST Islamic Knowledge Seekers&apos; Society (JUST IKSS)
-            </p>
-            <h1 className="mt-1 text-xl font-bold sm:text-2xl md:text-3xl">
-              রিজালুল-ফজর · সদস্য ও ডাটা ম্যানেজমেন্ট
-            </h1>
-            <p className="mt-1 text-xs text-emerald-100/90">
-              সকল অংশগ্রহণকারীর পূর্ণ তথ্য, দৈনিক হিসাব, পয়েন্ট পরিসংখ্যান ও
-              অ্যাকাউন্ট নিয়ন্ত্রণ
-            </p>
+            <button type="button" disabled={loggingOut} onClick={() => void handleLogout()} className="button button-danger">
+              <LogOut className="h-4 w-4" />{loggingOut ? "বের হচ্ছে..." : "লগআউট"}
+            </button>
           </div>
         </div>
-      </AtmosphericHeader>
+      </header>
 
-      <main className="mx-auto -mt-4 max-w-4xl space-y-4 px-3 sm:space-y-5 sm:px-4 lg:max-w-5xl">
+      <main id="main-content" className="mx-auto max-w-6xl space-y-5 px-4 pt-5">
         {errorMsg && (
           <div className="mb-card border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
             {errorMsg}
@@ -383,8 +290,7 @@ export function AdminDashboardView() {
           </div>
         ) : (
           <>
-            {/* 4 Overview Stat Cards */}
-            <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-3.5">
+            <section className="surface grid grid-cols-2 sm:grid-cols-4" aria-label="প্রতিষ্ঠানের সারসংক্ষেপ">
               <div className="mb-card p-3.5 sm:p-4">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
                   <Users className="h-5 w-5" />
@@ -531,12 +437,14 @@ export function AdminDashboardView() {
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="relative min-w-0 flex-1 sm:w-56">
                     <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#667068]" />
+                    <label htmlFor="member-search" className="sr-only">নাম বা ইমেইল দিয়ে সদস্য খুঁজুন</label>
                     <input
-                      type="text"
+                      id="member-search"
+                      type="search"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="নাম বা ইমেইল দিয়ে খুঁজুন..."
-                      className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2 pl-9 pr-3 text-xs outline-none focus:border-[#0e5b3a] focus:bg-white"
+                      className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2 pl-9 pr-3 text-xs focus:border-[#0e5b3a] focus:bg-white"
                     />
                   </div>
 
@@ -544,7 +452,7 @@ export function AdminDashboardView() {
                     aria-label="সাজানোর নিয়ম"
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as SortMode)}
-                    className="rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs font-semibold text-[#1a241d] outline-none focus:border-[#0e5b3a]"
+                    className="rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs font-semibold text-[#1a241d] focus:border-[#0e5b3a]"
                   >
                     <option value="total">মোট পয়েন্ট</option>
                     <option value="average">মাসিক গড়</option>
@@ -572,6 +480,7 @@ export function AdminDashboardView() {
                     key={chip.id}
                     type="button"
                     onClick={() => setFilter(chip.id)}
+                    aria-pressed={filter === chip.id}
                     className={`min-h-[34px] rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                       filter === chip.id
                         ? "border-[#0e5b3a] bg-[#0e5b3a] text-white"

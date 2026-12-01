@@ -29,7 +29,6 @@ import { toBanglaNumber } from "@/lib/scoring";
 import { PersonalAmalsAndBackup } from "@/components/me/PersonalAmalsAndBackup";
 import { InstallAndGuideCard } from "@/components/InstallAppCard";
 import { PasswordManagerCard } from "@/components/me/PasswordManagerCard";
-import { AtmosphericHeader } from "@/components/AtmosphericHeader";
 import { DEFAULT_CAMPAIGN_DAYS } from "@/lib/campaign";
 import type { ProfileLifetimeSummary } from "@/app/api/profile/route";
 import type { Gender, UserProfile } from "@/types/amal";
@@ -112,7 +111,7 @@ function setThemePreference(preference: ThemePreference): void {
 
 type LoadedProfile = Pick<
   UserProfile,
-  "id" | "full_name" | "gender" | "fajr_goal_days" | "role"
+  "id" | "full_name" | "gender" | "gender_locked" | "fajr_goal_days" | "role"
 >;
 
 interface ProfileApiResponse {
@@ -136,6 +135,7 @@ function toLoadedProfile(profile: UserProfile): LoadedProfile {
     id: profile.id ?? "local",
     full_name: profile.full_name ?? "",
     gender: profile.gender === "female" ? "female" : "male",
+    gender_locked: Boolean(profile.gender_locked),
     fajr_goal_days: Number(profile.fajr_goal_days) || 40,
     role: profile.role === "admin" ? "admin" : "member",
   };
@@ -357,72 +357,28 @@ export function ProfileView() {
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Atmospheric Profile Banner */}
-          <AtmosphericHeader
-            as="section"
-            imageSrc="/images/ikss/central-mosque-blue-hour.png"
-            imageAlt="যবিপ্রবি কেন্দ্রীয় মসজিদ"
-            className="rounded-3xl p-5 sm:p-6"
-          >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold tracking-wide text-amber-200/95">
-                রিজালুল-ফজর · আমলের মুহাসাবা ও প্রোফাইল
-              </p>
-              <Link
-                href="/"
-                title="মূল পাতায় যান"
-                className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-white/20 bg-white/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-50 backdrop-blur-md transition-colors hover:bg-white/22 lg:hidden"
-              >
-                <Home className="h-3 w-3" />
-                মূল পাতা
-              </Link>
+          <header className="page-header">
+            <div>
+              <p className="eyebrow">আমার অ্যাকাউন্ট · {genderLabel}</p>
+              <h1 className="page-title">{displayName}</h1>
+              <p className="page-description">{email || "ইমেইল নেই"}</p>
             </div>
-            <div className="flex items-center gap-4">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15 backdrop-blur-md">
-                <UserRound className="h-7 w-7" strokeWidth={1.8} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="truncate text-lg font-bold">{displayName}</h2>
-                  <span className="rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-50 backdrop-blur-md">
-                    {genderLabel}
-                  </span>
+          </header>
+          <section className="surface p-5" aria-label="লাইফটাইম সারসংক্ষেপ">
+            <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+              {[
+                ["হিসাবের দিন", `${toBanglaNumber(summary.totalLoggedDays)} দিন`],
+                ["মোট পয়েন্ট", `${toBanglaNumber(summary.totalPoints)} পয়েন্ট`],
+                ["সর্বোচ্চ ফজর", `টানা ${toBanglaNumber(summary.bestFajrStreak)} দিন`],
+                ["ফজর লক্ষ্য", `${toBanglaNumber(savedProfile?.fajr_goal_days ?? goalDays)} দিন`],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-sm text-muted">{label}</dt>
+                  <dd className="mt-1 text-lg font-semibold">{value}</dd>
                 </div>
-                <p className="mt-1 truncate text-sm text-emerald-50/85">
-                  {email || "ইমেইল নেই"}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <div className="rounded-2xl border border-white/20 bg-white/12 px-3 py-2.5 backdrop-blur-md">
-                <p className="text-[11px] text-emerald-50/85">মোট হিসাবের দিন</p>
-                <p className="mt-0.5 text-sm font-bold">
-                  {toBanglaNumber(summary.totalLoggedDays)} দিন
-                </p>
-              </div>
-              <div className="rounded-2xl border border-white/20 bg-white/12 px-3 py-2.5 backdrop-blur-md">
-                <p className="text-[11px] text-emerald-50/85">সর্বমোট পয়েন্ট</p>
-                <p className="mt-0.5 text-sm font-bold">
-                  {toBanglaNumber(summary.totalPoints)} পয়েন্ট
-                </p>
-              </div>
-              <div className="rounded-2xl border border-white/20 bg-white/12 px-3 py-2.5 backdrop-blur-md">
-                <p className="text-[11px] text-emerald-50/85">সর্বোচ্চ ফজর</p>
-                <p className="mt-0.5 text-sm font-bold">
-                  টানা {toBanglaNumber(summary.bestFajrStreak)} দিন
-                </p>
-              </div>
-              <div className="rounded-2xl border border-white/20 bg-white/12 px-3 py-2.5 backdrop-blur-md">
-                <p className="text-[11px] text-emerald-50/85">
-                  ফজর ক্যাম্পেইন লক্ষ্য
-                </p>
-                <p className="mt-0.5 text-sm font-bold">
-                  {toBanglaNumber(savedProfile?.fajr_goal_days ?? goalDays)} দিন
-                </p>
-              </div>
-            </div>
-          </AtmosphericHeader>
+              ))}
+            </dl>
+          </section>
 
           {/* Campaign Milestones & Badges */}
           <section className="mb-card p-4 sm:p-5">
@@ -445,7 +401,7 @@ export function ProfileView() {
               </span>
             </div>
 
-            <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="mt-3.5 grid gap-x-6 sm:grid-cols-2">
               {[
                 {
                   id: "start",
@@ -488,10 +444,8 @@ export function ProfileView() {
               ].map((badge) => (
                 <div
                   key={badge.id}
-                  className={`rounded-2xl border px-3 py-2.5 transition-colors ${
-                    badge.unlocked
-                      ? "border-[#bfe0cc] bg-[#f4faf6]"
-                      : "border-[#ebe6da] bg-[#faf8f3] opacity-75"
+                  className={`border-t border-border px-1 py-3 ${
+                    badge.unlocked ? "text-text" : "text-muted"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
@@ -529,7 +483,7 @@ export function ProfileView() {
           {savedProfile?.role === "admin" && (
             <Link
               href="/admin"
-              className="islamic-pattern-bg gpu-layer flex min-h-[64px] items-center justify-between gap-3 rounded-3xl p-4 text-white shadow-sm transition-transform active:scale-[0.99]"
+              className="button button-secondary w-full justify-between text-left"
             >
               <span className="flex min-w-0 items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15">
@@ -539,7 +493,7 @@ export function ProfileView() {
                   <span className="block text-sm font-bold">
                     অ্যাডমিন ড্যাশবোর্ড খুলুন →
                   </span>
-                  <span className="mt-0.5 block text-[11px] text-emerald-50/85">
+                  <span className="mt-0.5 block text-sm text-muted">
                     সব সদস্যের অগ্রগতি ও পরিসংখ্যান দেখুন
                   </span>
                 </span>
@@ -577,7 +531,7 @@ export function ProfileView() {
                     }}
                     maxLength={80}
                     placeholder="যেমন: আহসান হাবিব"
-                    className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-[#0e5b3a] focus:bg-white"
+                    className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm transition-colors focus:border-[#0e5b3a] focus:bg-white"
                   />
                 </div>
               </div>
@@ -655,7 +609,7 @@ export function ProfileView() {
               </div>
 
               {saveError && (
-                <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
                   {saveError}
                 </p>
               )}

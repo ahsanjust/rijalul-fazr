@@ -433,7 +433,7 @@ export default function DashboardTodayPage() {
       ) : loadError || !logMatchesSelection ? (
         <div className="px-4 pt-4">
           <div className="mb-card p-6 text-center">
-            <p className="text-sm font-bold text-[#1a241d]">
+            <p role="alert" className="text-sm font-bold text-[#1a241d]">
               {loadError ?? "তথ্য লোড করা যায়নি"}
             </p>
             <p className="mt-1 text-xs text-[#667068]">

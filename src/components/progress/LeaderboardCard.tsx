@@ -56,7 +56,8 @@ export const LeaderboardCard = memo(function LeaderboardCard({
               key={tab.id}
               type="button"
               onClick={() => setGenderTab(tab.id)}
-              className={`min-h-[34px] rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              aria-pressed={genderTab === tab.id}
+              className={`min-h-[44px] rounded-lg border px-3.5 py-1.5 text-sm font-semibold transition-colors ${
                 genderTab === tab.id
                   ? "border-[#0e5b3a] bg-[#0e5b3a] text-white"
                   : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068] hover:border-[#0e5b3a]/40"

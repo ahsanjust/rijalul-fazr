@@ -1,15 +1,6 @@
 import { memo } from "react";
-import { BookOpen, Landmark, ScrollText, Sparkles, Sunrise } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
 import type { CategoryProgressStat } from "@/types/amal";
-
-const CATEGORY_ICONS: Record<string, typeof Landmark> = {
-  salah: Landmark,
-  fajr: Sunrise,
-  quran_recitation: BookOpen,
-  hadith_reading: ScrollText,
-  nafl_prayer: Sparkles,
-};
 
 interface CategoryBreakdownCardProps {
   categoryStats: CategoryProgressStat[];
@@ -19,55 +10,27 @@ export const CategoryBreakdownCard = memo(function CategoryBreakdownCard({
   categoryStats,
 }: CategoryBreakdownCardProps) {
   return (
-    <section className="mb-card p-4 sm:p-5">
-      <h2 className="text-lg font-bold text-[#1a241d]">বিভাগভিত্তিক গড়</h2>
-      <p className="mt-0.5 text-xs text-[#667068]">
-        নামাজ, ফজর ও দৈনিক নফল আমলের তুলনামূলক অগ্রগতি
-      </p>
-
-      <div className="mt-4 space-y-4">
-        {categoryStats.map((stat) => {
-          const Icon = CATEGORY_ICONS[stat.key] ?? Sparkles;
-          const rightSummary =
-            stat.averagePoints !== undefined && stat.maxPoints !== undefined
-              ? `${toBanglaNumber(stat.averagePoints)}/${toBanglaNumber(stat.maxPoints)} পয়েন্ট`
-              : `${toBanglaNumber(stat.completedDays)}/${toBanglaNumber(stat.totalDays)} দিন`;
-
-          return (
-            <div key={stat.key} className="flex items-start gap-2.5 sm:gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a] sm:h-11 sm:w-11">
-                <Icon className="h-5 w-5" />
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center justify-between gap-x-2 text-[13px] sm:text-sm">
-                  <span className="font-bold text-[#1a241d]">
-                    {stat.labelBn}
-                  </span>
-                  <span className="font-semibold text-[#667068]">
-                    {rightSummary} ·{" "}
-                    <span className="text-[#1a241d]">
-                      {toBanglaNumber(stat.percent)}%
-                    </span>
-                  </span>
-                </div>
-
-                <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#efeae0]">
-                  <div
-                    className="h-full rounded-full bg-[#0e5b3a] transition-[width] duration-300 ease-out"
-                    style={{
-                      width: `${Math.min(100, stat.percent)}%`,
-                    }}
-                  />
-                </div>
-
-                <p className="mt-1 text-[11px] text-[#667068]">
-                  {stat.subtitleBn}
-                </p>
-              </div>
+    <section className="surface section">
+      <h2 className="section-title">বিভাগভিত্তিক গড়</h2>
+      <p className="section-description">নামাজ ও দৈনিক নফল আমলের তুলনা</p>
+      <div className="mt-6 space-y-5">
+        {categoryStats.map((stat) => (
+          <div key={stat.key}>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-base font-semibold">{stat.labelBn}</h3>
+              <p className="text-sm text-muted">
+                {stat.averagePoints !== undefined && stat.maxPoints !== undefined
+                  ? `${toBanglaNumber(stat.averagePoints)}/${toBanglaNumber(stat.maxPoints)} পয়েন্ট`
+                  : `${toBanglaNumber(stat.completedDays)}/${toBanglaNumber(stat.totalDays)} দিন`}
+                {" · "}<strong className="text-text">{toBanglaNumber(stat.percent)}%</strong>
+              </p>
             </div>
-          );
-        })}
+            <div className="progress-track mt-2" role="progressbar" aria-label={stat.labelBn} aria-valuemin={0} aria-valuemax={100} aria-valuenow={stat.percent}>
+              <div className="progress-fill" style={{ width: `${Math.min(100, stat.percent)}%` }} />
+            </div>
+            <p className="mt-2 text-sm text-muted">{stat.subtitleBn}</p>
+          </div>
+        ))}
       </div>
     </section>
   );

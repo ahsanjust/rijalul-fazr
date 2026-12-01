@@ -1,7 +1,6 @@
 "use client";
 
 import { memo, useMemo, useState } from "react";
-import { BarChart3 } from "lucide-react";
 import { formatBanglaDateHeader, toBanglaNumber } from "@/lib/scoring";
 import { MAX_DAILY_POINTS, MonthlyProgressAnalytics } from "@/types/amal";
 
@@ -67,24 +66,15 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
   }, [visibleDays]);
 
   return (
-    <section className="mb-card p-4 sm:p-5">
+    <section className="surface section">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
-            <BarChart3 className="h-5 w-5" />
-          </span>
-          <div>
-            <h2 className="text-lg font-bold text-[#1a241d]">
-              দৈনিক পয়েন্টের ধারা
-            </h2>
-            <p className="text-xs text-[#667068]">
-              সর্বোচ্চ {toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্টের স্কেলে প্রতিদিনের চিত্র
-            </p>
-          </div>
+        <div>
+          <h2 className="section-title">দৈনিক পয়েন্টের ধারা</h2>
+          <p className="section-description">সর্বোচ্চ {toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্টের স্কেলে প্রতিদিনের চিত্র</p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-full border border-[#ebe6da] bg-[#faf8f3] p-0.5 text-xs">
+          <div className="inline-flex rounded-lg border border-border bg-surface p-1 text-sm">
             {(
               [
                 { id: "7d", label: "৭ দিন" },
@@ -99,7 +89,7 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
                   setActiveDate(null);
                 }}
                 aria-pressed={range === opt.id}
-                className={`min-h-[32px] rounded-full px-3.5 py-1 font-semibold transition-colors ${
+                className={`min-h-[44px] rounded-md px-3.5 py-1 font-semibold transition-colors ${
                   range === opt.id
                     ? "bg-[#0e5b3a] text-white shadow-xs"
                     : "text-[#667068] hover:text-[#1a241d]"
@@ -136,7 +126,8 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
       </div>
 
       {/* Responsive Bar Chart */}
-      <div className="mt-4 pt-2">
+      <div className="mt-4 overflow-x-auto" tabIndex={0} aria-label="পয়েন্টের চার্ট; পুরো মাসে পাশে সরান">
+      <div className={`pt-2 ${range === "month" ? "min-w-[960px]" : "min-w-0"}`}>
         <div className="relative ml-6 h-36 border-b border-[#e8e3d7]">
           {/* Mathematically aligned horizontal guide lines (45 = 100%, 30 = 66.7%, 15 = 33.3%) */}
           {[45, 30, 15].map((mark) => (
@@ -171,7 +162,7 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
                   onClick={() => setActiveDate(day.date)}
                   onMouseEnter={() => setActiveDate(day.date)}
                   aria-label={`${formatBanglaDateHeader(day.date, todayStr).dateBn} — ${toBanglaNumber(day.points)} পয়েন্ট`}
-                  className="group flex h-full min-w-0 flex-1 items-end justify-center focus:outline-none"
+                  className="group flex h-full min-w-0 flex-1 items-end justify-center focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   <div
                     className={`w-full max-w-[28px] rounded-t-md transition-all duration-200 ${
@@ -222,6 +213,7 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
             );
           })}
         </div>
+      </div>
       </div>
     </section>
   );

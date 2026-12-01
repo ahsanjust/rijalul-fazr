@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Languages, Type, X } from "lucide-react";
+import { useState } from "react";
+import { Languages, Type } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
 import type { SurahData } from "@/data/surahs";
+import { DialogShell } from "@/components/ui";
 
 interface SurahReaderModalProps {
   surah: SurahData;
@@ -22,72 +23,20 @@ export function SurahReaderModal({ surah, onClose }: SurahReaderModalProps) {
   const [showBangla, setShowBangla] = useState(true);
   const [fontScale, setFontScale] = useState<FontScale>("md");
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [onClose]);
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="surah-reader-title"
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4"
-    >
-      <div
-        onClick={(event) => event.stopPropagation()}
-        className="mb-card flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:max-h-[86vh] sm:rounded-3xl"
-      >
-        <div className="flex items-start justify-between gap-3 border-b border-[#ebe6da] p-4 sm:p-5">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#e7f3ec] px-2.5 py-0.5 text-[10px] font-bold text-[#0e5b3a]">
-                {surah.prayerBn}-এর আমল · সূরা {toBanglaNumber(surah.surahNumber)}
-              </span>
-              <span className="text-[11px] font-semibold text-[#667068]">
-                {toBanglaNumber(surah.totalAyahs)} আয়াত
-              </span>
-            </div>
-            <div className="mt-1 flex items-baseline gap-2.5">
-              <h3
-                id="surah-reader-title"
-                className="text-lg font-bold text-[#1a241d]"
-              >
-                {surah.nameBn}
-              </h3>
-              <span dir="rtl" lang="ar" className="text-base text-[#0e5b3a]">
-                {surah.arabicName}
-              </span>
-            </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-[#667068]">
-              {surah.virtueBn}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="বন্ধ করুন"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#667068] transition-colors hover:bg-stone-100"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+    <DialogShell title={`সূরা ${surah.nameBn}`} onClose={onClose} className="dialog-wide">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm text-muted">{surah.prayerBn}-এর আমল · {toBanglaNumber(surah.totalAyahs)} আয়াত</span>
+        <span dir="rtl" lang="ar" className="text-lg text-accent">{surah.arabicName}</span>
+      </div>
+      <p className="mb-4 text-sm text-muted">{surah.virtueBn}</p>
 
         {/* Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ebe6da] bg-[#faf8f3] px-4 py-2 sm:px-5">
           <button
             type="button"
             onClick={() => setShowBangla((prev) => !prev)}
+            aria-pressed={showBangla}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
               showBangla
                 ? "border-[#0e5b3a] bg-[#0e5b3a] text-white"
@@ -111,6 +60,7 @@ export function SurahReaderModal({ surah, onClose }: SurahReaderModalProps) {
                 key={opt.id}
                 type="button"
                 onClick={() => setFontScale(opt.id)}
+                aria-pressed={fontScale === opt.id}
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
                   fontScale === opt.id
                     ? "bg-[#e7f3ec] text-[#0e5b3a]"
@@ -158,7 +108,6 @@ export function SurahReaderModal({ surah, onClose }: SurahReaderModalProps) {
             </div>
           ))}
         </div>
-      </div>
-    </div>
+    </DialogShell>
   );
 }

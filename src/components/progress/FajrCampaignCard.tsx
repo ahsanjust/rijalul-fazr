@@ -102,7 +102,7 @@ export const FajrCampaignCard = memo(function FajrCampaignCard({
         </div>
 
         <div
-          className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#efeae0]"
+          className="progress-track mt-3"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={goal}
@@ -110,12 +110,8 @@ export const FajrCampaignCard = memo(function FajrCampaignCard({
           aria-label="ফজর ক্যাম্পেইন অগ্রগতি"
         >
           <div
-            className="h-full rounded-full transition-[width] duration-500 ease-out"
-            style={{
-              width: `${percent}%`,
-              background:
-                "linear-gradient(90deg, #0e5b3a 0%, #14744b 55%, #c59b27 100%)",
-            }}
+            className="progress-fill"
+            style={{ width: `${percent}%` }}
           />
         </div>
 

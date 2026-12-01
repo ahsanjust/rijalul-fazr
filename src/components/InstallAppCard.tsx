@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useState, useSyncExternalStore } from "react";
-import { Bookmark, CheckCircle2, HelpCircle, Info, Smartphone, X } from "lucide-react";
+import { Bookmark, CheckCircle2, HelpCircle, Smartphone } from "lucide-react";
 import {
   detectInstallPlatform,
   getInstallSnapshot,
@@ -10,6 +10,7 @@ import {
   triggerNativeInstallPrompt,
 } from "@/lib/pwaInstall";
 import { ScoringGuideModal } from "@/components/ScoringGuideModal";
+import { DialogShell } from "@/components/ui";
 
 const PLATFORM_GUIDE_COPY: Record<
   InstallPlatform,
@@ -145,54 +146,14 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard() {
       {guideOpen && <ScoringGuideModal onClose={() => setGuideOpen(false)} />}
 
       {installHelpOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="install-guide-title"
-          onClick={() => setInstallHelpOpen(false)}
-        >
-          <div
-            className="mb-card w-full max-w-md p-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
-                  <Info className="h-4 w-4" />
-                </span>
-                <h3
-                  id="install-guide-title"
-                  className="text-sm font-bold text-[#1a241d]"
-                >
-                  {copy.modalTitle}
-                </h3>
-              </div>
-              <button
-                type="button"
-                aria-label="বন্ধ করুন"
-                onClick={() => setInstallHelpOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[#667068] hover:bg-stone-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-3.5 space-y-2 rounded-2xl border border-[#ebe6da] bg-[#faf8f3] p-3.5 text-xs leading-relaxed text-[#1a241d]">
-              {copy.steps.map((step) => (
-                <p key={step}>{step}</p>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setInstallHelpOpen(false)}
-              className="mt-4 w-full rounded-xl bg-[#0e5b3a] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0b492e]"
-            >
-              বুঝেছি
-            </button>
+        <DialogShell title={copy.modalTitle} onClose={() => setInstallHelpOpen(false)}>
+          <div className="notice notice-info space-y-2 leading-relaxed">
+            {copy.steps.map((step) => <p key={step}>{step}</p>)}
           </div>
-        </div>
+          <button type="button" onClick={() => setInstallHelpOpen(false)} className="button button-primary mt-4 w-full">
+            বুঝেছি
+          </button>
+        </DialogShell>
       )}
     </>
   );

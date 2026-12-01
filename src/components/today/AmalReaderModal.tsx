@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
 import type { FazrAmalItem } from "@/data/fazrAmal";
+import { DialogShell } from "@/components/ui";
 
 interface AmalReaderModalProps {
   titleBn: string;
@@ -21,7 +22,6 @@ export function AmalReaderModal({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
       if (event.key === "ArrowRight") {
         setActiveIndex((index) => Math.min(items.length - 1, index + 1));
       }
@@ -31,55 +31,18 @@ export function AmalReaderModal({
     };
 
     document.addEventListener("keydown", onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [items.length, onClose]);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [items.length]);
 
   if (!currentItem) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="amal-reader-title"
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4"
-    >
-      <div
-        onClick={(event) => event.stopPropagation()}
-        className="mb-card flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl sm:max-h-[85vh] sm:rounded-3xl"
-      >
-        <div className="flex items-start justify-between gap-3 border-b border-[#ebe6da] p-4 sm:p-5">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold text-[#0e5b3a]">
-              {titleBn}
-            </p>
-            <h3
-              id="amal-reader-title"
-              className="mt-0.5 truncate text-base font-bold text-[#1a241d] sm:text-lg"
-            >
-              {currentItem.titleBn}
-            </h3>
-            <p className="mt-1 text-[11px] leading-relaxed text-[#667068]">
-              {currentItem.summaryBn}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="বন্ধ করুন"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#667068] transition-colors hover:bg-stone-100"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="flex gap-1.5 overflow-x-auto border-b border-[#ebe6da] px-4 py-2">
+    <DialogShell title={titleBn} onClose={onClose}>
+      <div className="border-b border-border pb-4">
+        <h3 className="text-lg font-semibold">{currentItem.titleBn}</h3>
+        <p className="mt-1 text-sm text-muted">{currentItem.summaryBn}</p>
+      </div>
+      <div className="flex flex-wrap gap-2 border-b border-border py-3">
           {items.map((amal, index) => (
             <button
               key={amal.id}
@@ -156,7 +119,6 @@ export function AmalReaderModal({
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
-      </div>
-    </div>
+    </DialogShell>
   );
 }

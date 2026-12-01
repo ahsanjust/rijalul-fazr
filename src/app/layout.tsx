@@ -47,7 +47,10 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
-      <body className="min-h-full bg-[#f5f3ec] text-[#1a241d] flex flex-col">
+      <body className="min-h-full bg-canvas text-text flex flex-col">
+        <a href="#main-content" className="skip-link">
+          মূল অংশে যান
+        </a>
         <PwaRegistrar />
         {children}
       </body>

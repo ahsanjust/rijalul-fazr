@@ -7,7 +7,6 @@ import {
   Check,
   ChevronDown,
   CloudSun,
-  Landmark,
   Lock,
   Moon,
   PencilLine,
@@ -259,7 +258,7 @@ export const PrayerCardList = memo(function PrayerCardList({
       )}
 
       {/* Muslim Bangla style quick filter chips */}
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex flex-wrap gap-2" aria-label="আমলের বিভাগ">
         {(
           [
             { id: "all", label: "সব আমল" },
@@ -299,18 +298,16 @@ export const PrayerCardList = memo(function PrayerCardList({
               sectionFilter === "all" ? "lg:col-span-7" : ""
             }`}
           >
-        <div className="flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
-              <Landmark className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-[#1a241d]">নামাজ</h2>
-              <p className="text-xs text-[#667068]">পাঁচ ওয়াক্ত ফরজ নামাজ</p>
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="section-title">নামাজ</h2>
+            <p className="text-sm text-muted">পাঁচ ওয়াক্ত ফরজ নামাজ</p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-2.5">
+            <span className="sr-only" role="status" aria-live="polite">
+              {savingState === "saving" ? "আমল সংরক্ষণ হচ্ছে" : savingState === "saved" ? "আমল সংরক্ষিত হয়েছে" : savingState === "error" ? "আমল সংরক্ষণ ব্যর্থ হয়েছে" : ""}
+            </span>
             {savingState === "saving" && (
               <span className="text-[11px] font-medium text-[#667068]">
                 সেভ হচ্ছে...
@@ -440,9 +437,10 @@ export const PrayerCardList = memo(function PrayerCardList({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      aria-label={`${meta.labelBn} চিহ্নিত করুন`}
+                      aria-label={done ? `${meta.labelBn} পূর্ণ করা হয়েছে, আবার বাকি করুন` : `${meta.labelBn} পূর্ণ করুন`}
+                      aria-pressed={done}
                       onClick={() => toggleQuickDone(meta.key)}
-                      className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition-colors active:scale-95 ${
+                      className={`flex h-11 w-11 items-center justify-center rounded-lg border-2 transition-colors ${
                         done
                           ? "border-[#0e5b3a] bg-[#0e5b3a] text-white shadow-sm"
                           : "border-[#d8d2c5] bg-white text-transparent hover:border-[#0e5b3a]/50"
@@ -453,7 +451,7 @@ export const PrayerCardList = memo(function PrayerCardList({
 
                     <button
                       type="button"
-                      aria-label="বিস্তারিত দেখুন"
+                      aria-label={`${meta.labelBn} বিস্তারিত দেখুন`}
                       aria-expanded={isExpanded}
                       onClick={() =>
                         setExpandedPrayer(isExpanded ? null : meta.key)
@@ -482,32 +480,24 @@ export const PrayerCardList = memo(function PrayerCardList({
                   <div className="overflow-hidden">
                   <div className="border-t border-[#e8e3d7]/70 px-4 pt-3 pb-4">
                     {/* Status Chips */}
-                    <div className="mb-3.5 flex flex-wrap gap-1.5">
-                      {statusChoices.map((choice) => {
-                        const info = PRAYER_STATUS_LABELS[choice];
-                        const active = status === choice;
-                        return (
-                          <button
-                            key={choice}
-                            type="button"
-                            onClick={() => updatePrayerStatus(meta.key, choice)}
-                            className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-semibold transition-colors active:scale-95 ${
-                              active
-                                ? "border-[#0e5b3a] bg-[#0e5b3a] text-white shadow-sm"
-                                : "border-[#e8e3d7] bg-white text-[#667068] hover:border-[#0e5b3a]/40"
-                            }`}
-                          >
-                            {info.labelBn}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <fieldset className="mb-3.5">
+                      <legend className="mb-2 text-sm font-medium text-text">{meta.labelBn} কীভাবে আদায় করেছেন?</legend>
+                      <div className="flex flex-wrap gap-2">
+                        {statusChoices.map((choice) => (
+                          <label key={choice} className="control-option">
+                            <input type="radio" name={`${meta.key}-status`} checked={status === choice} onChange={() => updatePrayerStatus(meta.key, choice)} />
+                            <span>{PRAYER_STATUS_LABELS[choice].labelBn}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
 
                     {/* Dashed Vertical Tree for Sunnah & Jamat */}
                     <div className="ml-4 space-y-3 border-l-2 border-dashed border-[#b6d9c3] pl-4">
                       <button
                         type="button"
                         onClick={() => toggleBooleanField(getSunnahField(meta.key))}
+                        aria-pressed={sunnah}
                         className="flex w-full items-center gap-3 text-left"
                       >
                         <span
@@ -538,6 +528,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                       <button
                         type="button"
                         onClick={() => toggleBooleanField(getJamatField(meta.key))}
+                        aria-pressed={jamat}
                         className="flex w-full items-center gap-3 text-left"
                       >
                         <span
@@ -609,6 +600,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                                 witr_done: !prev.witr_done,
                               }))
                             }
+                            aria-pressed={log.witr_done}
                             className="flex w-full items-center gap-3 text-left"
                           >
                             <span
@@ -887,6 +879,7 @@ export const PrayerCardList = memo(function PrayerCardList({
           type="button"
           onClick={() => setIsNoteOpen((prev) => !prev)}
           aria-expanded={isNoteOpen}
+          aria-controls="daily-note"
           className="flex w-full items-center justify-between gap-3 text-left"
         >
           <span className="flex min-w-0 items-center gap-3">
@@ -923,29 +916,29 @@ export const PrayerCardList = memo(function PrayerCardList({
           }`}
         >
           <div className="overflow-hidden">
-          <div className="mt-3">
-            <textarea
-              value={note}
-              maxLength={500}
-              rows={3}
-              readOnly={readOnly}
-              disabled={readOnly}
-              onChange={(event) => {
-                if (readOnly) return;
-                const nextNote = event.target.value;
-                onChangeLog((prev) => ({ ...prev, note: nextNote }));
-              }}
-              placeholder="আজকের নামাজ বা আমল নিয়ে কোনো অনুভূতি বা শিক্ষা..."
-              className="w-full resize-none rounded-xl border border-[#e8e3d7] bg-[#faf8f3] p-3 text-sm text-[#1a241d] outline-none transition-colors placeholder:text-[#667068]/70 focus:border-[#0e5b3a] focus:bg-white disabled:cursor-not-allowed disabled:opacity-75"
-            />
-            <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#667068]">
-              <span>স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে</span>
-              <span>{toBanglaNumber(note.length)}/৫০০</span>
+            <div id="daily-note" className="mt-3">
+              <label htmlFor="daily-reflection" className="mb-2 block text-sm font-medium text-text">আজকের নোট</label>
+              <textarea
+                id="daily-reflection"
+                value={note}
+                maxLength={500}
+                rows={3}
+                readOnly={readOnly}
+                disabled={readOnly}
+                onChange={(event) => {
+                  if (readOnly) return;
+                  const nextNote = event.target.value;
+                  onChangeLog((prev) => ({ ...prev, note: nextNote }));
+                }}
+                placeholder="আজকের নামাজ বা আমল নিয়ে কোনো অনুভূতি বা শিক্ষা..."
+                className="w-full resize-none rounded-xl border border-[#e8e3d7] bg-[#faf8f3] p-3 text-sm text-[#1a241d] transition-colors placeholder:text-[#667068]/70 focus:border-[#0e5b3a] focus:bg-white disabled:cursor-not-allowed disabled:opacity-75"
+              />
+              <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#667068]">
+                <span>স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে</span>
+                <span>{toBanglaNumber(note.length)}/৫০০</span>
+              </div>
             </div>
           </div>
-          </div>
-        </div>
-      </div>
         </div>
       </div>
 
@@ -973,6 +966,8 @@ export const PrayerCardList = memo(function PrayerCardList({
           onClose={() => setActiveSurah(null)}
         />
       )}
+      </div>
+      </div>
     </div>
   );
 });

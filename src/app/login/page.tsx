@@ -9,8 +9,6 @@ import {
   CheckCircle2,
   Lock,
   Mail,
-  ShieldCheck,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -172,118 +170,44 @@ export default function LoginPage() {
     }
   }
 
+  function switchMode(nextMode: typeof mode) {
+    setMode(nextMode);
+    setErrorMsg(null);
+    setInfoMsg(null);
+  }
+
   return (
-    <div className="min-h-screen bg-[#f5f3ec] pb-12">
-      {/* Muslim Bangla Curved Emerald Header with balanced JUST Central Mosque backdrop */}
-      <div className="islamic-pattern-bg relative overflow-hidden rounded-b-[2rem] px-4 pt-8 pb-12 text-center text-white shadow-sm sm:px-5 sm:pt-10 lg:pb-16">
-        <Image
-          src="/images/ikss/central-mosque-blue-hour.png"
-          alt="যবিপ্রবি কেন্দ্রীয় মসজিদ"
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-[center_58%] opacity-45"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#072f1d]/80 via-[#0b472d]/62 to-[#0e5b3a]/82"
-        />
-
-        <div className="relative z-10 mx-auto max-w-md lg:max-w-3xl">
-          <div className="mx-auto mb-2.5 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-white/30 bg-white p-1 shadow-sm">
-            <Image
-              src="/images/ikss/ikss-logo.jpg"
-              alt="JUST IKSS লোগো"
-              width={52}
-              height={52}
-              className="rounded-xl object-cover"
-            />
-          </div>
-          <p className="text-xs font-medium tracking-wide text-emerald-100/90">
-            Rijalul-Fazr · JUST Islamic Knowledge Seekers&apos; Society
-          </p>
-          <h1 className="mt-1 text-3xl font-bold">রিজালুল-ফজর</h1>
-          <p className="mt-2 text-sm text-emerald-50/90">
-            প্রতিদিনের ৫ ওয়াক্ত নামাজের হিসাব নিজের অ্যাকাউন্টে নিরাপদে সংরক্ষণ করুন।
-          </p>
+    <div className="min-h-screen bg-canvas pb-12">
+      <header className="border-b border-border bg-surface px-4">
+        <div className="mx-auto flex max-w-md items-center justify-between py-3">
+          <Link href="/" className="flex min-h-11 items-center gap-3" aria-label="মূল পাতায় ফিরে যান">
+            <Image src="/images/ikss/ikss-logo.jpg" alt="JUST IKSS" width={40} height={40} className="rounded-lg border border-border object-cover" />
+            <span className="font-semibold">রিজালুল-ফজর</span>
+          </Link>
+          <Link href="/" className="button button-quiet">মূল পাতা</Link>
         </div>
-      </div>
+      </header>
 
-      <main className="relative z-20 mx-auto -mt-6 max-w-md px-4 lg:max-w-5xl">
-        {!configured && <SetupBanner />}
+      <main id="main-content" className="mx-auto max-w-md px-4">
+        {!configured && <div className="mt-4"><SetupBanner /></div>}
 
-        <div className="lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-6">
-          {/* Desktop Inspirational Mosque & Hadith Showcase Panel */}
-          <aside className="hidden overflow-hidden rounded-3xl border border-[#224e38] bg-[#0e5b3a] text-white shadow-md lg:col-span-5 lg:flex lg:flex-col">
-            <div className="relative aspect-[4/3] w-full overflow-hidden">
-              <Image
-                src="/images/ikss/central-mosque-blue-hour.png"
-                alt="যবিপ্রবি কেন্দ্রীয় মসজিদ"
-                fill
-                sizes="420px"
-                className="object-cover"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#0e5b3a] via-[#0e5b3a]/25 to-transparent"
-              />
-              <span className="absolute bottom-3 left-4 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/35 px-3 py-1 text-[11px] font-semibold text-emerald-50 backdrop-blur-sm">
-                <Sparkles className="h-3 w-3 text-[#f2d06b]" />
-                যবিপ্রবি কেন্দ্রীয় মসজিদ
-              </span>
-            </div>
-
-            <div className="flex flex-1 flex-col justify-between p-6">
-              <div>
-                <blockquote className="rounded-2xl border border-white/15 bg-white/10 p-4 text-xs leading-relaxed text-emerald-50">
-                  “নিশ্চয়ই সালাত অশ্লীল ও মন্দ কাজ থেকে বিরত রাখে। আর আল্লাহর
-                  স্মরণই তো সর্বশ্রেষ্ঠ।”
-                  <footer className="mt-1.5 font-semibold text-amber-200">
-                    — সূরা আল-আনকাবূত (২৯:৪৫)
-                  </footer>
-                </blockquote>
-
-                <ul className="mt-5 space-y-2.5 text-xs text-emerald-50/90">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#f2d06b]" />
-                    <span>৩০ দিনের রিজালুল-ফজর চ্যালেঞ্জ ও স্ট্রিক</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#f2d06b]" />
-                    <span>৫ ওয়াক্ত, কুরআন-হাদীস ও সকাল-সন্ধ্যার জিকির</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 shrink-0 text-[#f2d06b]" />
-                    <span>আপনার অ্যাকাউন্টে সম্পূর্ণ নিরাপদ সংরক্ষণ</span>
-                  </li>
-                </ul>
-              </div>
-
-              <div className="mt-6 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-3">
-                <div className="relative h-12 w-10 shrink-0 overflow-hidden rounded-lg">
-                  <Image
-                    src="/images/ikss/salah-reflection.jpg"
-                    alt="সালাতে প্রশান্তি"
-                    fill
-                    sizes="40px"
-                    className="object-cover"
-                  />
-                </div>
-                <p className="text-[11px] leading-snug text-emerald-50/90">
-                  কঠিন সময়েও সালাতেই খুঁজে নিন প্রশান্তি ও শৃঙ্খলা।
-                </p>
-              </div>
-            </div>
-          </aside>
-
-          <div className="lg:col-span-7">
-            <div className="mb-card h-full p-5 sm:p-6">
+        <div className="py-8">
+          <div className="mb-6">
+            <h1 className="text-[32px] font-semibold">
+              {mode === "signup" ? "অ্যাকাউন্ট খুলুন" : mode === "reset" ? "পাসওয়ার্ড সেট করুন" : "আবার স্বাগতম"}
+            </h1>
+            <p className="mt-2 text-base text-muted">
+              আপনার নামাজ ও আমলের হিসাব ব্যক্তিগত অ্যাকাউন্টে সংরক্ষণ করুন।
+            </p>
+          </div>
+          <div>
+            <section className="surface p-5 sm:p-6" aria-label="লগইন ও অ্যাকাউন্ট">
           {/* Fast Google OAuth Sign-In */}
           <button
             type="button"
             onClick={() => void handleGoogleLogin()}
             disabled={googleLoading || loading || !configured}
-            className="mb-5 flex w-full items-center justify-center gap-2.5 rounded-2xl border border-[#e8e3d7] bg-white py-3 text-sm font-semibold text-[#1a241d] shadow-xs transition-colors hover:bg-[#faf8f3] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            className="button button-secondary mb-5 w-full"
           >
             <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -315,35 +239,11 @@ export default function LoginPage() {
           </div>
 
           {/* Mode Switcher */}
-          <div className="mb-6 grid grid-cols-2 rounded-2xl bg-[#f5f3ec] p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setMode("login");
-                setErrorMsg(null);
-                setInfoMsg(null);
-              }}
-              className={`rounded-xl py-2.5 text-sm font-semibold transition-colors active:scale-[0.98] ${
-                mode === "login"
-                  ? "bg-[#0e5b3a] text-white shadow-sm"
-                  : "text-[#667068] hover:text-[#1a241d]"
-              }`}
-            >
+          <div className="mb-6 grid grid-cols-2 gap-2" aria-label="অ্যাকাউন্ট মোড">
+            <button type="button" onClick={() => switchMode("login")} aria-pressed={mode === "login"} className={`button ${mode === "login" ? "button-primary" : "button-secondary"}`}>
               লগইন করুন
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("signup");
-                setErrorMsg(null);
-                setInfoMsg(null);
-              }}
-              className={`rounded-xl py-2.5 text-sm font-semibold transition-colors active:scale-[0.98] ${
-                mode === "signup"
-                  ? "bg-[#0e5b3a] text-white shadow-sm"
-                  : "text-[#667068] hover:text-[#1a241d]"
-              }`}
-            >
+            <button type="button" onClick={() => switchMode("signup")} aria-pressed={mode === "signup"} className={`button ${mode === "signup" ? "button-primary" : "button-secondary"}`}>
               নতুন অ্যাকাউন্ট
             </button>
           </div>
@@ -352,67 +252,55 @@ export default function LoginPage() {
             {mode === "signup" && (
               <>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-[#1a241d]">
+                  <label htmlFor="full-name" className="mb-1.5 block text-sm font-medium text-text">
                     আপনার নাম
                   </label>
                   <div className="relative">
                     <UserRound className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#667068]" />
                     <input
+                      id="full-name"
                       type="text"
+                      autoComplete="name"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="যেমন: আহসান হাবিব"
-                      className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-[#0e5b3a] focus:bg-white"
+                      className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm transition-colors focus:border-[#0e5b3a] focus:bg-white"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-[#1a241d]">
-                    আপনি কে?
-                  </label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setGender("male")}
-                      className={`rounded-xl border py-2.5 text-sm font-semibold transition-colors active:scale-[0.98] ${
-                        gender === "male"
-                          ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
-                          : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
-                      }`}
-                    >
-                      পুরুষ
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setGender("female")}
-                      className={`rounded-xl border py-2.5 text-sm font-semibold transition-colors active:scale-[0.98] ${
-                        gender === "female"
-                          ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
-                          : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
-                      }`}
-                    >
-                      মহিলা
-                    </button>
-                  </div>
+                  <fieldset>
+                    <legend className="mb-1.5 block text-sm font-medium text-text">আপনি কে?</legend>
+                    <div className="grid grid-cols-2 gap-3">
+                      {([{ value: "male", label: "পুরুষ" }, { value: "female", label: "মহিলা" }] as const).map((option) => (
+                        <label key={option.value} className="control-option">
+                          <input type="radio" name="gender" value={option.value} checked={gender === option.value} onChange={() => setGender(option.value)} />
+                          <span className="w-full justify-center">{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                 </div>
               </>
             )}
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-[#1a241d]">
+              <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-text">
                 ইমেইল
               </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#667068]" />
                 <input
+                  id="email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-[#0e5b3a] focus:bg-white"
+                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm transition-colors focus:border-[#0e5b3a] focus:bg-white"
                 />
               </div>
             </div>
@@ -420,17 +308,13 @@ export default function LoginPage() {
             {mode !== "reset" && (
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label className="block text-sm font-medium text-[#1a241d]">
+                  <label htmlFor="password" className="block text-sm font-medium text-text">
                     পাসওয়ার্ড
                   </label>
                   {mode === "login" && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setMode("reset");
-                        setErrorMsg(null);
-                        setInfoMsg(null);
-                      }}
+                      onClick={() => switchMode("reset")}
                       className="inline-flex min-h-[32px] items-center py-1 text-[11px] font-semibold text-[#0e5b3a] hover:underline"
                     >
                       পাসওয়ার্ড ভুলে গেছেন / সেট করুন?
@@ -440,13 +324,15 @@ export default function LoginPage() {
                 <div className="relative">
                   <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#667068]" />
                   <input
+                    id="password"
                     type="password"
+                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
                     required
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
-                    className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-[#0e5b3a] focus:bg-white"
+                    className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm transition-colors focus:border-[#0e5b3a] focus:bg-white"
                   />
                 </div>
               </div>
@@ -459,11 +345,7 @@ export default function LoginPage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => {
-                    setMode("login");
-                    setErrorMsg(null);
-                    setInfoMsg(null);
-                  }}
+                  onClick={() => switchMode("login")}
                   className="mt-1.5 font-semibold text-[#0e5b3a] underline"
                 >
                   ← পাসওয়ার্ড দিয়ে লগইনে ফিরুন
@@ -472,13 +354,13 @@ export default function LoginPage() {
             )}
 
             {errorMsg && (
-              <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+              <p role="alert" className="notice notice-error">
                 {errorMsg}
               </p>
             )}
 
             {infoMsg && (
-              <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+              <div role="status" className="notice notice-success flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{infoMsg}</span>
               </div>
@@ -486,8 +368,8 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading || !configured}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0e5b3a] py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0b492e] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={loading || googleLoading || !configured}
+              className="button button-primary w-full"
             >
               <span>
                 {loading
@@ -501,21 +383,12 @@ export default function LoginPage() {
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
-
-          <div className="mt-5 text-center">
-            <Link
-              href="/"
-              className="inline-flex min-h-[34px] items-center px-3 py-1 text-xs font-medium text-[#667068] hover:text-[#0e5b3a]"
-            >
-              ← মূল পাতায় ফিরে যান
-            </Link>
-          </div>
-            </div>
-            <p className="mt-6 text-center text-[11px] text-[#667068]">
-              রিজালুল-ফজর · ৩০ দিনের ফজর ও ৫ ওয়াক্ত নামাজ ক্যাম্পেইন (JUST IKSS)
-            </p>
+          </section>
           </div>
         </div>
+        <p className="pb-6 text-center text-sm text-muted">
+          রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society
+        </p>
       </main>
     </div>
   );
