@@ -20,22 +20,22 @@ export const StatsGrid = memo(function StatsGrid({
   loggedDaysCount,
 }: StatsGridProps) {
   return (
-    <div className="grid grid-cols-2 gap-3.5">
-      <div className="mb-card p-4">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+      <div className="mb-card p-3.5 sm:p-4">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
           <Target className="h-5 w-5" />
         </div>
-        <p className="mt-3 text-2xl font-bold text-[#1a241d]">
+        <p className="mt-3 text-xl font-bold text-[#1a241d] sm:text-2xl">
           {toBanglaNumber(monthlyAveragePercent)}%
         </p>
         <p className="mt-0.5 text-xs font-medium text-[#667068]">মাসিক গড়</p>
       </div>
 
-      <div className="mb-card p-4">
+      <div className="mb-card p-3.5 sm:p-4">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-[#c59b27]">
           <Trophy className="h-5 w-5" />
         </div>
-        <p className="mt-3 text-2xl font-bold text-[#1a241d]">
+        <p className="mt-3 text-xl font-bold text-[#1a241d] sm:text-2xl">
           {toBanglaNumber(fullDaysCount)} দিন
         </p>
         <p className="mt-0.5 text-xs font-medium text-[#667068]">
@@ -43,11 +43,11 @@ export const StatsGrid = memo(function StatsGrid({
         </p>
       </div>
 
-      <div className="mb-card p-4">
+      <div className="mb-card p-3.5 sm:p-4">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
           <Flame className="h-5 w-5" />
         </div>
-        <p className="mt-3 text-2xl font-bold text-[#1a241d]">
+        <p className="mt-3 text-xl font-bold text-[#1a241d] sm:text-2xl">
           {toBanglaNumber(currentFajrStreak)} দিন
         </p>
         <p className="mt-0.5 text-xs font-medium text-[#667068]">
@@ -59,11 +59,11 @@ export const StatsGrid = memo(function StatsGrid({
         </p>
       </div>
 
-      <div className="mb-card p-4">
+      <div className="mb-card p-3.5 sm:p-4">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
           <CalendarCheck2 className="h-5 w-5" />
         </div>
-        <p className="mt-3 text-2xl font-bold text-[#1a241d]">
+        <p className="mt-3 text-xl font-bold text-[#1a241d] sm:text-2xl">
           {toBanglaNumber(loggedDaysCount)} দিন
         </p>
         <p className="mt-0.5 text-xs font-medium text-[#667068]">

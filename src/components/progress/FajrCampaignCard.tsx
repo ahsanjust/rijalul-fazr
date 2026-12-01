@@ -22,9 +22,9 @@ export const FajrCampaignCard = memo(function FajrCampaignCard({
 
   return (
     <section className="mb-card overflow-hidden">
-      <div className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
+      <div className="p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e7f3ec] px-2.5 py-1 text-[11px] font-bold text-[#0e5b3a]">
               <Moon className="h-3.5 w-3.5" />
               রিজালুল-ফজর · JUST IKSS
@@ -41,8 +41,8 @@ export const FajrCampaignCard = memo(function FajrCampaignCard({
           </span>
         </div>
 
-        <div className="mt-4 flex items-end justify-between gap-3">
-          <p className="text-2xl font-bold leading-none text-[#1a241d]">
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-2">
+          <p className="text-xl font-bold leading-none text-[#1a241d] sm:text-2xl">
             {toBanglaNumber(streak)}{" "}
             <span className="text-sm font-semibold text-[#667068]">
               / {toBanglaNumber(goal)} দিন
@@ -73,7 +73,7 @@ export const FajrCampaignCard = memo(function FajrCampaignCard({
           />
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
+        <div className="mt-4 grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2">
           <div className="rounded-xl border border-[#ebe6da] bg-[#faf8f3] px-3 py-2">
             <div className="flex items-center gap-1.5 text-[10px] font-medium text-[#667068]">
               <Trophy className="h-3.5 w-3.5 text-[#c59b27]" />

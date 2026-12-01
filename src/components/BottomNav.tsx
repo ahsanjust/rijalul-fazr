@@ -25,9 +25,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="প্রধান নেভিগেশন"
-      className="gpu-layer fixed inset-x-0 bottom-0 z-40 border-t border-[#e8e3d7] bg-white"
+      className="gpu-layer fixed inset-x-0 bottom-0 z-40 md:bottom-5 md:px-4"
     >
-      <div className="mx-auto flex max-w-lg items-center justify-around px-4 py-2">
+      <div className="mx-auto flex w-full max-w-lg items-center justify-around border-t border-[#e8e3d7] bg-white px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:max-w-md md:justify-center md:gap-2 md:rounded-full md:border md:px-3 md:py-2 md:pb-2 md:shadow-[0_10px_30px_rgba(14,91,58,0.16)]">
         {NAV_ITEMS.map((item) => {
           const isActive =
             item.href === "/dashboard"
@@ -39,10 +39,10 @@ export function BottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              className="flex flex-col items-center gap-1 px-4 py-1 transition-transform duration-100 active:scale-[0.96]"
+              className="flex min-h-[44px] min-w-[64px] flex-col items-center justify-center gap-0.5 px-3 py-1 transition-transform duration-100 active:scale-[0.96] md:min-w-0 md:flex-row md:gap-2 md:rounded-full md:px-4 md:py-1.5"
             >
               <span
-                className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${
+                className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors md:h-7 md:w-7 ${
                   isActive
                     ? "bg-[#e7f3ec] text-[#0e5b3a]"
                     : "text-[#667068] hover:bg-stone-100"
@@ -51,7 +51,7 @@ export function BottomNav() {
                 <Icon className="h-5 w-5" strokeWidth={isActive ? 2.3 : 1.9} />
               </span>
               <span
-                className={`text-xs font-semibold ${
+                className={`text-xs font-semibold md:text-[13px] ${
                   isActive ? "text-[#0e5b3a]" : "text-[#667068]"
                 }`}
               >

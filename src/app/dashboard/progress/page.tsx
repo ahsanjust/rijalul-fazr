@@ -101,9 +101,9 @@ export default function ProgressPage() {
   }, []);
 
   return (
-    <div className="space-y-4 px-4 pt-6 pb-8">
+    <div className="space-y-4 px-3 pt-6 pb-8 sm:px-4">
       {/* Header + Month Selector matching Muslim Bangla Progress screen */}
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium text-[#667068]">
             আপনার আমলের যাত্রা
@@ -111,7 +111,7 @@ export default function ProgressPage() {
           <h1 className="text-2xl font-bold text-[#1a241d]">অগ্রগতি</h1>
         </div>
 
-        <div className="flex items-center gap-2 rounded-full border border-[#ebe6da] bg-white px-2 py-1.5 shadow-sm">
+        <div className="flex items-center gap-2 self-start rounded-full border border-[#ebe6da] bg-white px-2 py-1.5 shadow-sm sm:self-auto">
           <button
             type="button"
             aria-label="আগের মাস"
@@ -138,7 +138,7 @@ export default function ProgressPage() {
 
       {loading || !data ? (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
             {[1, 2, 3, 4].map((i) => (
               <div
                 key={i}
@@ -189,14 +189,20 @@ export default function ProgressPage() {
             fajrGoalDays={data.fajrGoalDays}
             loggedDaysCount={data.loggedDaysCount}
           />
-          <MonthlyHeatmap
-            key={data.month}
-            month={data.month}
-            days={data.days}
-            dayDetails={data.dayDetails}
-            todayStr={data.todayStr}
-          />
-          <WaqtProgressList waqtStats={data.waqtStats} />
+          <div className="grid gap-4 md:gap-5 lg:grid-cols-5 lg:items-start">
+            <div className="lg:col-span-3">
+              <MonthlyHeatmap
+                key={data.month}
+                month={data.month}
+                days={data.days}
+                dayDetails={data.dayDetails}
+                todayStr={data.todayStr}
+              />
+            </div>
+            <div className="lg:col-span-2">
+              <WaqtProgressList waqtStats={data.waqtStats} />
+            </div>
+          </div>
         </>
       )}
     </div>

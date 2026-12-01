@@ -4,13 +4,50 @@ export type PrayerStatus = "pending" | "ontime" | "late" | "qaza" | "excused";
 
 export type Gender = "male" | "female";
 
+export type UserRole = "member" | "admin";
+
 export interface UserProfile {
   id: string;
   full_name: string;
   gender: Gender;
+  role?: UserRole;
   fajr_goal_days: number;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface AdminUserStat {
+  id: string;
+  full_name: string;
+  gender: Gender;
+  role: UserRole;
+  fajr_goal_days: number;
+  joined_at: string;
+  todayCompletedCount: number;
+  todayScore: number;
+  todayStatuses: Record<PrayerName, PrayerStatus>;
+  monthLoggedDays: number;
+  monthFullDays: number;
+  monthAverageScore: number;
+  monthJamatCount: number;
+  currentFajrStreak: number;
+  bestFajrStreak: number;
+  waqtCompletedCounts: Record<PrayerName, number>;
+  waqtJamatCounts: Record<PrayerName, number>;
+}
+
+export interface AdminOverviewResponse {
+  month: string;
+  todayStr: string;
+  totalUsers: number;
+  maleCount: number;
+  femaleCount: number;
+  activeTodayCount: number;
+  fajrDoneTodayCount: number;
+  averageMonthScore: number;
+  totalMonthFullDays: number;
+  orgWaqtStats: WaqtProgressStat[];
+  users: AdminUserStat[];
 }
 
 export interface DailyPrayerLog {

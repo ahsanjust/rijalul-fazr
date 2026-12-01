@@ -27,7 +27,7 @@ export const TodayHeader = memo(function TodayHeader({
 }: TodayHeaderProps) {
   if (!todayStr || !selectedDate) {
     return (
-      <header className="islamic-pattern-bg rounded-b-[2rem] px-5 pt-6 pb-5 text-white shadow-sm">
+      <header className="islamic-pattern-bg rounded-b-[2rem] px-4 pt-5 pb-5 text-white shadow-sm sm:px-5 sm:pt-6">
         <div className="h-36 animate-pulse rounded-2xl bg-white/10" />
       </header>
     );
@@ -44,17 +44,17 @@ export const TodayHeader = memo(function TodayHeader({
     circumference - (clampedScore / 100) * circumference;
 
   return (
-    <header className="islamic-pattern-bg rounded-b-[2rem] px-5 pt-6 pb-5 text-white shadow-sm">
-      <div className="flex items-start justify-between gap-4">
-        <div>
+    <header className="islamic-pattern-bg rounded-b-[2rem] px-4 pt-5 pb-4 text-white shadow-sm sm:px-5 sm:pt-6 sm:pb-5">
+      <div className="flex items-start justify-between gap-3 sm:gap-4">
+        <div className="min-w-0 flex-1">
           <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-emerald-50">
             রিজালুল-ফজর · JUST IKSS
           </span>
-          <h1 className="mt-2 text-2xl font-bold leading-tight">
+          <h1 className="mt-2 text-xl font-bold leading-tight sm:text-2xl">
             {dateHeader.isToday ? "আজ, " : ""}
             {dateHeader.weekdayBn}
           </h1>
-          <p className="mt-0.5 text-sm text-emerald-100/95">
+          <p className="mt-0.5 text-[13px] leading-snug text-emerald-100/95 sm:text-sm">
             {dateHeader.dateBn}
             {hijriDate ? (
               <span className="text-emerald-100/80"> · {hijriDate}</span>
@@ -66,8 +66,11 @@ export const TodayHeader = memo(function TodayHeader({
         </div>
 
         {/* Circular Progress Ring matching Muslim Bangla Today screen */}
-        <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-white/10">
-          <svg className="h-20 w-20 -rotate-90" viewBox="0 0 72 72">
+        <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/10 sm:h-20 sm:w-20">
+          <svg
+            className="h-16 w-16 -rotate-90 sm:h-20 sm:w-20"
+            viewBox="0 0 72 72"
+          >
             <circle
               cx="36"
               cy="36"
@@ -101,7 +104,7 @@ export const TodayHeader = memo(function TodayHeader({
       </div>
 
       {/* 7-Day Date Strip */}
-      <div className="mt-5 grid grid-cols-7 gap-1.5">
+      <div className="mt-4 grid grid-cols-7 gap-1 sm:mt-5 sm:gap-1.5">
         {strip.map((day) => {
           const isSelected = day.date === selectedDate;
           const countForDay = weekCounts[day.date] ?? 0;
@@ -111,17 +114,17 @@ export const TodayHeader = memo(function TodayHeader({
               key={day.date}
               type="button"
               onClick={() => onSelectDate(day.date)}
-              className={`flex flex-col items-center rounded-2xl py-2 transition-colors active:scale-95 ${
+              className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl py-1.5 transition-colors active:scale-95 sm:rounded-2xl sm:py-2 ${
                 isSelected
                   ? "bg-white text-[#0e5b3a] shadow-sm"
                   : "text-emerald-50/90 hover:bg-white/10"
               }`}
             >
-              <span className="text-[11px] font-medium opacity-85">
+              <span className="text-[10px] font-medium opacity-85 sm:text-[11px]">
                 {day.dayShortBn}
               </span>
               <span
-                className={`mt-1 flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
+                className={`mt-0.5 flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold sm:mt-1 sm:h-8 sm:w-8 sm:text-sm ${
                   isSelected
                     ? "bg-[#e7f3ec] text-[#0e5b3a]"
                     : countForDay === 5

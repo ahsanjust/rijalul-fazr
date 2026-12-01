@@ -57,24 +57,24 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
     : null;
 
   return (
-    <section className="mb-card p-5">
+    <section className="mb-card p-4 sm:p-5">
       <h2 className="text-lg font-bold text-[#1a241d]">মাসের চিত্র</h2>
       <p className="mt-0.5 text-xs text-[#667068]">
         যেকোনো দিনে ট্যাপ করে সেই দিনের ৫ ওয়াক্তের হিসাব দেখুন
       </p>
 
-      <div className="mt-4 grid grid-cols-7 gap-2 text-center">
+      <div className="mt-4 grid grid-cols-7 gap-1.5 text-center sm:gap-2">
         {WEEK_HEADERS.map((label) => (
           <div
             key={label}
-            className="pb-1 text-xs font-semibold text-[#667068]"
+            className="pb-1 text-[10px] font-semibold text-[#667068] sm:text-xs"
           >
             {label}
           </div>
         ))}
 
         {Array.from({ length: leadingEmpty }).map((_, idx) => (
-          <div key={`empty-${idx}`} className="h-10" />
+          <div key={`empty-${idx}`} className="h-9 sm:h-10" />
         ))}
 
         {days.map((item) => {
@@ -90,7 +90,7 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
               onClick={() => setSelectedDate(item.date)}
               aria-pressed={isSelected}
               aria-label={`${formatBanglaDateHeader(item.date).dateBn}, ${toBanglaNumber(item.completedCount)}/৫ ওয়াক্ত সম্পন্ন`}
-              className={`relative flex h-10 items-center justify-center rounded-xl border text-sm font-semibold transition-colors active:scale-95 ${colorCls} ${
+              className={`relative flex h-9 items-center justify-center rounded-lg border text-xs font-semibold transition-colors active:scale-95 sm:h-10 sm:rounded-xl sm:text-sm ${colorCls} ${
                 isSelected
                   ? "ring-2 ring-[#c59b27] ring-offset-2 ring-offset-white"
                   : "hover:opacity-90"
@@ -106,7 +106,7 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
       </div>
 
       {/* Legend */}
-      <div className="mt-4 flex items-center justify-end gap-1.5 text-[11px] text-[#667068]">
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-1.5 text-[10px] text-[#667068] sm:text-[11px]">
         <span>কম</span>
         <span className="h-3.5 w-3.5 rounded border border-stone-200 bg-stone-100" />
         <span className="h-3.5 w-3.5 rounded border border-emerald-200 bg-emerald-100" />
@@ -119,7 +119,7 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
       {/* Selected day detail preview */}
       {selectedHeader && (
         <div className="mt-4 rounded-2xl border border-[#ebe6da] bg-[#faf8f3] p-3.5">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#1a241d]">
+          <div className="flex flex-col gap-1 text-xs font-semibold text-[#1a241d] sm:flex-row sm:items-center sm:justify-between">
             <span>
               {selectedHeader.weekdayBn}, {selectedHeader.dateBn}
             </span>
@@ -131,17 +131,17 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
           </div>
 
           {activeDetail && (
-            <div className="mt-2.5 grid grid-cols-5 gap-1.5">
+            <div className="mt-2.5 grid grid-cols-5 gap-1 sm:gap-1.5">
               {PRAYER_METADATA.map((meta) => {
                 const status = activeDetail.statuses[meta.key];
                 const info = PRAYER_STATUS_LABELS[status];
                 return (
                   <div
                     key={meta.key}
-                    className={`rounded-xl border px-1 py-1.5 text-center text-[11px] font-medium ${info.pillClass}`}
+                    className={`rounded-lg border px-1 py-1.5 text-center text-[10px] font-medium sm:rounded-xl sm:text-[11px] ${info.pillClass}`}
                   >
-                    <p className="font-bold">{meta.labelBn}</p>
-                    <p className="mt-0.5 truncate text-[10px]">
+                    <p className="truncate font-bold">{meta.labelBn}</p>
+                    <p className="mt-0.5 truncate text-[9px] sm:text-[10px]">
                       {info.labelBn}
                     </p>
                   </div>

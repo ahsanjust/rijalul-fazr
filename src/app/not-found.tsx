@@ -25,14 +25,14 @@ export default function NotFound() {
           <div className="mt-6 space-y-2.5">
             <Link
               href="/dashboard"
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0e5b3a] py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0b492e]"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0e5b3a] py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0b492e] active:scale-[0.98]"
             >
               <span>ড্যাশবোর্ডে যান</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/"
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#e8e3d7] bg-white py-3 text-sm font-semibold text-[#1a241d] transition hover:bg-[#faf8f3]"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#e8e3d7] bg-white py-3 text-sm font-semibold text-[#1a241d] transition-colors hover:bg-[#faf8f3] active:scale-[0.98]"
             >
               <Home className="h-4 w-4" />
               মূল পাতায় ফিরুন

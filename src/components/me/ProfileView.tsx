@@ -1,13 +1,22 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowRight,
   CheckCircle2,
   CloudCheck,
   Loader2,
   LogOut,
   RefreshCw,
+  ShieldCheck,
   UserRound,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -17,7 +26,84 @@ import type { Gender, UserProfile } from "@/types/amal";
 
 const GOAL_PRESETS = [30, 40, 60, 90];
 
-type LoadedProfile = Pick<UserProfile, "full_name" | "gender" | "fajr_goal_days">;
+type ThemePreference = "light" | "dark" | "system";
+
+const THEME_STORAGE_KEY = "rf_theme";
+const THEME_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
+  { value: "light", label: "লাইট" },
+  { value: "dark", label: "ডার্ক" },
+  { value: "system", label: "ফোন অনুযায়ী" },
+];
+
+const themeListeners = new Set<() => void>();
+
+function resolveTheme(preference: ThemePreference): "light" | "dark" {
+  if (preference === "system") {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+  return preference;
+}
+
+function applyThemePreference(preference: ThemePreference): void {
+  const resolved = resolveTheme(preference);
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.style.colorScheme = resolved;
+}
+
+function readThemePreference(): ThemePreference {
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === "light" || stored === "dark") return stored;
+  } catch {
+    // Private mode can throw; fall back to the phone setting.
+  }
+  return "system";
+}
+
+function getServerThemePreference(): ThemePreference {
+  return "system";
+}
+
+function subscribeToTheme(listener: () => void): () => void {
+  themeListeners.add(listener);
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+
+  const onMediaChange = () => {
+    if (readThemePreference() === "system") applyThemePreference("system");
+    listener();
+  };
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== THEME_STORAGE_KEY) return;
+    applyThemePreference(readThemePreference());
+    listener();
+  };
+
+  media.addEventListener("change", onMediaChange);
+  window.addEventListener("storage", onStorage);
+
+  return () => {
+    themeListeners.delete(listener);
+    media.removeEventListener("change", onMediaChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function setThemePreference(preference: ThemePreference): void {
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, preference);
+  } catch {
+    // Ignore storage failures; the theme still applies for this session.
+  }
+  applyThemePreference(preference);
+  for (const listener of themeListeners) listener();
+}
+
+type LoadedProfile = Pick<
+  UserProfile,
+  "full_name" | "gender" | "fajr_goal_days" | "role"
+>;
 
 interface ProfileApiResponse {
   profile: UserProfile;
@@ -31,11 +117,17 @@ function toLoadedProfile(profile: UserProfile): LoadedProfile {
     full_name: profile.full_name ?? "",
     gender: profile.gender === "female" ? "female" : "male",
     fajr_goal_days: Number(profile.fajr_goal_days) || 40,
+    role: profile.role === "admin" ? "admin" : "member",
   };
 }
 
 export function ProfileView() {
   const router = useRouter();
+  const themePreference = useSyncExternalStore(
+    subscribeToTheme,
+    readThemePreference,
+    getServerThemePreference
+  );
 
   const [boot] = useState(
     () => getCache<ProfileApiResponse>(PROFILE_CACHE_KEY)?.data ?? null
@@ -75,11 +167,7 @@ export function ProfileView() {
     }
 
     const profile = data.profile as UserProfile;
-    setSavedProfile({
-      full_name: profile.full_name ?? "",
-      gender: profile.gender === "female" ? "female" : "male",
-      fajr_goal_days: Number(profile.fajr_goal_days) || 40,
-    });
+    setSavedProfile(toLoadedProfile(profile));
     setEmail(typeof data.email === "string" ? data.email : "");
     setFullName(profile.full_name ?? "");
     setGender(profile.gender === "female" ? "female" : "male");
@@ -172,11 +260,7 @@ export function ProfileView() {
       }
 
       const profile = data.profile as UserProfile;
-      setSavedProfile({
-        full_name: profile.full_name ?? trimmedName,
-        gender: profile.gender === "female" ? "female" : "male",
-        fajr_goal_days: Number(profile.fajr_goal_days) || goalDays,
-      });
+      setSavedProfile(toLoadedProfile(profile));
       setFullName(profile.full_name ?? trimmedName);
       setGoalDays(Number(profile.fajr_goal_days) || goalDays);
       setCache(PROFILE_CACHE_KEY, { profile, email });
@@ -216,7 +300,7 @@ export function ProfileView() {
     goalDays !== savedProfile?.fajr_goal_days;
 
   return (
-    <div className="px-4 pt-6 pb-10">
+    <div className="px-3 pt-6 pb-10 sm:px-4">
       <header className="px-1 pb-4">
         <p className="text-xs font-medium text-[#667068]">আমলের মুহাসাবা</p>
         <h1 className="mt-0.5 text-2xl font-bold text-[#1a241d]">আমি</h1>
@@ -277,6 +361,29 @@ export function ProfileView() {
               </span>
             </div>
           </section>
+
+          {/* Admin shortcut */}
+          {savedProfile?.role === "admin" && (
+            <Link
+              href="/admin"
+              className="islamic-pattern-bg gpu-layer flex min-h-[64px] items-center justify-between gap-3 rounded-3xl p-4 text-white shadow-sm transition-transform active:scale-[0.99]"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15">
+                  <ShieldCheck className="h-5 w-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold">
+                    অ্যাডমিন ড্যাশবোর্ড খুলুন →
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-emerald-50/85">
+                    সব সদস্যের অগ্রগতি ও পরিসংখ্যান দেখুন
+                  </span>
+                </span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-emerald-50/90" />
+            </Link>
+          )}
 
           {/* My Info */}
           <section className="mb-card p-5">
@@ -348,7 +455,7 @@ export function ProfileView() {
                 <span className="mb-1.5 block text-xs font-semibold text-[#1a241d]">
                   ফজর ক্যাম্পেইন লক্ষ্য
                 </span>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-4">
                   {GOAL_PRESETS.map((preset) => (
                     <button
                       key={preset}
@@ -404,6 +511,34 @@ export function ProfileView() {
                 )}
               </button>
             </form>
+          </section>
+
+          {/* Appearance */}
+          <section className="mb-card p-5">
+            <h2 className="text-sm font-bold text-[#1a241d]">চেহারা</h2>
+            <p className="mt-1 text-xs text-[#667068]">
+              লাইট, ডার্ক অথবা ফোনের সেটিং অনুযায়ী থিম বেছে নিন।
+            </p>
+            <div className="mt-3 grid grid-cols-3 gap-1.5 sm:gap-2">
+              {THEME_OPTIONS.map((option) => {
+                const active = themePreference === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setThemePreference(option.value)}
+                    className={`min-h-[42px] rounded-xl border px-1 py-2 text-[11px] font-semibold transition-colors active:scale-[0.98] sm:text-xs ${
+                      active
+                        ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
+                        : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
           </section>
 
           {/* Account */}

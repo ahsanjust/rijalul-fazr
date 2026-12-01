@@ -52,13 +52,13 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-[#f5f3ec]">
       {/* Hero */}
-      <div className="islamic-pattern-bg rounded-b-[2.5rem] px-5 pt-12 pb-16 text-white shadow-sm">
-        <div className="mx-auto max-w-md text-center">
+      <div className="islamic-pattern-bg rounded-b-[2.5rem] px-4 pt-10 pb-14 text-white shadow-sm sm:px-5 sm:pt-12 sm:pb-16">
+        <div className="mx-auto max-w-md text-center md:max-w-2xl">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-medium text-emerald-50">
             <Sunrise className="h-3.5 w-3.5" />
             JUST IKSS · একটি দাওয়াহ ও আমল কার্যক্রম
           </span>
-          <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-4xl">
+          <h1 className="mt-4 text-[28px] font-bold leading-tight sm:text-4xl">
             রিজালুল-ফজর
           </h1>
           <p className="mt-1 text-xs font-semibold tracking-wider text-emerald-100/90">
@@ -72,8 +72,8 @@ export default async function Home() {
         </div>
       </div>
 
-      <main className="mx-auto -mt-9 w-full max-w-md px-4 pb-14">
-        <div className="space-y-3">
+      <main className="mx-auto -mt-9 w-full max-w-md px-4 pb-14 md:max-w-3xl lg:max-w-4xl">
+        <div className="space-y-3 md:grid md:grid-cols-3 md:gap-4 md:space-y-0">
           {FEATURES.map(({ icon: Icon, title, description }) => (
             <section key={title} className="mb-card flex items-start gap-3.5 p-4">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#e7f3ec] text-[#0e5b3a]">
@@ -91,7 +91,7 @@ export default async function Home() {
           ))}
         </div>
 
-        <div className="mt-6">
+        <div className="mt-6 md:mx-auto md:max-w-md">
           <Link
             href={ctaHref}
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0e5b3a] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0b492e]"

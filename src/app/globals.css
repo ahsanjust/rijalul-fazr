@@ -25,6 +25,19 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Zero horizontal overflow on every resolution, from 320px up */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+}
+
 /* Native-feeling mobile scrolling & taps */
 html {
   scroll-behavior: smooth;
@@ -62,4 +75,186 @@ a {
 .gpu-layer {
   transform: translateZ(0);
   will-change: transform;
+}
+
+/* ---------------------------------------------------------------
+   Dark theme — rich forest emerald. Light mode is untouched.
+   These rules sit outside Tailwind's utility layer, so they win
+   against the literal-colour utilities used across the app.
+   --------------------------------------------------------------- */
+html[data-theme="dark"] {
+  --bg-cream: #0b1410;
+  --surface-card: #13211a;
+  --border-soft: #22382c;
+  --emerald-mint: #163627;
+  --ink-primary: #ebf2ed;
+  --ink-muted: #9eb3a5;
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] body {
+  background-color: #0b1410;
+  color: #ebf2ed;
+}
+
+html[data-theme="dark"] .mb-card {
+  background-color: #13211a;
+  border-color: #22382c;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="dark"] .islamic-pattern-bg {
+  background-color: #0d4a32;
+}
+
+/* Backgrounds */
+html[data-theme="dark"] .bg-\[\#f5f3ec\] {
+  background-color: #0b1410;
+}
+
+html[data-theme="dark"] .bg-white {
+  background-color: #13211a;
+}
+
+html[data-theme="dark"] .bg-white\/70 {
+  background-color: rgba(19, 33, 26, 0.7);
+}
+
+html[data-theme="dark"] .bg-\[\#faf8f3\] {
+  background-color: #192b22;
+}
+
+html[data-theme="dark"] .bg-\[\#e7f3ec\] {
+  background-color: #163627;
+}
+
+html[data-theme="dark"] .bg-\[\#efeae0\] {
+  background-color: #22382c;
+}
+
+html[data-theme="dark"] .bg-\[\#f4faf6\] {
+  background-color: #16281f;
+}
+
+html[data-theme="dark"] .bg-\[\#e8f0e4\],
+html[data-theme="dark"] .bg-\[\#f2efe6\] {
+  background-color: #192b22;
+}
+
+/* Text */
+html[data-theme="dark"] .text-\[\#1a241d\] {
+  color: #ebf2ed;
+}
+
+html[data-theme="dark"] .text-\[\#667068\] {
+  color: #9eb3a5;
+}
+
+html[data-theme="dark"] .text-\[\#0e5b3a\] {
+  color: #6ee7b7;
+}
+
+/* Borders */
+html[data-theme="dark"] .border-\[\#e8e3d7\],
+html[data-theme="dark"] .border-\[\#ebe6da\] {
+  border-color: #22382c;
+}
+
+html[data-theme="dark"] .border-\[\#d8d2c5\] {
+  border-color: #3a5244;
+}
+
+html[data-theme="dark"] .border-\[\#bfe0cc\] {
+  border-color: #2c5540;
+}
+
+/* Focus surfaces stay elevated instead of flashing white */
+html[data-theme="dark"] .focus\:bg-white:focus {
+  background-color: #192b22;
+}
+
+/* Admin dashboard + soft status surfaces in dark mode */
+html[data-theme="dark"] .bg-\[\#faf8f3\]\/70 {
+  background-color: rgba(25, 43, 34, 0.7);
+}
+
+html[data-theme="dark"] .bg-\[\#ebe6da\] {
+  background-color: #22382c;
+}
+
+html[data-theme="dark"] .bg-amber-50 {
+  background-color: #2a2413;
+}
+
+html[data-theme="dark"] .bg-amber-100 {
+  background-color: #3a3115;
+}
+
+html[data-theme="dark"] .bg-teal-50 {
+  background-color: #102b28;
+}
+
+html[data-theme="dark"] .bg-orange-50 {
+  background-color: #2b1a12;
+}
+
+html[data-theme="dark"] .bg-red-50 {
+  background-color: #2a1516;
+}
+
+html[data-theme="dark"] .bg-sky-50 {
+  background-color: #10232e;
+}
+
+html[data-theme="dark"] .bg-emerald-50 {
+  background-color: #10291d;
+}
+
+html[data-theme="dark"] .bg-stone-100 {
+  background-color: #1d2a22;
+}
+
+html[data-theme="dark"] .border-red-200 {
+  border-color: #4a2224;
+}
+
+html[data-theme="dark"] .text-red-700 {
+  color: #fca5a5;
+}
+
+html[data-theme="dark"] .text-amber-800 {
+  color: #fcd34d;
+}
+
+html[data-theme="dark"] .text-emerald-800 {
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .text-sky-800 {
+  color: #7dd3fc;
+}
+
+html[data-theme="dark"] .text-orange-800 {
+  color: #fdba74;
+}
+
+html[data-theme="dark"] .bg-black\/45 {
+  background-color: rgba(0, 0, 0, 0.65);
+}
+
+html[data-theme="dark"] .hover\:bg-white:hover {
+  background-color: #192b22;
+}
+
+html[data-theme="dark"] .hover\:bg-stone-100:hover {
+  background-color: #1d2a22;
+}
+
+html[data-theme="dark"] .ring-offset-white {
+  --tw-ring-offset-color: #13211a;
+}
+
+html[data-theme="dark"] option {
+  background-color: #13211a;
+  color: #ebf2ed;
 }

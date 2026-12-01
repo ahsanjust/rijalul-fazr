@@ -78,7 +78,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-[#f5f3ec] pb-12">
       {/* Muslim Bangla Curved Emerald Header */}
-      <div className="islamic-pattern-bg rounded-b-[2rem] px-5 pt-10 pb-12 text-center text-white shadow-sm">
+      <div className="islamic-pattern-bg rounded-b-[2rem] px-4 pt-9 pb-12 text-center text-white shadow-sm sm:px-5 sm:pt-10">
         <div className="mx-auto max-w-md">
           <p className="text-xs font-medium tracking-wide text-emerald-100/90">
             Rijalul-Fazr · JUST Islamic Knowledge Seekers&apos; Society
@@ -93,7 +93,7 @@ export default function LoginPage() {
       <main className="mx-auto -mt-6 max-w-md px-4">
         {!configured && <SetupBanner />}
 
-        <div className="mb-card p-6">
+        <div className="mb-card p-5 sm:p-6">
           {/* Mode Switcher */}
           <div className="mb-6 grid grid-cols-2 rounded-2xl bg-[#f5f3ec] p-1">
             <button
@@ -103,7 +103,7 @@ export default function LoginPage() {
                 setErrorMsg(null);
                 setInfoMsg(null);
               }}
-              className={`rounded-xl py-2.5 text-sm font-semibold transition-all ${
+              className={`rounded-xl py-2.5 text-sm font-semibold transition-colors active:scale-[0.98] ${
                 mode === "login"
                   ? "bg-[#0e5b3a] text-white shadow-sm"
                   : "text-[#667068] hover:text-[#1a241d]"
@@ -118,7 +118,7 @@ export default function LoginPage() {
                 setErrorMsg(null);
                 setInfoMsg(null);
               }}
-              className={`rounded-xl py-2.5 text-sm font-semibold transition-all ${
+              className={`rounded-xl py-2.5 text-sm font-semibold transition-colors active:scale-[0.98] ${
                 mode === "signup"
                   ? "bg-[#0e5b3a] text-white shadow-sm"
                   : "text-[#667068] hover:text-[#1a241d]"
@@ -143,7 +143,7 @@ export default function LoginPage() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="যেমন: আহসান হাবিব"
-                      className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-[#0e5b3a] focus:bg-white"
+                      className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-[#0e5b3a] focus:bg-white"
                     />
                   </div>
                 </div>
@@ -156,7 +156,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setGender("male")}
-                      className={`rounded-xl border py-2.5 text-sm font-semibold transition ${
+                      className={`rounded-xl border py-2.5 text-sm font-semibold transition-colors active:scale-[0.98] ${
                         gender === "male"
                           ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
                           : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
@@ -167,7 +167,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setGender("female")}
-                      className={`rounded-xl border py-2.5 text-sm font-semibold transition ${
+                      className={`rounded-xl border py-2.5 text-sm font-semibold transition-colors active:scale-[0.98] ${
                         gender === "female"
                           ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
                           : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
@@ -192,7 +192,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-[#0e5b3a] focus:bg-white"
+                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-[#0e5b3a] focus:bg-white"
                 />
               </div>
             </div>
@@ -210,7 +210,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
-                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-[#0e5b3a] focus:bg-white"
+                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-[#0e5b3a] focus:bg-white"
                 />
               </div>
             </div>
@@ -231,7 +231,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading || !configured}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0e5b3a] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0b492e] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0e5b3a] py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0b492e] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span>
                 {loading

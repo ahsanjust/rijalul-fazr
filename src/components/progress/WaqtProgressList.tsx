@@ -19,7 +19,7 @@ export const WaqtProgressList = memo(function WaqtProgressList({
   waqtStats,
 }: WaqtProgressListProps) {
   return (
-    <section className="mb-card p-5">
+    <section className="mb-card p-4 sm:p-5">
       <h2 className="text-lg font-bold text-[#1a241d]">ফরজ নামাজ</h2>
       <p className="mt-0.5 text-xs text-[#667068]">জামাতসহ হিসাব</p>
 
@@ -27,13 +27,13 @@ export const WaqtProgressList = memo(function WaqtProgressList({
         {waqtStats.map((stat) => {
           const Icon = PRAYER_ICONS[stat.key];
           return (
-            <div key={stat.key} className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
+            <div key={stat.key} className="flex items-start gap-2.5 sm:gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a] sm:h-11 sm:w-11">
                 <Icon className="h-5 w-5" />
               </div>
 
               <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 text-[13px] sm:text-sm">
                   <span className="font-bold text-[#1a241d]">
                     {stat.labelBn}
                   </span>

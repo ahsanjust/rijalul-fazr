@@ -8,6 +8,7 @@ import {
   CloudSun,
   Landmark,
   Moon,
+  PencilLine,
   Sparkles,
   Sun,
   Sunrise,
@@ -53,6 +54,8 @@ export const PrayerCardList = memo(function PrayerCardList({
   const [expandedPrayer, setExpandedPrayer] = useState<PrayerName | null>(
     "fajr"
   );
+  const [isNoteOpen, setIsNoteOpen] = useState(() => Boolean(log.note));
+  const note = log.note ?? "";
 
   const completedCount = PRAYER_METADATA.filter((meta) =>
     isPrayerDone(log[getStatusField(meta.key)])
@@ -105,11 +108,11 @@ export const PrayerCardList = memo(function PrayerCardList({
   }
 
   return (
-    <div className="space-y-4 px-4 pt-4 pb-8">
+    <div className="space-y-3 px-3 pt-4 pb-8 sm:space-y-4 sm:px-4">
       {/* Main Section Header Card matching Muslim Bangla style */}
-      <div className="mb-card p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+      <div className="mb-card p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
               <Landmark className="h-5 w-5" />
             </div>
@@ -119,7 +122,7 @@ export const PrayerCardList = memo(function PrayerCardList({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             {savingState === "saving" && (
               <span className="text-[11px] font-medium text-[#667068]">
                 সেভ হচ্ছে...
@@ -135,7 +138,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                 সেভ ব্যর্থ
               </span>
             )}
-            <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#0e5b3a]/25 bg-[#faf8f3] text-xs font-bold text-[#0e5b3a]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#0e5b3a]/25 bg-[#faf8f3] text-xs font-bold text-[#0e5b3a] sm:h-10 sm:w-10">
               {toBanglaNumber(completedCount)}/৫
             </span>
           </div>
@@ -163,13 +166,13 @@ export const PrayerCardList = memo(function PrayerCardList({
                 }`}
               >
                 {/* Top Prayer Row */}
-                <div className="flex items-center justify-between gap-3 p-3.5">
+                <div className="flex items-center justify-between gap-2 p-3 sm:gap-3 sm:p-3.5">
                   <button
                     type="button"
                     onClick={() =>
                       setExpandedPrayer(isExpanded ? null : meta.key)
                     }
-                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 text-left sm:gap-3"
                   >
                     <div
                       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors ${
@@ -214,7 +217,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                       type="button"
                       aria-label={`${meta.labelBn} চিহ্নিত করুন`}
                       onClick={() => toggleQuickDone(meta.key)}
-                      className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-colors active:scale-95 ${
+                      className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition-colors active:scale-95 ${
                         done
                           ? "border-[#0e5b3a] bg-[#0e5b3a] text-white shadow-sm"
                           : "border-[#d8d2c5] bg-white text-transparent hover:border-[#0e5b3a]/50"
@@ -229,7 +232,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                       onClick={() =>
                         setExpandedPrayer(isExpanded ? null : meta.key)
                       }
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#667068] hover:bg-stone-100"
+                      className="flex h-10 w-10 items-center justify-center rounded-full text-[#667068] hover:bg-stone-100"
                     >
                       {isExpanded ? (
                         <ChevronUp className="h-4 w-4" />
@@ -253,7 +256,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                             key={choice}
                             type="button"
                             onClick={() => updatePrayerStatus(meta.key, choice)}
-                            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors active:scale-95 ${
+                            className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-semibold transition-colors active:scale-95 ${
                               active
                                 ? "border-[#0e5b3a] bg-[#0e5b3a] text-white shadow-sm"
                                 : "border-[#e8e3d7] bg-white text-[#667068] hover:border-[#0e5b3a]/40"
@@ -323,6 +326,58 @@ export const PrayerCardList = memo(function PrayerCardList({
             );
           })}
         </div>
+      </div>
+
+      {/* Daily reflection note */}
+      <div className="mb-card p-4">
+        <button
+          type="button"
+          onClick={() => setIsNoteOpen((prev) => !prev)}
+          aria-expanded={isNoteOpen}
+          className="flex w-full items-center justify-between gap-3 text-left"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
+              <PencilLine className="h-5 w-5" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-[#1a241d]">
+                আজকের সংক্ষিপ্ত নোট (ঐচ্ছিক)
+              </span>
+              <span className="mt-0.5 block truncate text-[11px] text-[#667068]">
+                {note.trim()
+                  ? "নোটটি সংরক্ষিত আছে — দেখতে ট্যাপ করুন"
+                  : "অনুভূতি বা শিক্ষা লিখে রাখুন"}
+              </span>
+            </span>
+          </span>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#667068]">
+            {isNoteOpen ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </span>
+        </button>
+
+        {isNoteOpen && (
+          <div className="mt-3">
+            <textarea
+              value={note}
+              maxLength={500}
+              rows={3}
+              onChange={(event) =>
+                onChangeLog({ ...log, note: event.target.value })
+              }
+              placeholder="আজকের নামাজ বা আমল নিয়ে কোনো অনুভূতি বা শিক্ষা..."
+              className="w-full resize-none rounded-xl border border-[#e8e3d7] bg-[#faf8f3] p-3 text-sm text-[#1a241d] outline-none transition-colors placeholder:text-[#667068]/70 focus:border-[#0e5b3a] focus:bg-white"
+            />
+            <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#667068]">
+              <span>স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে</span>
+              <span>{toBanglaNumber(note.length)}/৫০০</span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Bottom Dua Footer matching reference image 505.jpg */}
