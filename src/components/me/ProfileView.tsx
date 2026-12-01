@@ -28,6 +28,7 @@ import { toBanglaNumber } from "@/lib/scoring";
 import { PersonalAmalsAndBackup } from "@/components/me/PersonalAmalsAndBackup";
 import { InstallAndGuideCard } from "@/components/InstallAppCard";
 import { PasswordManagerCard } from "@/components/me/PasswordManagerCard";
+import { AtmosphericHeader } from "@/components/AtmosphericHeader";
 import type { ProfileLifetimeSummary } from "@/app/api/profile/route";
 import type { Gender, UserProfile } from "@/types/amal";
 
@@ -326,11 +327,7 @@ export function ProfileView() {
     goalDays !== savedProfile?.fajr_goal_days;
 
   return (
-    <div className="px-3 pt-6 pb-10 sm:px-4">
-      <header className="px-1 pb-4">
-        <p className="text-xs font-medium text-[#667068]">আমলের মুহাসাবা</p>
-        <h1 className="mt-0.5 text-2xl font-bold text-[#1a241d]">আমি</h1>
-      </header>
+    <div className="px-3 pt-4 pb-10 sm:px-4">
 
       {loading ? (
         <div className="space-y-4">
@@ -359,16 +356,24 @@ export function ProfileView() {
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Profile Banner */}
-          <section className="islamic-pattern-bg rounded-3xl p-5 text-white shadow-sm">
+          {/* Atmospheric Profile Banner */}
+          <AtmosphericHeader
+            as="section"
+            imageSrc="/images/ikss/mosque-halaqa.jpg"
+            imageAlt="মসজিদে শিক্ষার্থীদের হালাকা"
+            className="rounded-3xl p-5 sm:p-6"
+          >
+            <p className="mb-3 text-xs font-semibold tracking-wide text-amber-200/95">
+              রিজালুল-ফজর · আমলের মুহাসাবা ও প্রোফাইল
+            </p>
             <div className="flex items-center gap-4">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15 backdrop-blur-md">
                 <UserRound className="h-7 w-7" strokeWidth={1.8} />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="truncate text-lg font-bold">{displayName}</h2>
-                  <span className="rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-50">
+                  <span className="rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-50 backdrop-blur-md">
                     {genderLabel}
                   </span>
                 </div>
@@ -379,25 +384,25 @@ export function ProfileView() {
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-2.5">
+              <div className="rounded-2xl border border-white/20 bg-white/12 px-3 py-2.5 backdrop-blur-md">
                 <p className="text-[11px] text-emerald-50/85">মোট হিসাবের দিন</p>
                 <p className="mt-0.5 text-sm font-bold">
                   {toBanglaNumber(summary.totalLoggedDays)} দিন
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-2.5">
+              <div className="rounded-2xl border border-white/20 bg-white/12 px-3 py-2.5 backdrop-blur-md">
                 <p className="text-[11px] text-emerald-50/85">সর্বমোট পয়েন্ট</p>
                 <p className="mt-0.5 text-sm font-bold">
                   {toBanglaNumber(summary.totalPoints)} পয়েন্ট
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-2.5">
+              <div className="rounded-2xl border border-white/20 bg-white/12 px-3 py-2.5 backdrop-blur-md">
                 <p className="text-[11px] text-emerald-50/85">সর্বোচ্চ ফজর</p>
                 <p className="mt-0.5 text-sm font-bold">
                   টানা {toBanglaNumber(summary.bestFajrStreak)} দিন
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-2.5">
+              <div className="rounded-2xl border border-white/20 bg-white/12 px-3 py-2.5 backdrop-blur-md">
                 <p className="text-[11px] text-emerald-50/85">
                   ফজর ক্যাম্পেইন লক্ষ্য
                 </p>
@@ -406,7 +411,7 @@ export function ProfileView() {
                 </p>
               </div>
             </div>
-          </section>
+          </AtmosphericHeader>
 
           {/* Campaign Milestones & Badges */}
           <section className="mb-card p-4 sm:p-5">

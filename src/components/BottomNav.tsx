@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, Flame, Home, MoonStar, UserRound } from "lucide-react";
@@ -30,15 +31,21 @@ export function DesktopTopNav() {
   }, [router]);
 
   return (
-    <header className="sticky top-0 z-40 hidden border-b border-[#e8e3d7] bg-white shadow-[0_2px_10px_rgba(14,91,58,0.05)] lg:block">
+    <header className="glass-nav-surface sticky top-0 z-40 hidden border-b border-[#e8e3d7] shadow-[0_4px_20px_rgba(14,91,58,0.05)] lg:block">
       <div className="mx-auto flex h-15 max-w-5xl items-center justify-between gap-4 px-4">
         <Link
           href="/"
           title="মূল পাতায় যান"
           className="flex items-center gap-2.5 transition-opacity hover:opacity-90"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0e5b3a] text-white shadow-sm">
-            <MoonStar className="h-5 w-5" />
+          <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-[#e8e3d7] bg-white p-0.5 shadow-xs">
+            <Image
+              src="/images/ikss/ikss-logo.jpg"
+              alt="JUST IKSS"
+              width={36}
+              height={36}
+              className="h-full w-full rounded-lg object-contain"
+            />
           </span>
           <div className="leading-tight">
             <p className="text-sm font-bold text-[#1a241d]">রিজালুল-ফজর</p>
@@ -98,7 +105,7 @@ export function BottomNav() {
       aria-label="প্রধান নেভিগেশন"
       className="gpu-layer fixed inset-x-0 bottom-0 z-40 md:bottom-5 md:px-4 lg:hidden"
     >
-      <div className="mx-auto flex w-full max-w-lg items-center justify-around border-t border-[#e8e3d7] bg-white px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:max-w-md md:justify-center md:gap-2 md:rounded-full md:border md:px-3 md:py-2 md:pb-2 md:shadow-[0_10px_30px_rgba(14,91,58,0.16)]">
+      <div className="glass-nav-surface mx-auto flex w-full max-w-lg items-center justify-around border-t border-[#e8e3d7] px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:max-w-md md:justify-center md:gap-2 md:rounded-full md:border md:px-3 md:py-2 md:pb-2 md:shadow-[0_10px_30px_rgba(14,91,58,0.16)]">
         {NAV_ITEMS.map((item) => {
           const isActive = isNavItemActive(pathname, item.href);
           const Icon = item.icon;

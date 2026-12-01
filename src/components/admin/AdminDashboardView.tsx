@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { invalidatePrefix } from "@/lib/clientCache";
+import { AtmosphericHeader } from "@/components/AtmosphericHeader";
 import {
   formatBanglaDateHeader,
   formatBanglaMonthYear,
@@ -237,18 +239,31 @@ export function AdminDashboardView() {
 
   return (
     <div className="min-h-screen bg-[#f5f3ec] pb-12 sm:pb-16">
-      {/* Dedicated Pure Admin Header (No Member Salah Tracker Links) */}
-      <header className="islamic-pattern-bg rounded-b-[2rem] px-4 pt-5 pb-7 text-white shadow-sm sm:px-5 sm:pt-6 sm:pb-8">
+      {/* Dedicated Atmospheric Admin Header (No Member Salah Tracker Links) */}
+      <AtmosphericHeader
+        as="header"
+        imageSrc="/images/ikss/just-campus.jpg"
+        imageAlt="যবিপ্রবি ক্যাম্পাস"
+        priority
+        className="rounded-b-[2rem] px-4 pt-5 pb-7 sm:px-5 sm:pt-6 sm:pb-8"
+      >
         <div className="mx-auto max-w-4xl lg:max-w-5xl">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
-                <ShieldCheck className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/12 py-1 pr-3 pl-1.5 text-xs font-semibold text-white backdrop-blur-md">
+                <Image
+                  src="/images/ikss/ikss-logo.jpg"
+                  alt="JUST IKSS"
+                  width={22}
+                  height={22}
+                  className="h-5 w-5 rounded-full bg-white object-contain p-0.5"
+                />
+                <ShieldCheck className="h-3.5 w-3.5 text-amber-200" />
                 অ্যাডমিন কনসোল · JUST IKSS
               </span>
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/25"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/22"
               >
                 <Home className="h-3.5 w-3.5" />
                 মূল পাতা
@@ -260,7 +275,7 @@ export function AdminDashboardView() {
                 type="button"
                 disabled={refreshing}
                 onClick={() => void loadStats(month, true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/25 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/22 disabled:opacity-50"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -272,14 +287,14 @@ export function AdminDashboardView() {
                 <button
                   type="button"
                   onClick={handleExportCsv}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/25"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/22"
                 >
                   <Download className="h-3.5 w-3.5" />
                   রিপোর্ট ডাউনলোড
                 </button>
               )}
 
-              <div className="flex items-center gap-1 rounded-full bg-white/15 px-2 py-1">
+              <div className="flex items-center gap-1 rounded-full border border-white/20 bg-white/12 px-2 py-1 backdrop-blur-md">
                 {(() => {
                   const currentMonth = data?.todayStr
                     ? data.todayStr.slice(0, 7)
@@ -335,7 +350,7 @@ export function AdminDashboardView() {
           </div>
 
           <div className="mt-4">
-            <p className="text-xs font-medium text-emerald-100/90">
+            <p className="text-xs font-semibold tracking-wide text-amber-200/95">
               JUST Islamic Knowledge Seekers&apos; Society (JUST IKSS)
             </p>
             <h1 className="mt-1 text-xl font-bold sm:text-2xl md:text-3xl">
@@ -347,7 +362,7 @@ export function AdminDashboardView() {
             </p>
           </div>
         </div>
-      </header>
+      </AtmosphericHeader>
 
       <main className="mx-auto -mt-4 max-w-4xl space-y-4 px-3 sm:space-y-5 sm:px-4 lg:max-w-5xl">
         {errorMsg && (

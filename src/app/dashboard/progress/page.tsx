@@ -15,6 +15,7 @@ import { MonthlyHeatmap } from "@/components/progress/MonthlyHeatmap";
 import { WaqtProgressList } from "@/components/progress/WaqtProgressList";
 import { CategoryBreakdownCard } from "@/components/progress/CategoryBreakdownCard";
 import { LeaderboardCard } from "@/components/progress/LeaderboardCard";
+import { AtmosphericHeader } from "@/components/AtmosphericHeader";
 import {
   getCache,
   hasCache,
@@ -134,39 +135,49 @@ export default function ProgressPage() {
 
   return (
     <div className="space-y-4 px-3 pt-6 pb-8 sm:px-4">
-      {/* Header + Month Selector matching Muslim Bangla Progress screen */}
-      <header className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-medium text-[#667068]">
-            আপনার আমলের যাত্রা
-          </p>
-          <h1 className="text-2xl font-bold text-[#1a241d]">অগ্রগতি</h1>
-        </div>
+      {/* Atmospheric Progress Hero + Glassmorphic Month Selector */}
+      <AtmosphericHeader
+        as="header"
+        imageSrc="/images/ikss/quran-circle.jpg"
+        imageAlt="কুরআন ও তা’লিমের আসর"
+        className="rounded-3xl px-5 py-5 sm:px-6 sm:py-6"
+      >
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-amber-200/95">
+              রিজালুল-ফজর · আপনার আমলের যাত্রা
+            </p>
+            <h1 className="mt-0.5 text-2xl font-bold text-white">অগ্রগতি</h1>
+            <p className="mt-1 text-xs text-emerald-100/85">
+              দৈনিক ধারাবাহিকতা, হিটম্যাপ ও ওয়াক্তভিত্তিক মূল্যায়ন
+            </p>
+          </div>
 
-        <div className="flex items-center gap-2 self-start rounded-full border border-[#ebe6da] bg-white px-2 py-1.5 shadow-sm sm:self-auto">
-          <button
-            type="button"
-            aria-label="আগের মাস"
-            disabled={!canGoPrev}
-            onClick={() => canGoPrev && goToMonth(shiftMonthString(month, -1))}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[#667068] transition-transform duration-100 active:scale-90 hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:cursor-not-allowed disabled:opacity-35"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="min-w-[105px] text-center text-sm font-semibold text-[#1a241d]">
-            {month ? formatBanglaMonthYear(month) : "..."}
-          </span>
-          <button
-            type="button"
-            aria-label="পরের মাস"
-            disabled={!canGoNext}
-            onClick={() => canGoNext && goToMonth(shiftMonthString(month, 1))}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[#667068] transition-transform duration-100 active:scale-90 hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:cursor-not-allowed disabled:opacity-35"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-1.5 self-start rounded-full border border-white/20 bg-white/12 px-2 py-1.5 backdrop-blur-md sm:self-auto">
+            <button
+              type="button"
+              aria-label="আগের মাস"
+              disabled={!canGoPrev}
+              onClick={() => canGoPrev && goToMonth(shiftMonthString(month, -1))}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-emerald-50 transition-transform duration-100 active:scale-90 hover:bg-white/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="min-w-[105px] text-center text-sm font-semibold text-white">
+              {month ? formatBanglaMonthYear(month) : "..."}
+            </span>
+            <button
+              type="button"
+              aria-label="পরের মাস"
+              disabled={!canGoNext}
+              onClick={() => canGoNext && goToMonth(shiftMonthString(month, 1))}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-emerald-50 transition-transform duration-100 active:scale-90 hover:bg-white/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
-      </header>
+      </AtmosphericHeader>
 
       {loading || !data ? (
         <div className="space-y-4">
