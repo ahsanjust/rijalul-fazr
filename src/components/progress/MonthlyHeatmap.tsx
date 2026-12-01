@@ -1,0 +1,156 @@
+"use client";
+
+import { useState } from "react";
+import {
+  formatBanglaDateHeader,
+  getHeatmapClassByCount,
+  toBanglaNumber,
+} from "@/lib/scoring";
+import { PRAYER_METADATA, PRAYER_STATUS_LABELS } from "@/types/amal";
+import type { AnalyticsDayDetail } from "@/app/api/analytics/route";
+
+interface MonthlyHeatmapProps {
+  month: string;
+  days: Array<{
+    date: string;
+    completedCount: number;
+    score: number;
+    fajrDone: boolean;
+  }>;
+  dayDetails: Record<string, AnalyticsDayDetail>;
+  todayStr?: string;
+}
+
+function getInitialSelection(
+  days: MonthlyHeatmapProps["days"],
+  todayStr?: string
+): string | null {
+  if (todayStr && days.some((day) => day.date === todayStr)) {
+    return todayStr;
+  }
+  return days[0]?.date ?? null;
+}
+
+const WEEK_HEADERS = ["শনি", "রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র"];
+
+export function MonthlyHeatmap({
+  month,
+  days,
+  dayDetails,
+  todayStr,
+}: MonthlyHeatmapProps) {
+  // The parent remounts this card per month (`key={month}`), so state is
+  // initialised once with today's date when it belongs to the shown month.
+  const [selectedDate, setSelectedDate] = useState<string | null>(() =>
+    getInitialSelection(days, todayStr)
+  );
+
+  // Determine Saturday-first offset for day 1 of the month
+  const [y, m] = month.split("-").map(Number);
+  const firstDayUtc = new Date(Date.UTC(y, m - 1, 1, 12, 0, 0)).getUTCDay();
+  // JS Sunday=0..Saturday=6 -> Saturday=0, Sunday=1..Friday=6
+  const leadingEmpty = (firstDayUtc + 1) % 7;
+
+  const activeDetail = selectedDate ? dayDetails[selectedDate] : undefined;
+  const selectedHeader = selectedDate
+    ? formatBanglaDateHeader(selectedDate)
+    : null;
+
+  return (
+    <section className="mb-card p-5">
+      <h2 className="text-lg font-bold text-[#1a241d]">মাসের চিত্র</h2>
+      <p className="mt-0.5 text-xs text-[#667068]">
+        যেকোনো দিনে ট্যাপ করে সেই দিনের ৫ ওয়াক্তের হিসাব দেখুন
+      </p>
+
+      <div className="mt-4 grid grid-cols-7 gap-2 text-center">
+        {WEEK_HEADERS.map((label) => (
+          <div
+            key={label}
+            className="pb-1 text-xs font-semibold text-[#667068]"
+          >
+            {label}
+          </div>
+        ))}
+
+        {Array.from({ length: leadingEmpty }).map((_, idx) => (
+          <div key={`empty-${idx}`} className="h-10" />
+        ))}
+
+        {days.map((item) => {
+          const dayNumber = Number(item.date.slice(8, 10));
+          const isSelected = selectedDate === item.date;
+          const isToday = todayStr === item.date;
+          const colorCls = getHeatmapClassByCount(item.completedCount);
+
+          return (
+            <button
+              key={item.date}
+              type="button"
+              onClick={() => setSelectedDate(item.date)}
+              aria-pressed={isSelected}
+              aria-label={`${formatBanglaDateHeader(item.date).dateBn}, ${toBanglaNumber(item.completedCount)}/৫ ওয়াক্ত সম্পন্ন`}
+              className={`relative flex h-10 items-center justify-center rounded-xl border text-sm font-semibold transition-all ${colorCls} ${
+                isSelected
+                  ? "ring-2 ring-[#c59b27] ring-offset-2 ring-offset-white"
+                  : "hover:opacity-90"
+              }`}
+            >
+              {toBanglaNumber(dayNumber)}
+              {isToday && (
+                <span className="absolute bottom-1 h-1 w-1 rounded-full bg-current opacity-70" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Legend */}
+      <div className="mt-4 flex items-center justify-end gap-1.5 text-[11px] text-[#667068]">
+        <span>কম</span>
+        <span className="h-3.5 w-3.5 rounded border border-stone-200 bg-stone-100" />
+        <span className="h-3.5 w-3.5 rounded border border-emerald-200 bg-emerald-100" />
+        <span className="h-3.5 w-3.5 rounded border border-emerald-400 bg-emerald-300" />
+        <span className="h-3.5 w-3.5 rounded border border-emerald-600 bg-emerald-500" />
+        <span className="h-3.5 w-3.5 rounded border border-emerald-800 bg-emerald-700" />
+        <span>বেশি</span>
+      </div>
+
+      {/* Selected day detail preview */}
+      {selectedHeader && (
+        <div className="mt-4 rounded-2xl border border-[#ebe6da] bg-[#faf8f3] p-3.5">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#1a241d]">
+            <span>
+              {selectedHeader.weekdayBn}, {selectedHeader.dateBn}
+            </span>
+            <span className="text-[#0e5b3a]">
+              {activeDetail
+                ? `${toBanglaNumber(activeDetail.completedCount)}/৫ ওয়াক্ত (${toBanglaNumber(activeDetail.score)}%)`
+                : "কোনো হিসাব রাখা হয়নি"}
+            </span>
+          </div>
+
+          {activeDetail && (
+            <div className="mt-2.5 grid grid-cols-5 gap-1.5">
+              {PRAYER_METADATA.map((meta) => {
+                const status = activeDetail.statuses[meta.key];
+                const info = PRAYER_STATUS_LABELS[status];
+                return (
+                  <div
+                    key={meta.key}
+                    className={`rounded-xl border px-1 py-1.5 text-center text-[11px] font-medium ${info.pillClass}`}
+                  >
+                    <p className="font-bold">{meta.labelBn}</p>
+                    <p className="mt-0.5 truncate text-[10px]">
+                      {info.labelBn}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

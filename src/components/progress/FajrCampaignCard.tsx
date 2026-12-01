@@ -1,0 +1,108 @@
+import { Flame, Moon, Trophy } from "lucide-react";
+import { toBanglaNumber } from "@/lib/scoring";
+
+interface FajrCampaignCardProps {
+  currentFajrStreak: number;
+  bestFajrStreak: number;
+  fajrGoalDays: number;
+  fajrCompletedInWindow: number;
+}
+
+export function FajrCampaignCard({
+  currentFajrStreak,
+  bestFajrStreak,
+  fajrGoalDays,
+  fajrCompletedInWindow,
+}: FajrCampaignCardProps) {
+  const goal = fajrGoalDays > 0 ? fajrGoalDays : 40;
+  const streak = Math.max(0, currentFajrStreak);
+  const percent = Math.min(100, Math.round((streak / goal) * 100));
+  const remaining = Math.max(0, goal - streak);
+
+  return (
+    <section className="mb-card overflow-hidden">
+      <div className="p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e7f3ec] px-2.5 py-1 text-[11px] font-bold text-[#0e5b3a]">
+              <Moon className="h-3.5 w-3.5" />
+              ফজর ক্যাম্পেইনস
+            </span>
+            <h2 className="mt-2.5 text-lg font-bold text-[#1a241d]">
+              ফজরের ধারাবাহিকতা
+            </h2>
+            <p className="mt-0.5 text-xs text-[#667068]">
+              লক্ষ্য: টানা {toBanglaNumber(goal)} দিন ফজর আদায়
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full border border-[#c59b27]/30 bg-amber-50 px-2.5 py-1 text-xs font-bold text-[#8a6d12]">
+            {toBanglaNumber(percent)}%
+          </span>
+        </div>
+
+        <div className="mt-4 flex items-end justify-between gap-3">
+          <p className="text-2xl font-bold leading-none text-[#1a241d]">
+            {toBanglaNumber(streak)}{" "}
+            <span className="text-sm font-semibold text-[#667068]">
+              / {toBanglaNumber(goal)} দিন
+            </span>
+          </p>
+          <p className="text-[11px] font-medium text-[#667068]">
+            {remaining > 0
+              ? `আর ${toBanglaNumber(remaining)} দিন বাকি`
+              : "লক্ষ্য পূরণ হয়েছে ✓"}
+          </p>
+        </div>
+
+        <div
+          className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#efeae0]"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={goal}
+          aria-valuenow={Math.min(streak, goal)}
+          aria-label="ফজর ক্যাম্পেইন অগ্রগতি"
+        >
+          <div
+            className="h-full rounded-full transition-all duration-500"
+            style={{
+              width: `${percent}%`,
+              background:
+                "linear-gradient(90deg, #0e5b3a 0%, #14744b 55%, #c59b27 100%)",
+            }}
+          />
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <div className="rounded-xl border border-[#ebe6da] bg-[#faf8f3] px-3 py-2">
+            <div className="flex items-center gap-1.5 text-[10px] font-medium text-[#667068]">
+              <Trophy className="h-3.5 w-3.5 text-[#c59b27]" />
+              সর্বোচ্চ স্ট্রিক
+            </div>
+            <p className="mt-1 text-sm font-bold text-[#1a241d]">
+              {toBanglaNumber(Math.max(0, bestFajrStreak))} দিন
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#ebe6da] bg-[#faf8f3] px-3 py-2">
+            <div className="flex items-center gap-1.5 text-[10px] font-medium text-[#667068]">
+              <Flame className="h-3.5 w-3.5 text-[#0e5b3a]" />
+              শেষ {toBanglaNumber(goal)} দিনে
+            </div>
+            <p className="mt-1 text-sm font-bold text-[#1a241d]">
+              {toBanglaNumber(Math.max(0, fajrCompletedInWindow))} দিন ফজর
+            </p>
+          </div>
+        </div>
+
+        <blockquote className="mt-4 rounded-2xl border-l-[3px] border-[#c59b27] bg-[#faf8f3] px-3.5 py-3">
+          <p className="text-[11px] leading-relaxed text-[#1a241d]">
+            &ldquo;আল্লাহর কাছে সবচেয়ে প্রিয় আমল সেটি, যা নিয়মিত করা হয় —
+            যদিও তা অল্প হয়&rdquo;{" "}
+            <span className="whitespace-nowrap font-semibold text-[#0e5b3a]">
+              (সহীহ বুখারি ও মুসলিম)
+            </span>
+          </p>
+        </blockquote>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,411 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  CheckCircle2,
+  CloudCheck,
+  Loader2,
+  LogOut,
+  RefreshCw,
+  UserRound,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { toBanglaNumber } from "@/lib/scoring";
+import type { Gender, UserProfile } from "@/types/amal";
+
+const GOAL_PRESETS = [30, 40, 60, 90];
+
+type LoadedProfile = Pick<UserProfile, "full_name" | "gender" | "fajr_goal_days">;
+
+export function ProfileView() {
+  const router = useRouter();
+
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [email, setEmail] = useState("");
+  const [savedProfile, setSavedProfile] = useState<LoadedProfile | null>(null);
+
+  const [fullName, setFullName] = useState("");
+  const [gender, setGender] = useState<Gender>("male");
+  const [goalDays, setGoalDays] = useState(40);
+
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const fetchProfileData = useCallback(async () => {
+    const response = await fetch("/api/profile", { cache: "no-store" });
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok || !data?.profile) {
+      throw new Error(
+        (data?.error as string | undefined) ?? "প্রোফাইল লোড করা যায়নি।"
+      );
+    }
+
+    const profile = data.profile as UserProfile;
+    setSavedProfile({
+      full_name: profile.full_name ?? "",
+      gender: profile.gender === "female" ? "female" : "male",
+      fajr_goal_days: Number(profile.fajr_goal_days) || 40,
+    });
+    setEmail(typeof data.email === "string" ? data.email : "");
+    setFullName(profile.full_name ?? "");
+    setGender(profile.gender === "female" ? "female" : "male");
+    setGoalDays(Number(profile.fajr_goal_days) || 40);
+  }, []);
+
+  const loadProfile = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      await fetchProfileData();
+    } catch (error) {
+      setLoadError(
+        error instanceof Error ? error.message : "প্রোফাইল লোড করা যায়নি।"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchProfileData]);
+
+  useEffect(() => {
+    let active = true;
+    async function run() {
+      try {
+        const response = await fetch("/api/profile", { cache: "no-store" });
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data?.profile) {
+          throw new Error(
+            (data?.error as string | undefined) ?? "প্রোফাইল লোড করা যায়নি।"
+          );
+        }
+        if (!active) return;
+        const profile = data.profile as UserProfile;
+        setSavedProfile({
+          full_name: profile.full_name ?? "",
+          gender: profile.gender === "female" ? "female" : "male",
+          fajr_goal_days: Number(profile.fajr_goal_days) || 40,
+        });
+        setEmail(typeof data.email === "string" ? data.email : "");
+        setFullName(profile.full_name ?? "");
+        setGender(profile.gender === "female" ? "female" : "male");
+        setGoalDays(Number(profile.fajr_goal_days) || 40);
+      } catch (error) {
+        if (active) {
+          setLoadError(
+            error instanceof Error ? error.message : "প্রোফাইল লোড করা যায়নি।"
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void run();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(false), 2600);
+    return () => clearTimeout(timer);
+  }, [saved]);
+
+  async function handleSave(event: FormEvent) {
+    event.preventDefault();
+    setSaveError(null);
+    setSaved(false);
+
+    const trimmedName = fullName.trim();
+    if (!trimmedName) {
+      setSaveError("নাম খালি রাখা যাবে না।");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const response = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: trimmedName,
+          gender,
+          fajr_goal_days: goalDays,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok || !data?.profile) {
+        throw new Error(
+          (data?.error as string | undefined) ?? "সংরক্ষণ করা যায়নি।"
+        );
+      }
+
+      const profile = data.profile as UserProfile;
+      setSavedProfile({
+        full_name: profile.full_name ?? trimmedName,
+        gender: profile.gender === "female" ? "female" : "male",
+        fajr_goal_days: Number(profile.fajr_goal_days) || goalDays,
+      });
+      setFullName(profile.full_name ?? trimmedName);
+      setGoalDays(Number(profile.fajr_goal_days) || goalDays);
+      setSaved(true);
+    } catch (error) {
+      setSaveError(
+        error instanceof Error ? error.message : "সংরক্ষণ করা যায়নি।"
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    try {
+      const supabase = createClient();
+      if (supabase) {
+        await supabase.auth.signOut();
+      }
+    } finally {
+      router.push("/login");
+      router.refresh();
+    }
+  }
+
+  const emailPrefix = email.includes("@") ? email.split("@")[0] : email;
+  const displayName =
+    savedProfile?.full_name.trim() || emailPrefix || "নামাজি বান্দা";
+  const genderLabel = (savedProfile?.gender ?? gender) === "female" ? "মহিলা" : "পুরুষ";
+  const isPresetGoal = GOAL_PRESETS.includes(goalDays);
+  const dirty =
+    fullName.trim() !== (savedProfile?.full_name ?? "").trim() ||
+    gender !== savedProfile?.gender ||
+    goalDays !== savedProfile?.fajr_goal_days;
+
+  return (
+    <div className="px-4 pt-6 pb-10">
+      <header className="px-1 pb-4">
+        <p className="text-xs font-medium text-[#667068]">আমলের মুহাসাবা</p>
+        <h1 className="mt-0.5 text-2xl font-bold text-[#1a241d]">আমি</h1>
+      </header>
+
+      {loading ? (
+        <div className="space-y-4">
+          <div className="h-36 animate-pulse rounded-3xl bg-[#e7e3d6]" />
+          <div className="h-56 animate-pulse rounded-2xl bg-white/70" />
+        </div>
+      ) : loadError ? (
+        <div className="mb-card p-5 text-center">
+          <p className="text-sm font-semibold text-[#1a241d]">
+            প্রোফাইল লোড করা যায়নি
+          </p>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#667068]">
+            {loadError}
+          </p>
+          <button
+            type="button"
+            onClick={() => void loadProfile()}
+            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#0e5b3a] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0b492e]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            আবার চেষ্টা করুন
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {/* Profile Banner */}
+          <section className="islamic-pattern-bg rounded-3xl p-5 text-white shadow-sm">
+            <div className="flex items-center gap-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15">
+                <UserRound className="h-7 w-7" strokeWidth={1.8} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="truncate text-lg font-bold">{displayName}</h2>
+                  <span className="rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-50">
+                    {genderLabel}
+                  </span>
+                </div>
+                <p className="mt-1 truncate text-sm text-emerald-50/85">
+                  {email || "ইমেইল নেই"}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex items-center justify-between rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5">
+              <span className="text-xs text-emerald-50/90">
+                ফজর ক্যাম্পেইন লক্ষ্য
+              </span>
+              <span className="text-sm font-semibold">
+                {toBanglaNumber(savedProfile?.fajr_goal_days ?? goalDays)} দিন
+              </span>
+            </div>
+          </section>
+
+          {/* My Info */}
+          <section className="mb-card p-5">
+            <h2 className="text-sm font-bold text-[#1a241d]">আমার তথ্য</h2>
+            <p className="mt-1 text-xs text-[#667068]">
+              নাম, লিঙ্গ ও ফজর লক্ষ্য এক জায়গা থেকেই ঠিক করে নিন।
+            </p>
+
+            <form onSubmit={handleSave} className="mt-4 space-y-5">
+              <div>
+                <label
+                  htmlFor="full-name"
+                  className="mb-1.5 block text-xs font-semibold text-[#1a241d]"
+                >
+                  নাম
+                </label>
+                <div className="relative">
+                  <UserRound className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#667068]" />
+                  <input
+                    id="full-name"
+                    type="text"
+                    value={fullName}
+                    onChange={(event) => {
+                      setFullName(event.target.value);
+                      setSaved(false);
+                    }}
+                    maxLength={80}
+                    placeholder="যেমন: আহসান হাবিব"
+                    className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-[#0e5b3a] focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-xs font-semibold text-[#1a241d]">
+                  লিঙ্গ
+                </span>
+                <div className="grid grid-cols-2 gap-3">
+                  {(
+                    [
+                      { value: "male" as Gender, label: "পুরুষ" },
+                      { value: "female" as Gender, label: "মহিলা" },
+                    ] as const
+                  ).map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => {
+                        setGender(option.value);
+                        setSaved(false);
+                      }}
+                      className={`rounded-xl border py-2.5 text-sm font-semibold transition ${
+                        gender === option.value
+                          ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
+                          : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-[11px] leading-relaxed text-[#667068]">
+                  পুরুষ নির্বাচনে প্রতিটি ওয়াক্তে জামাতে আদায়ের ঘর দেখাবে;
+                  মহিলা নির্বাচনে ওজর অপশন পাওয়া যাবে।
+                </p>
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-xs font-semibold text-[#1a241d]">
+                  ফজর ক্যাম্পেইন লক্ষ্য
+                </span>
+                <div className="grid grid-cols-4 gap-2">
+                  {GOAL_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => {
+                        setGoalDays(preset);
+                        setSaved(false);
+                      }}
+                      className={`rounded-xl border px-1 py-2.5 text-xs font-semibold transition ${
+                        goalDays === preset
+                          ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
+                          : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
+                      }`}
+                    >
+                      {toBanglaNumber(preset)} দিন
+                    </button>
+                  ))}
+                </div>
+                {!isPresetGoal && (
+                  <p className="mt-2 text-[11px] font-medium text-[#0e5b3a]">
+                    বর্তমান লক্ষ্য: {toBanglaNumber(goalDays)} দিন
+                  </p>
+                )}
+              </div>
+
+              {saveError && (
+                <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                  {saveError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={saving || !dirty}
+                className={`flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-sm font-semibold shadow-sm transition ${
+                  saved
+                    ? "bg-[#e7f3ec] text-[#0e5b3a]"
+                    : "bg-[#0e5b3a] text-white hover:bg-[#0b492e]"
+                } disabled:cursor-not-allowed disabled:opacity-60`}
+              >
+                {saving ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    সংরক্ষণ হচ্ছে...
+                  </>
+                ) : saved ? (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" />
+                    সংরক্ষিত ✓
+                  </>
+                ) : (
+                  "সংরক্ষণ করুন"
+                )}
+              </button>
+            </form>
+          </section>
+
+          {/* Account */}
+          <section className="mb-card p-5">
+            <h2 className="text-sm font-bold text-[#1a241d]">অ্যাকাউন্ট</h2>
+
+            <div className="mt-3 flex items-start gap-3 rounded-2xl border border-[#d8ebdf] bg-[#e7f3ec] p-3.5">
+              <CloudCheck
+                className="mt-0.5 h-5 w-5 shrink-0 text-[#0e5b3a]"
+                strokeWidth={1.9}
+              />
+              <p className="text-[11px] leading-relaxed text-[#1a241d]">
+                আপনার সব নামাজের হিসাব Supabase-এ নিরাপদে সংরক্ষিত আছে। যেকোনো
+                ডিভাইস থেকে লগইন করলেই সেগুলো ফিরে পাবেন।
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              disabled={loggingOut}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loggingOut ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <LogOut className="h-4 w-4" />
+              )}
+              {loggingOut ? "লগআউট হচ্ছে..." : "লগআউট করুন"}
+            </button>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

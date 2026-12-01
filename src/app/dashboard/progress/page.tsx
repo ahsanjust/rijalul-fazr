@@ -1,0 +1,150 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { formatBanglaMonthYear } from "@/lib/scoring";
+import { FajrCampaignCard } from "@/components/progress/FajrCampaignCard";
+import { StatsGrid } from "@/components/progress/StatsGrid";
+import { MonthlyHeatmap } from "@/components/progress/MonthlyHeatmap";
+import { WaqtProgressList } from "@/components/progress/WaqtProgressList";
+import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
+
+function shiftMonth(monthStr: string, delta: number): string {
+  const [y, m] = monthStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1 + delta, 1, 12, 0, 0));
+  const yyyy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  return `${yyyy}-${mm}`;
+}
+
+export default function ProgressPage() {
+  const [month, setMonth] = useState("");
+  const [data, setData] = useState<AnalyticsApiResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const query = month ? `?month=${month}` : "";
+        const res = await fetch(`/api/analytics${query}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const json = (await res.json()) as AnalyticsApiResponse;
+        if (!active) return;
+        setData(json);
+        if (!month) setMonth(json.month);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [month]);
+
+  return (
+    <div className="space-y-4 px-4 pt-6 pb-8">
+      {/* Header + Month Selector matching Muslim Bangla Progress screen */}
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium text-[#667068]">
+            আপনার আমলের যাত্রা
+          </p>
+          <h1 className="text-2xl font-bold text-[#1a241d]">অগ্রগতি</h1>
+        </div>
+
+        <div className="flex items-center gap-2 rounded-full border border-[#ebe6da] bg-white px-2 py-1.5 shadow-sm">
+          <button
+            type="button"
+            aria-label="আগের মাস"
+            disabled={!month}
+            onClick={() => month && setMonth((prev) => shiftMonth(prev, -1))}
+            className="flex h-7 w-7 items-center justify-center rounded-full text-[#667068] hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:opacity-40"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <span className="min-w-[105px] text-center text-sm font-semibold text-[#1a241d]">
+            {month ? formatBanglaMonthYear(month) : "..."}
+          </span>
+          <button
+            type="button"
+            aria-label="পরের মাস"
+            disabled={!month}
+            onClick={() => month && setMonth((prev) => shiftMonth(prev, 1))}
+            className="flex h-7 w-7 items-center justify-center rounded-full text-[#667068] hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:opacity-40"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      </header>
+
+      {loading || !data ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3.5">
+            {[1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="mb-card h-32 animate-pulse bg-white/70 p-4"
+              />
+            ))}
+          </div>
+          <div className="mb-card h-64 animate-pulse bg-white/70 p-4" />
+          <div className="mb-card h-72 animate-pulse bg-white/70 p-4" />
+        </div>
+      ) : (
+        <>
+          {data.loggedDaysCount === 0 && (
+            <div className="mb-card flex items-start gap-3 p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
+                <CalendarDays className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#1a241d]">
+                  এই মাসে এখনো কোনো নামাজের হিসাব রাখা হয়নি
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[#667068]">
+                  আজ থেকে ৫ ওয়াক্তের হিসাব শুরু করুন—প্রতিটি দিন এখানে জমা হতে থাকবে।
+                </p>
+                <Link
+                  href="/dashboard"
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#0e5b3a] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0b492e]"
+                >
+                  আজকের নামাজ হিসাব করুন
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          )}
+
+          <FajrCampaignCard
+            currentFajrStreak={data.currentFajrStreak}
+            bestFajrStreak={data.bestFajrStreak}
+            fajrGoalDays={data.fajrGoalDays}
+            fajrCompletedInWindow={data.fajrCompletedInWindow}
+          />
+
+          <StatsGrid
+            monthlyAveragePercent={data.monthlyAveragePercent}
+            fullDaysCount={data.fullDaysCount}
+            currentFajrStreak={data.currentFajrStreak}
+            bestFajrStreak={data.bestFajrStreak}
+            fajrGoalDays={data.fajrGoalDays}
+            loggedDaysCount={data.loggedDaysCount}
+          />
+          <MonthlyHeatmap
+            key={data.month}
+            month={data.month}
+            days={data.days}
+            dayDetails={data.dayDetails}
+            todayStr={data.todayStr}
+          />
+          <WaqtProgressList waqtStats={data.waqtStats} />
+        </>
+      )}
+    </div>
+  );
+}
