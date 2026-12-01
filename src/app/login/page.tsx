@@ -9,6 +9,15 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { SetupBanner } from "@/components/SetupBanner";
 import type { Gender } from "@/types/amal";
 
+function getNextPath(): string {
+  if (typeof window === "undefined") return "/dashboard";
+  const next = new URLSearchParams(window.location.search).get("next");
+  // Only allow same-origin absolute paths to prevent open redirects.
+  return next && next.startsWith("/") && !next.startsWith("//")
+    ? next
+    : "/dashboard";
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -44,7 +53,7 @@ export default function LoginPage() {
           setErrorMsg("ইমেইল অথবা পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।");
           return;
         }
-        router.push("/dashboard");
+        router.push(getNextPath());
         router.refresh();
       } else {
         const { data, error } = await supabase.auth.signUp({

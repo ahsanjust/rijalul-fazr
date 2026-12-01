@@ -1,9 +1,12 @@
 "use client";
 
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import {
+  BookOpen,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   CloudSun,
   Landmark,
@@ -13,6 +16,7 @@ import {
   Sun,
   Sunrise,
   Sunset,
+  X,
 } from "lucide-react";
 import {
   getJamatField,
@@ -29,6 +33,7 @@ import {
   PrayerName,
   PrayerStatus,
 } from "@/types/amal";
+import { FAZR_AMAL } from "@/data/fazrAmal";
 
 const PRAYER_ICONS: Record<PrayerName, typeof Sunrise> = {
   fajr: Sunrise,
@@ -55,7 +60,33 @@ export const PrayerCardList = memo(function PrayerCardList({
     "fajr"
   );
   const [isNoteOpen, setIsNoteOpen] = useState(() => Boolean(log.note));
+  const [readerOpen, setReaderOpen] = useState(false);
+  const [activeAmal, setActiveAmal] = useState(0);
   const note = log.note ?? "";
+
+  // Reader modal: Escape closes, arrows page between adhkar.
+  useEffect(() => {
+    if (!readerOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setReaderOpen(false);
+      if (event.key === "ArrowRight") {
+        setActiveAmal((index) => Math.min(FAZR_AMAL.length - 1, index + 1));
+      }
+      if (event.key === "ArrowLeft") {
+        setActiveAmal((index) => Math.max(0, index - 1));
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [readerOpen]);
 
   const completedCount = PRAYER_METADATA.filter((meta) =>
     isPrayerDone(log[getStatusField(meta.key)])
@@ -229,6 +260,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                     <button
                       type="button"
                       aria-label="বিস্তারিত দেখুন"
+                      aria-expanded={isExpanded}
                       onClick={() =>
                         setExpandedPrayer(isExpanded ? null : meta.key)
                       }
@@ -319,6 +351,25 @@ export const PrayerCardList = memo(function PrayerCardList({
                           </p>
                         </div>
                       </button>
+
+                      {meta.key === "fajr" && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d8ebdf] bg-[#e7f3ec] px-3 py-2.5">
+                          <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-[#1a241d]">
+                            <BookOpen className="h-4 w-4 shrink-0 text-[#0e5b3a]" />
+                            ফজরের পরের বিশেষ জিকির ও দোয়া
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveAmal(0);
+                              setReaderOpen(true);
+                            }}
+                            className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#0e5b3a] px-3.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#0b492e] active:scale-95"
+                          >
+                            পড়ুন
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -389,6 +440,127 @@ export const PrayerCardList = memo(function PrayerCardList({
           হে আল্লাহ, আমাদের নামাজগুলো কবুল করুন
         </p>
       </footer>
+
+      {/* Post-Fajr adhkar reader */}
+      {readerOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fazr-amal-title"
+          onClick={() => setReaderOpen(false)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4"
+        >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="mb-card flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl sm:max-h-[85vh] sm:rounded-3xl"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[#ebe6da] p-4 sm:p-5">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-[#0e5b3a]">
+                  ফজরের পরের আমল
+                </p>
+                <h3
+                  id="fazr-amal-title"
+                  className="mt-0.5 truncate text-base font-bold text-[#1a241d] sm:text-lg"
+                >
+                  {FAZR_AMAL[activeAmal].titleBn}
+                </h3>
+                <p className="mt-1 text-[11px] leading-relaxed text-[#667068]">
+                  {FAZR_AMAL[activeAmal].summaryBn}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReaderOpen(false)}
+                aria-label="বন্ধ করুন"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#667068] transition-colors hover:bg-stone-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex gap-1.5 overflow-x-auto border-b border-[#ebe6da] px-4 py-2">
+              {FAZR_AMAL.map((amal, index) => (
+                <button
+                  key={amal.id}
+                  type="button"
+                  onClick={() => setActiveAmal(index)}
+                  aria-pressed={activeAmal === index}
+                  className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
+                    activeAmal === index
+                      ? "border-[#0e5b3a] bg-[#0e5b3a] text-white"
+                      : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
+                  }`}
+                >
+                  {toBanglaNumber(index + 1)}. {amal.shortBn}
+                </button>
+              ))}
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+              <p
+                dir="rtl"
+                lang="ar"
+                className="rounded-2xl border border-[#d8ebdf] bg-[#faf8f3] p-4 text-right text-[19px] leading-[2.1] text-[#1a241d] sm:text-[21px]"
+              >
+                {FAZR_AMAL[activeAmal].arabic}
+              </p>
+
+              {FAZR_AMAL[activeAmal].repeatBn && (
+                <span className="mt-2 inline-block rounded-full bg-[#e7f3ec] px-2.5 py-1 text-[11px] font-semibold text-[#0e5b3a]">
+                  {FAZR_AMAL[activeAmal].repeatBn}
+                </span>
+              )}
+
+              <div className="mt-3 space-y-2.5">
+                <div>
+                  <p className="text-[11px] font-bold text-[#0e5b3a]">উচ্চারণ</p>
+                  <p className="mt-0.5 whitespace-pre-line text-xs leading-relaxed text-[#1a241d]">
+                    {FAZR_AMAL[activeAmal].pronunciationBn}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold text-[#0e5b3a]">অর্থ</p>
+                  <p className="mt-0.5 whitespace-pre-line text-xs leading-relaxed text-[#667068]">
+                    {FAZR_AMAL[activeAmal].translationBn}
+                  </p>
+                </div>
+                <p className="text-[11px] font-medium text-[#667068]">
+                  সূত্র: {FAZR_AMAL[activeAmal].referenceBn}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 border-t border-[#ebe6da] p-3 sm:p-4">
+              <button
+                type="button"
+                disabled={activeAmal === 0}
+                onClick={() => setActiveAmal((index) => Math.max(0, index - 1))}
+                className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#e8e3d7] px-3 text-xs font-semibold text-[#667068] transition-colors disabled:opacity-40"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                আগের
+              </button>
+              <span className="text-[11px] font-semibold text-[#667068]">
+                {toBanglaNumber(activeAmal + 1)} / {toBanglaNumber(FAZR_AMAL.length)}
+              </span>
+              <button
+                type="button"
+                disabled={activeAmal === FAZR_AMAL.length - 1}
+                onClick={() =>
+                  setActiveAmal((index) =>
+                    Math.min(FAZR_AMAL.length - 1, index + 1)
+                  )
+                }
+                className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#e8e3d7] px-3 text-xs font-semibold text-[#667068] transition-colors disabled:opacity-40"
+              >
+                পরের
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 });

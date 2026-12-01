@@ -167,11 +167,13 @@ export function ProfileView() {
     }
 
     const profile = data.profile as UserProfile;
+    const nextEmail = typeof data.email === "string" ? data.email : "";
     setSavedProfile(toLoadedProfile(profile));
-    setEmail(typeof data.email === "string" ? data.email : "");
+    setEmail(nextEmail);
     setFullName(profile.full_name ?? "");
     setGender(profile.gender === "female" ? "female" : "male");
     setGoalDays(Number(profile.fajr_goal_days) || 40);
+    setCache(PROFILE_CACHE_KEY, { profile, email: nextEmail });
   }, []);
 
   const loadProfile = useCallback(async () => {

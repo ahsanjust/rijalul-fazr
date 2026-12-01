@@ -130,6 +130,8 @@ export default function DashboardTodayPage() {
   useEffect(() => {
     let active = true;
 
+    const seqAtStart = saveSeqRef.current;
+
     async function load() {
       try {
         const query = selectedDate ? `?date=${selectedDate}` : "";
@@ -148,9 +150,11 @@ export default function DashboardTodayPage() {
         if (!selectedDate) setSelectedDate(json.log.log_date);
         setCache(`daily:${json.log.log_date}`, json);
 
-        // Never clobber an optimistic edit that has not been saved yet.
+        // Never clobber an optimistic edit: skip when a save is queued for this
+        // date, or when one started/finished while this request was in flight.
         const pendingDate = pendingLogRef.current?.log_date;
         if (pendingDate === json.log.log_date) return;
+        if (seqAtStart !== saveSeqRef.current) return;
 
         setLog(json.log);
         setGender(json.gender);

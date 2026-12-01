@@ -1,10 +1,11 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { BottomNav } from "@/components/BottomNav";
 import { SetupBanner } from "@/components/SetupBanner";
 
-export default async function DashboardLayout({
+async function DashboardAuthGate({
   children,
 }: {
   children: React.ReactNode;
@@ -23,14 +24,35 @@ export default async function DashboardLayout({
   }
 
   return (
+    <>
+      {!configured && (
+        <div className="px-4 pt-4">
+          <SetupBanner />
+        </div>
+      )}
+      {children}
+    </>
+  );
+}
+
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
     <div className="min-h-screen bg-[#f5f3ec] pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-28">
       <div className="mx-auto w-full max-w-lg md:max-w-2xl lg:max-w-3xl">
-        {!configured && (
-          <div className="px-4 pt-4">
-            <SetupBanner />
-          </div>
-        )}
-        {children}
+        <Suspense
+          fallback={
+            <div className="space-y-4 px-4 pt-6">
+              <div className="h-40 animate-pulse rounded-3xl bg-[#0e5b3a]/15" />
+              <div className="mb-card h-64 animate-pulse bg-white/70" />
+            </div>
+          }
+        >
+          <DashboardAuthGate>{children}</DashboardAuthGate>
+        </Suspense>
       </div>
       <BottomNav />
     </div>

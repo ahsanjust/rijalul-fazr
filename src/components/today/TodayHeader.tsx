@@ -56,10 +56,12 @@ export const TodayHeader = memo(function TodayHeader({
           </h1>
           <p className="mt-0.5 text-[13px] leading-snug text-emerald-100/95 sm:text-sm">
             {dateHeader.dateBn}
-            {hijriDate ? (
-              <span className="text-emerald-100/80"> · {hijriDate}</span>
-            ) : null}
           </p>
+          {hijriDate ? (
+            <p className="mt-0.5 text-[11px] leading-snug text-emerald-100/80">
+              {hijriDate}
+            </p>
+          ) : null}
           <p className="mt-2 text-xs text-emerald-100/90">
             বিসমিল্লাহ — আজকের ৫ ওয়াক্ত নামাজের হিসাব
           </p>

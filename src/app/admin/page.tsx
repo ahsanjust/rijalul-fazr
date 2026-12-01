@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
@@ -6,7 +7,7 @@ import { verifyAdminSession } from "@/lib/supabase/admin";
 import { SetupBanner } from "@/components/SetupBanner";
 import { AdminDashboardView } from "@/components/admin/AdminDashboardView";
 
-export default async function AdminPage() {
+async function AdminGate() {
   if (!isSupabaseConfigured()) {
     return (
       <div className="min-h-screen bg-[#f5f3ec] px-4 py-8">
@@ -64,4 +65,28 @@ export default async function AdminPage() {
   }
 
   return <AdminDashboardView />;
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#f5f3ec] px-4 py-10">
+          <div className="mx-auto max-w-4xl space-y-4">
+            <div className="mb-card h-32 animate-pulse bg-white/70" />
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="mb-card h-28 animate-pulse bg-white/70"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      }
+    >
+      <AdminGate />
+    </Suspense>
+  );
 }

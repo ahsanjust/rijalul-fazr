@@ -254,6 +254,32 @@ html[data-theme="dark"] .ring-offset-white {
   --tw-ring-offset-color: #13211a;
 }
 
+/* Status pills keep readable borders/content on the dark surfaces */
+html[data-theme="dark"] .border-emerald-200 {
+  border-color: #2c5540;
+}
+
+html[data-theme="dark"] .border-amber-200 {
+  border-color: #54431c;
+}
+
+html[data-theme="dark"] .border-orange-200 {
+  border-color: #55301d;
+}
+
+html[data-theme="dark"] .border-sky-200 {
+  border-color: #1d3d4d;
+}
+
+html[data-theme="dark"] .border-stone-200 {
+  border-color: #2b3d31;
+}
+
+html[data-theme="dark"] .text-stone-500,
+html[data-theme="dark"] .text-stone-600 {
+  color: #9eb3a5;
+}
+
 html[data-theme="dark"] option {
   background-color: #13211a;
   color: #ebf2ed;

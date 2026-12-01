@@ -48,6 +48,23 @@ export function AdminDashboardView() {
   const [sortBy, setSortBy] = useState<SortMode>("score");
   const [selectedUser, setSelectedUser] = useState<AdminUserStat | null>(null);
 
+  // Modal accessibility: Escape closes it and the page behind stops scrolling.
+  useEffect(() => {
+    if (!selectedUser) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedUser(null);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [selectedUser]);
+
   useEffect(() => {
     let active = true;
     async function load() {
@@ -139,8 +156,11 @@ export function AdminDashboardView() {
     const a = document.createElement("a");
     a.href = url;
     a.download = `rijalul-fazr-${data.month}.csv`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    // Revoking synchronously can cancel the download in some browsers.
+    setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
   return (
@@ -468,6 +488,7 @@ export function AdminDashboardView() {
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="admin-detail-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
           onClick={() => setSelectedUser(null)}
         >
@@ -477,7 +498,10 @@ export function AdminDashboardView() {
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-bold text-[#1a241d]">
+                <h3
+                  id="admin-detail-title"
+                  className="text-lg font-bold text-[#1a241d]"
+                >
                   {selectedUser.full_name}
                 </h3>
                 <p className="text-xs text-[#667068]">

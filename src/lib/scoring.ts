@@ -1,10 +1,5 @@
-import {
-  DailyPrayerLog,
-  PRAYER_METADATA,
-  PRAYER_STATUS_LABELS,
-  PrayerName,
-  PrayerStatus,
-} from "@/types/amal";
+import { PRAYER_METADATA, PRAYER_STATUS_LABELS } from "@/types/amal";
+import type { DailyPrayerLog, PrayerName, PrayerStatus } from "@/types/amal";
 
 export function isPrayerDone(status: PrayerStatus): boolean {
   return status !== "pending";

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -30,7 +31,7 @@ const FEATURES = [
   },
 ];
 
-export default async function Home() {
+async function HomeCta() {
   let signedIn = false;
 
   if (isSupabaseConfigured()) {
@@ -49,6 +50,25 @@ export default async function Home() {
 
   const ctaHref = signedIn ? "/dashboard" : "/login";
 
+  return (
+    <div className="mt-6 md:mx-auto md:max-w-md">
+      <Link
+        href={ctaHref}
+        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0e5b3a] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0b492e]"
+      >
+        <span>বিসমিল্লাহ, শুরু করি</span>
+        <ArrowRight className="h-4 w-4" />
+      </Link>
+      <p className="mt-3 text-center text-[11px] leading-relaxed text-[#667068]">
+        {signedIn
+          ? "আপনি লগইন করা আছেন—আজকের নামাজের হিসাব দেখে নিন।"
+          : "অ্যাকাউন্ট খুললে আপনার সব হিসাব নিরাপদে সংরক্ষিত থাকবে।"}
+      </p>
+    </div>
+  );
+}
+
+export default function Home() {
   return (
     <div className="min-h-screen bg-[#f5f3ec]">
       {/* Hero */}
@@ -91,20 +111,21 @@ export default async function Home() {
           ))}
         </div>
 
-        <div className="mt-6 md:mx-auto md:max-w-md">
-          <Link
-            href={ctaHref}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0e5b3a] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0b492e]"
-          >
-            <span>বিসমিল্লাহ, শুরু করি</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-          <p className="mt-3 text-center text-[11px] leading-relaxed text-[#667068]">
-            {signedIn
-              ? "আপনি লগইন করা আছেন—আজকের নামাজের হিসাব দেখে নিন।"
-              : "অ্যাকাউন্ট খুললে আপনার সব হিসাব নিরাপদে সংরক্ষিত থাকবে।"}
-          </p>
-        </div>
+        <Suspense
+          fallback={
+            <div className="mt-6 md:mx-auto md:max-w-md">
+              <Link
+                href="/login"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0e5b3a] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0b492e]"
+              >
+                <span>বিসমিল্লাহ, শুরু করি</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          }
+        >
+          <HomeCta />
+        </Suspense>
 
         <footer className="mt-10 space-y-1 text-center text-[11px] text-[#667068]">
           <p className="font-medium text-[#1a241d]">

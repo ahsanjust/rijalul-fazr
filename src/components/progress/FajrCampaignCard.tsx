@@ -1,6 +1,20 @@
-import { memo } from "react";
-import { Flame, Moon, Trophy } from "lucide-react";
+"use client";
+
+import { memo, useEffect, useState } from "react";
+import { Check, Copy, Flame, Moon, Trophy } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
+
+function fallbackCopy(text: string): void {
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  document.execCommand("copy");
+  document.body.removeChild(area);
+}
 
 interface FajrCampaignCardProps {
   currentFajrStreak: number;
@@ -19,6 +33,30 @@ export const FajrCampaignCard = memo(function FajrCampaignCard({
   const streak = Math.max(0, currentFajrStreak);
   const percent = Math.min(100, Math.round((streak / goal) * 100));
   const remaining = Math.max(0, goal - streak);
+
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2200);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  async function handleCopySummary() {
+    const summary = `আলহামদুলিল্লাহ! রিজালুল-ফজর (JUST IKSS)-এ আমার টানা ফজর স্ট্রিক: ${toBanglaNumber(streak)} দিন (লক্ষ্য: ${toBanglaNumber(goal)} দিন)`;
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(summary);
+      } else {
+        fallbackCopy(summary);
+      }
+    } catch {
+      fallbackCopy(summary);
+    }
+
+    setCopied(true);
+  }
 
   return (
     <section className="mb-card overflow-hidden">
@@ -103,6 +141,19 @@ export const FajrCampaignCard = memo(function FajrCampaignCard({
             </span>
           </p>
         </blockquote>
+
+        <button
+          type="button"
+          onClick={() => void handleCopySummary()}
+          className="mt-3 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#d8ebdf] bg-[#e7f3ec] py-2.5 text-xs font-semibold text-[#0e5b3a] transition-colors hover:bg-[#dcefe3] active:scale-[0.99]"
+        >
+          {copied ? (
+            <Check className="h-4 w-4" />
+          ) : (
+            <Copy className="h-4 w-4" />
+          )}
+          {copied ? "কপি হয়েছে ✓" : "অগ্রগতি কপি করুন"}
+        </button>
       </div>
     </section>
   );

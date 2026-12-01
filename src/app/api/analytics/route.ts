@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
+  calculatePrayerScore,
   countCompletedWaqts,
   getLocalDateString,
   getStatusField,
@@ -167,16 +168,18 @@ export async function GET(request: NextRequest) {
       return { date, completedCount: 0, score: 0, fajrDone: false };
     }
     const completedCount = countCompletedWaqts(row);
+    // Recompute instead of trusting a stored score that may predate scoring fixes.
+    const score = calculatePrayerScore(row);
     if (completedCount > 0) {
       loggedDaysCount += 1;
-      scoreSum += row.daily_score;
+      scoreSum += score;
     }
     if (completedCount === 5) {
       fullDaysCount += 1;
     }
     dayDetails[date] = {
       date,
-      score: row.daily_score,
+      score,
       completedCount,
       statuses: {
         fajr: row.fajr_status,
@@ -189,7 +192,7 @@ export async function GET(request: NextRequest) {
     return {
       date,
       completedCount,
-      score: row.daily_score,
+      score,
       fajrDone: isPrayerDone(row.fajr_status),
     };
   });
