@@ -3,10 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { DEFAULT_CAMPAIGN_DAYS } from "@/lib/campaign";
 import { getCampaignSettingsServer } from "@/lib/campaignServer";
+import { getAmalDateString } from "@/lib/prayerTimes";
 import {
   calculateDailyPoints,
   countCompletedWaqts,
-  getLocalDateString,
   getSevenDayStrip,
   normalizeNaflDetails,
   normalizePrayerLog,
@@ -36,7 +36,7 @@ function normalizeStatus(val: unknown): PrayerStatus {
 }
 
 export async function GET(request: NextRequest) {
-  const todayStr = getLocalDateString();
+  const todayStr = getAmalDateString();
   const dateParam = request.nextUrl.searchParams.get("date") ?? todayStr;
   const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : todayStr;
   const strip = getSevenDayStrip(todayStr);
@@ -160,11 +160,20 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const todayStr = getLocalDateString();
-  if (rawDate > todayStr) {
+  const activeAmalDate = getAmalDateString();
+  if (rawDate > activeAmalDate) {
     return NextResponse.json(
       { error: "ভবিষ্যতের তারিখে নামাজ সংরক্ষণ করা যাবে না।" },
       { status: 400 }
+    );
+  }
+  if (rawDate < activeAmalDate) {
+    return NextResponse.json(
+      {
+        error:
+          "পূর্ববর্তী দিনের আমল পরিবর্তন করা যাবে না। প্রতিটি দিন ফজরের ওয়াক্ত থেকে শুরু হয় এবং পরদিন ফজরের আগে শেষ হয়।",
+      },
+      { status: 403 }
     );
   }
   if (rawDate < "2020-01-01") {

@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServiceAdminClient } from "@/lib/supabase/admin";
 import { buildLeaderboard, type LeaderboardResponse } from "@/lib/leaderboard";
-import { clampValidMonth, getLocalDateString } from "@/lib/scoring";
+import { getAmalDateString } from "@/lib/prayerTimes";
+import { clampValidMonth } from "@/lib/scoring";
 import type { DailyPrayerLog, Gender, PrayerStatus } from "@/types/amal";
 
 function getMonthBounds(monthStr: string) {
@@ -26,7 +27,7 @@ function addDays(dateStr: string, delta: number): string {
 }
 
 export async function GET(request: NextRequest) {
-  const todayStr = getLocalDateString();
+  const todayStr = getAmalDateString();
   const defaultMonth = todayStr.slice(0, 7);
   const month = clampValidMonth(
     request.nextUrl.searchParams.get("month"),

@@ -111,6 +111,13 @@ export default function DashboardTodayPage() {
           seqByDateRef.current.get(targetDate) === nextSeq;
 
         if (!res.ok) {
+          if (res.status === 403) {
+            clearPendingLog(effectiveUserId, targetDate);
+            if (aliveRef.current) {
+              setReloadNonce((n) => n + 1);
+            }
+            return;
+          }
           if (
             aliveRef.current &&
             isLatestForDate &&
@@ -334,6 +341,7 @@ export default function DashboardTodayPage() {
     (updater: DailyLogUpdater) => {
       const base = latestLogRef.current;
       if (!base.log_date) return;
+      if (todayStr && base.log_date !== todayStr) return;
 
       const updated = typeof updater === "function" ? updater(base) : updater;
       if (!updated.log_date) return;
@@ -378,7 +386,7 @@ export default function DashboardTodayPage() {
         flushPendingSave();
       }, SAVE_DEBOUNCE_MS);
     },
-    [flushPendingSave, gender]
+    [flushPendingSave, gender, todayStr]
   );
 
   const handleRetrySave = useCallback(() => {
@@ -397,6 +405,7 @@ export default function DashboardTodayPage() {
   const dailyScore = pointsToPercent(dailyPoints);
   const logMatchesSelection =
     Boolean(log.log_date) && (!selectedDate || log.log_date === selectedDate);
+  const isReadOnly = Boolean(todayStr && log.log_date && log.log_date !== todayStr);
 
   return (
     <div>
@@ -448,6 +457,7 @@ export default function DashboardTodayPage() {
           userId={userId}
           log={log}
           gender={gender}
+          readOnly={isReadOnly}
           savingState={savingState}
           onChangeLog={handleChangeLog}
           onRetrySave={handleRetrySave}

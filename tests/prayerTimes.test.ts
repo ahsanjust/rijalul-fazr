@@ -7,6 +7,8 @@ import {
   formatMinutesToBangla,
   formatSecondsClockBangla,
   getActivePrayerInfo,
+  getAmalDateString,
+  isAmalDateEditable,
 } from "@/lib/prayerTimes";
 
 test("calculateJashorePrayerTimes produces ordered winter schedule for JUST", () => {
@@ -59,4 +61,25 @@ test("getActivePrayerInfo identifies current waqt, live clock, and dynamic count
   assert.equal(fajrInfo.currentKey, "fajr");
   assert.equal(fajrInfo.countdownTitleBn, "ফজর শেষ হতে বাকি");
   assert.ok(fajrInfo.secondsRemaining > 0 && fajrInfo.secondsRemaining < 7200);
+});
+
+test("getAmalDateString and isAmalDateEditable roll over at Fajr start time", () => {
+  const dec2Schedule = calculateJashorePrayerTimes("2026-12-02");
+  // Build UTC instant for 1 minute BEFORE Fajr on 2026-12-02 (Asia/Dhaka = UTC+6)
+  const beforeFajrMin = dec2Schedule.fajr - 1;
+  const beforeFajrUtc = new Date(
+    Date.UTC(2026, 11, 2, 0, beforeFajrMin) - 6 * 3600 * 1000
+  );
+  assert.equal(getAmalDateString(beforeFajrUtc), "2026-12-01");
+  assert.equal(isAmalDateEditable("2026-12-01", beforeFajrUtc), true);
+  assert.equal(isAmalDateEditable("2026-12-02", beforeFajrUtc), false);
+  assert.equal(isAmalDateEditable("2026-11-30", beforeFajrUtc), false);
+
+  // Build UTC instant AT Fajr start time on 2026-12-02 (Asia/Dhaka = UTC+6)
+  const atFajrUtc = new Date(
+    Date.UTC(2026, 11, 2, 0, dec2Schedule.fajr) - 6 * 3600 * 1000
+  );
+  assert.equal(getAmalDateString(atFajrUtc), "2026-12-02");
+  assert.equal(isAmalDateEditable("2026-12-02", atFajrUtc), true);
+  assert.equal(isAmalDateEditable("2026-12-01", atFajrUtc), false);
 });

@@ -9,6 +9,7 @@ import {
   ChevronUp,
   CloudSun,
   Landmark,
+  Lock,
   Moon,
   PencilLine,
   ScrollText,
@@ -106,6 +107,7 @@ interface PrayerCardListProps {
   userId: string;
   log: DailyPrayerLog;
   gender: Gender;
+  readOnly?: boolean;
   savingState: "idle" | "saving" | "saved" | "error";
   onChangeLog: (
     updater: DailyPrayerLog | ((prev: DailyPrayerLog) => DailyPrayerLog)
@@ -117,6 +119,7 @@ export const PrayerCardList = memo(function PrayerCardList({
   userId,
   log,
   gender,
+  readOnly = false,
   savingState,
   onChangeLog,
   onRetrySave,
@@ -140,6 +143,7 @@ export const PrayerCardList = memo(function PrayerCardList({
   const extraPoints = calculateExtraAmalsPoints(log);
 
   function toggleExtraAmal(key: ExtraAmalKey) {
+    if (readOnly) return;
     if (key === "nafl_prayer") {
       onChangeLog((prev) => {
         const nextNafl = !hasAnyNaflDone(prev);
@@ -158,6 +162,7 @@ export const PrayerCardList = memo(function PrayerCardList({
   }
 
   function toggleNaflSubitem(subKey: NaflDetailKey) {
+    if (readOnly) return;
     onChangeLog((prev) => {
       const currentDetails = prev.nafl_details ?? {};
       const nextDetails = {
@@ -179,6 +184,7 @@ export const PrayerCardList = memo(function PrayerCardList({
       : ["ontime", "late", "qaza", "pending"];
 
   function updatePrayerStatus(prayer: PrayerName, status: PrayerStatus) {
+    if (readOnly) return;
     const statusField = getStatusField(prayer);
     const sunnahField = getSunnahField(prayer);
     const jamatField = getJamatField(prayer);
@@ -194,6 +200,7 @@ export const PrayerCardList = memo(function PrayerCardList({
   }
 
   function toggleQuickDone(prayer: PrayerName) {
+    if (readOnly) return;
     const statusField = getStatusField(prayer);
     const sunnahField = getSunnahField(prayer);
     const jamatField = getJamatField(prayer);
@@ -215,6 +222,7 @@ export const PrayerCardList = memo(function PrayerCardList({
   function toggleBooleanField(
     field: ReturnType<typeof getSunnahField> | ReturnType<typeof getJamatField>
   ) {
+    if (readOnly) return;
     const prayer = field.split("_")[0] as PrayerName;
     const statusField = getStatusField(prayer);
 
@@ -238,6 +246,19 @@ export const PrayerCardList = memo(function PrayerCardList({
 
   return (
     <div className="space-y-3 px-3 pt-4 pb-8 sm:space-y-4 sm:px-4">
+      {readOnly && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/95 px-3.5 py-2.5 text-xs text-amber-900 shadow-xs"
+        >
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+          <p className="leading-relaxed">
+            <span className="font-bold">পূর্ববর্তী দিনের হিসাব (শুধুমাত্র দেখার জন্য):</span>{" "}
+            প্রতিটি দিন ফজরের ওয়াক্ত থেকে শুরু হয় এবং পরদিন ফজরের পর আগের দিনের আমল আর পরিবর্তন করা যায় না।
+          </p>
+        </div>
+      )}
+
       {/* Muslim Bangla style quick filter chips */}
       <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {(
@@ -832,7 +853,11 @@ export const PrayerCardList = memo(function PrayerCardList({
 
       {/* User's Personal Custom Amals Card */}
       {showExtras && (
-        <CustomAmalCard userId={userId} dateStr={log.log_date} />
+        <CustomAmalCard
+          userId={userId}
+          dateStr={log.log_date}
+          readOnly={readOnly}
+        />
       )}
 
       {/* Daily reflection note */}
@@ -873,12 +898,15 @@ export const PrayerCardList = memo(function PrayerCardList({
               value={note}
               maxLength={500}
               rows={3}
+              readOnly={readOnly}
+              disabled={readOnly}
               onChange={(event) => {
+                if (readOnly) return;
                 const nextNote = event.target.value;
                 onChangeLog((prev) => ({ ...prev, note: nextNote }));
               }}
               placeholder="আজকের নামাজ বা আমল নিয়ে কোনো অনুভূতি বা শিক্ষা..."
-              className="w-full resize-none rounded-xl border border-[#e8e3d7] bg-[#faf8f3] p-3 text-sm text-[#1a241d] outline-none transition-colors placeholder:text-[#667068]/70 focus:border-[#0e5b3a] focus:bg-white"
+              className="w-full resize-none rounded-xl border border-[#e8e3d7] bg-[#faf8f3] p-3 text-sm text-[#1a241d] outline-none transition-colors placeholder:text-[#667068]/70 focus:border-[#0e5b3a] focus:bg-white disabled:cursor-not-allowed disabled:opacity-75"
             />
             <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#667068]">
               <span>স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে</span>

@@ -17,6 +17,7 @@ import { toBanglaNumber } from "@/lib/scoring";
 interface CustomAmalCardProps {
   userId: string;
   dateStr: string;
+  readOnly?: boolean;
 }
 
 const EMPTY_LIST: CustomAmalItem[] = [];
@@ -26,6 +27,7 @@ const MAX_CUSTOM_AMALS = 15;
 export const CustomAmalCard = memo(function CustomAmalCard({
   userId,
   dateStr,
+  readOnly = false,
 }: CustomAmalCardProps) {
   const [composerOpen, setComposerOpen] = useState(false);
   const [draftTitle, setDraftTitle] = useState("");
@@ -180,9 +182,15 @@ export const CustomAmalCard = memo(function CustomAmalCard({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => toggleCustomAmalCheck(userId, dateStr, item.id)}
+                disabled={readOnly}
+                onClick={() => {
+                  if (readOnly) return;
+                  toggleCustomAmalCheck(userId, dateStr, item.id);
+                }}
                 aria-pressed={checked}
-                className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-colors active:scale-[0.99] ${
+                className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-colors ${
+                  readOnly ? "cursor-not-allowed opacity-80" : "active:scale-[0.99]"
+                } ${
                   checked
                     ? "border-[#bfe0cc] bg-[#f4faf6]"
                     : "border-[#ebe6da] bg-white hover:border-[#0e5b3a]/35"

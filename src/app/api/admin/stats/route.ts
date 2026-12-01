@@ -5,13 +5,13 @@ import {
   createServiceAdminClient,
   verifyAdminSession,
 } from "@/lib/supabase/admin";
+import { getAmalDateString } from "@/lib/prayerTimes";
 import {
   calculateDailyPoints,
   calculateWaqtPoints,
   clampValidMonth,
   countCompletedWaqts,
   getJamatField,
-  getLocalDateString,
   getStatusField,
   isDayLogged,
   isPrayerDone,
@@ -54,7 +54,7 @@ function addDays(dateStr: string, delta: number): string {
 }
 
 export async function GET(request: NextRequest) {
-  const todayStr = getLocalDateString();
+  const todayStr = getAmalDateString();
   const defaultMonth = todayStr.slice(0, 7);
   const month = clampValidMonth(
     request.nextUrl.searchParams.get("month"),

@@ -3,13 +3,13 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { DEFAULT_CAMPAIGN_DAYS } from "@/lib/campaign";
 import { getCampaignSettingsServer } from "@/lib/campaignServer";
+import { getAmalDateString } from "@/lib/prayerTimes";
 import {
   calculateDailyPoints,
   calculateSalahPoints,
   calculateWaqtPoints,
   clampValidMonth,
   countCompletedWaqts,
-  getLocalDateString,
   getStatusField,
   getJamatField,
   isDayLogged,
@@ -69,7 +69,7 @@ function addDays(dateStr: string, delta: number): string {
 }
 
 export async function GET(request: NextRequest) {
-  const todayStr = getLocalDateString();
+  const todayStr = getAmalDateString();
   const defaultMonth = todayStr.slice(0, 7);
   const monthParam = request.nextUrl.searchParams.get("month");
   const monthMatch = clampValidMonth(monthParam, defaultMonth);

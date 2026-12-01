@@ -383,3 +383,61 @@ export function getActivePrayerInfo(now: Date = new Date()): ActivePrayerInfo {
     formattedTimes,
   };
 }
+
+function getDhakaCalendarAndMinutes(now = new Date()): {
+  calendarDate: string;
+  minutesSinceMidnight: number;
+} {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+
+  const map: Record<string, string> = {};
+  for (const p of parts) {
+    if (p.type !== "literal") map[p.type] = p.value;
+  }
+  const year = map.year ?? "2026";
+  const month = map.month ?? "01";
+  const day = map.day ?? "01";
+  const hour = Number(map.hour ?? "0") % 24;
+  const minute = Number(map.minute ?? "0");
+  return {
+    calendarDate: `${year}-${month}-${day}`,
+    minutesSinceMidnight: hour * 60 + minute,
+  };
+}
+
+function shiftDateYmd(ymd: string, deltaDays: number): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
+
+/**
+ * Returns the active Amal day (YYYY-MM-DD in Asia/Dhaka).
+ * Each Amal day starts at Jashore Fajr start time and ends right before
+ * the next day's Fajr start time.
+ */
+export function getAmalDateString(now = new Date()): string {
+  const { calendarDate, minutesSinceMidnight } = getDhakaCalendarAndMinutes(now);
+  const todayFajrMinutes = calculateJashorePrayerTimes(calendarDate).fajr;
+  if (minutesSinceMidnight < todayFajrMinutes) {
+    return shiftDateYmd(calendarDate, -1);
+  }
+  return calendarDate;
+}
+
+/**
+ * Returns true only when `logDate` matches the active Fajr-to-Fajr Amal day.
+ * Previous days (and future dates) cannot be modified.
+ */
+export function isAmalDateEditable(logDate: string, now = new Date()): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(logDate)) return false;
+  return logDate === getAmalDateString(now);
+}
