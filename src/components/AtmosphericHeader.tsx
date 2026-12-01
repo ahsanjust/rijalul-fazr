@@ -36,15 +36,15 @@ export function AtmosphericHeader({
           fill
           priority={priority}
           sizes="(max-width: 768px) 100vw, 1024px"
-          quality={75}
-          className="pointer-events-none object-cover object-center opacity-[0.28] select-none"
+          quality={80}
+          className="pointer-events-none object-cover object-[center_45%] opacity-65 select-none"
         />
       ) : null}
 
-      {/* Deep emerald atmospheric scrim */}
+      {/* Deep emerald atmospheric scrim (stronger on left for text contrast, lighter on right to reveal photo) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#073422]/90 via-[#0e5b3a]/78 to-[#06291b]/92"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#073422]/85 via-[#0e5b3a]/52 to-[#06291b]/68"
       />
 
       {/* Subtle gold & diamond-lattice Islamic accent matching landing hero */}
