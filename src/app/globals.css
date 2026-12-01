@@ -23,6 +23,13 @@ body {
   color: var(--ink-primary);
   font-family: var(--font-hind-siliguri), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (min-width: 1024px) {
+  html {
+    font-size: 16.5px;
+  }
 }
 
 /* Zero horizontal overflow on every resolution, from 320px up */

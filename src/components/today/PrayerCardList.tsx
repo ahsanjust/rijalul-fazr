@@ -228,9 +228,21 @@ export const PrayerCardList = memo(function PrayerCardList({
         ))}
       </div>
 
-      {/* Main Section Header Card matching Muslim Bangla style */}
-      {showSalah && (
-        <div className="mb-card p-4 sm:p-5">
+      {/* Main Responsive Workspace: 2 columns on Desktop when viewing all, 1 column on Mobile/Filtered */}
+      <div
+        className={
+          sectionFilter === "all"
+            ? "space-y-3 sm:space-y-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4 lg:space-y-0"
+            : "space-y-3 sm:space-y-4 lg:mx-auto lg:max-w-2xl"
+        }
+      >
+        {/* Main Section Header Card matching Muslim Bangla style */}
+        {showSalah && (
+          <div
+            className={`mb-card p-4 sm:p-5 ${
+              sectionFilter === "all" ? "lg:col-span-7" : ""
+            }`}
+          >
         <div className="flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
@@ -547,6 +559,11 @@ export const PrayerCardList = memo(function PrayerCardList({
       </div>
       )}
 
+        <div
+          className={`space-y-3 sm:space-y-4 ${
+            sectionFilter === "all" ? "lg:col-span-5" : ""
+          }`}
+        >
       {/* Extra Daily Activities Card (Quran, Hadith, Nafl = 5 pts) */}
       {showExtras && (
         <div className="mb-card p-4 sm:p-5">
@@ -810,6 +827,8 @@ export const PrayerCardList = memo(function PrayerCardList({
             </div>
           </div>
         )}
+      </div>
+        </div>
       </div>
 
       {/* Bottom Dua Footer matching reference image 505.jpg */}

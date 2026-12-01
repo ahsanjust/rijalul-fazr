@@ -391,8 +391,10 @@ export function ProfileView() {
             </Link>
           )}
 
-          {/* My Info */}
-          <section className="mb-card p-5">
+          <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+            <div className="space-y-4">
+              {/* My Info */}
+              <section className="mb-card p-5">
             <h2 className="text-sm font-bold text-[#1a241d]">আমার তথ্য</h2>
             <p className="mt-1 text-xs text-[#667068]">
               নাম, লিঙ্গ ও ফজর লক্ষ্য এক জায়গা থেকেই ঠিক করে নিন।
@@ -519,72 +521,76 @@ export function ProfileView() {
             </form>
           </section>
 
-          {/* Personal Custom Amals & Backup */}
-          <PersonalAmalsAndBackup userId={savedProfile?.id ?? "local"} />
-
-          {/* Campaign Guide & PWA Install */}
-          <InstallAndGuideCard />
-
-          {/* Appearance */}
-          <section className="mb-card p-5">
-            <h2 className="text-sm font-bold text-[#1a241d]">চেহারা</h2>
-            <p className="mt-1 text-xs text-[#667068]">
-              লাইট, ডার্ক অথবা ফোনের সেটিং অনুযায়ী থিম বেছে নিন।
-            </p>
-            <div className="mt-3 grid grid-cols-3 gap-1.5 sm:gap-2">
-              {THEME_OPTIONS.map((option) => {
-                const active = themePreference === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setThemePreference(option.value)}
-                    className={`min-h-[42px] rounded-xl border px-1 py-2 text-[11px] font-semibold transition-colors active:scale-[0.98] sm:text-xs ${
-                      active
-                        ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
-                        : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Password Setup / Change (supports Google users adding password login) */}
-          <PasswordManagerCard />
-
-          {/* Account */}
-          <section className="mb-card p-5">
-            <h2 className="text-sm font-bold text-[#1a241d]">অ্যাকাউন্ট</h2>
-
-            <div className="mt-3 flex items-start gap-3 rounded-2xl border border-[#d8ebdf] bg-[#e7f3ec] p-3.5">
-              <CloudCheck
-                className="mt-0.5 h-5 w-5 shrink-0 text-[#0e5b3a]"
-                strokeWidth={1.9}
-              />
-              <p className="text-[11px] leading-relaxed text-[#1a241d]">
-                আপনার সব নামাজ ও আমলের হিসাব আপনার অ্যাকাউন্টে নিরাপদে সংরক্ষিত
-                থাকে। যেকোনো ডিভাইস থেকে লগইন করলেই সেগুলো ফিরে পাবেন।
-              </p>
+              {/* Password Setup / Change (supports Google users adding password login) */}
+              <PasswordManagerCard />
             </div>
 
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              disabled={loggingOut}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 py-3 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loggingOut ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <LogOut className="h-4 w-4" />
-              )}
-              {loggingOut ? "লগআউট হচ্ছে..." : "লগআউট করুন"}
-            </button>
-          </section>
+            <div className="space-y-4">
+              {/* Personal Custom Amals & Backup */}
+              <PersonalAmalsAndBackup userId={savedProfile?.id ?? "local"} />
+
+              {/* Campaign Guide & PWA Install */}
+              <InstallAndGuideCard />
+
+              {/* Appearance */}
+              <section className="mb-card p-5">
+                <h2 className="text-sm font-bold text-[#1a241d]">চেহারা</h2>
+                <p className="mt-1 text-xs text-[#667068]">
+                  লাইট, ডার্ক অথবা ফোনের সেটিং অনুযায়ী থিম বেছে নিন।
+                </p>
+                <div className="mt-3 grid grid-cols-3 gap-1.5 sm:gap-2">
+                  {THEME_OPTIONS.map((option) => {
+                    const active = themePreference === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setThemePreference(option.value)}
+                        className={`min-h-[42px] rounded-xl border px-1 py-2 text-[11px] font-semibold transition-colors active:scale-[0.98] sm:text-xs ${
+                          active
+                            ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
+                            : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Account */}
+              <section className="mb-card p-5">
+                <h2 className="text-sm font-bold text-[#1a241d]">অ্যাকাউন্ট</h2>
+
+                <div className="mt-3 flex items-start gap-3 rounded-2xl border border-[#d8ebdf] bg-[#e7f3ec] p-3.5">
+                  <CloudCheck
+                    className="mt-0.5 h-5 w-5 shrink-0 text-[#0e5b3a]"
+                    strokeWidth={1.9}
+                  />
+                  <p className="text-[11px] leading-relaxed text-[#1a241d]">
+                    আপনার সব নামাজ ও আমলের হিসাব আপনার অ্যাকাউন্টে নিরাপদে সংরক্ষিত
+                    থাকে। যেকোনো ডিভাইস থেকে লগইন করলেই সেগুলো ফিরে পাবেন।
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  disabled={loggingOut}
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 py-3 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {loggingOut ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <LogOut className="h-4 w-4" />
+                  )}
+                  {loggingOut ? "লগআউট হচ্ছে..." : "লগআউট করুন"}
+                </button>
+              </section>
+            </div>
+          </div>
           {/* Attribution */}
           <footer className="pt-1 pb-2 text-center text-[11px] text-[#667068]">
             <p className="font-medium text-[#1a241d]">
