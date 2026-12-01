@@ -9,9 +9,9 @@ const hindSiliguri = Hind_Siliguri({
 });
 
 export const metadata: Metadata = {
-  title: "ফজর ক্যাম্পেইনস | ৫ ওয়াক্ত নামাজ ও আমলের মুহাসাবা",
+  title: "Rijalul-Fazr · JUST IKSS | ৫ ওয়াক্ত নামাজ ও আমলের মুহাসাবা",
   description:
-    "প্রতিদিনের ৫ ওয়াক্ত নামাজ, সুন্নত, জামাত ও ফজর ক্যাম্পেইন ধারাবাহিকতা ট্র্যাক করার সহজ বাংলা অ্যাপ।",
+    "রিজালুল-ফজর (JUST IKSS) — প্রতিদিনের ৫ ওয়াক্ত নামাজ, সুন্নত, জামাত ও ফজর ক্যাম্পেইন ধারাবাহিকতা ট্র্যাক করার সহজ বাংলা অ্যাপ।",
 };
 
 export default function RootLayout({

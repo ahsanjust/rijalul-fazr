@@ -41,7 +41,7 @@ export default function NotFound() {
         </div>
 
         <p className="mt-5 text-[11px] text-[#667068]">
-          ফজর ক্যাম্পেইনস · আমলের মুহাসাবা
+          রিজালুল-ফজর (Rijalul-Fazr) · JUST IKSS
         </p>
       </div>
     </main>

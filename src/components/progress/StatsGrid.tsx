@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { CalendarCheck2, Flame, Target, Trophy } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
 
@@ -10,7 +11,7 @@ interface StatsGridProps {
   loggedDaysCount: number;
 }
 
-export function StatsGrid({
+export const StatsGrid = memo(function StatsGrid({
   monthlyAveragePercent,
   fullDaysCount,
   currentFajrStreak,
@@ -50,7 +51,7 @@ export function StatsGrid({
           {toBanglaNumber(currentFajrStreak)} দিন
         </p>
         <p className="mt-0.5 text-xs font-medium text-[#667068]">
-          টানা ফজর ক্যাম্পেইন
+          রিজালুল-ফজর স্ট্রিক
         </p>
         <p className="mt-1 text-[11px] text-[#667068]">
           সর্বোচ্চ {toBanglaNumber(bestFajrStreak)} দিন · লক্ষ্য{" "}
@@ -71,4 +72,4 @@ export function StatsGrid({
       </div>
     </div>
   );
-}
+});

@@ -11,6 +11,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { getCache, invalidatePrefix, setCache } from "@/lib/clientCache";
 import { toBanglaNumber } from "@/lib/scoring";
 import type { Gender, UserProfile } from "@/types/amal";
 
@@ -18,18 +19,45 @@ const GOAL_PRESETS = [30, 40, 60, 90];
 
 type LoadedProfile = Pick<UserProfile, "full_name" | "gender" | "fajr_goal_days">;
 
+interface ProfileApiResponse {
+  profile: UserProfile;
+  email: string;
+}
+
+const PROFILE_CACHE_KEY = "profile";
+
+function toLoadedProfile(profile: UserProfile): LoadedProfile {
+  return {
+    full_name: profile.full_name ?? "",
+    gender: profile.gender === "female" ? "female" : "male",
+    fajr_goal_days: Number(profile.fajr_goal_days) || 40,
+  };
+}
+
 export function ProfileView() {
   const router = useRouter();
 
-  const [loading, setLoading] = useState(true);
+  const [boot] = useState(
+    () => getCache<ProfileApiResponse>(PROFILE_CACHE_KEY)?.data ?? null
+  );
+
+  const [loading, setLoading] = useState(!boot);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [email, setEmail] = useState("");
-  const [savedProfile, setSavedProfile] = useState<LoadedProfile | null>(null);
+  const [email, setEmail] = useState(boot?.email ?? "");
+  const [savedProfile, setSavedProfile] = useState<LoadedProfile | null>(() =>
+    boot ? toLoadedProfile(boot.profile) : null
+  );
 
-  const [fullName, setFullName] = useState("");
-  const [gender, setGender] = useState<Gender>("male");
-  const [goalDays, setGoalDays] = useState(40);
+  const [fullName, setFullName] = useState(
+    () => boot?.profile.full_name ?? ""
+  );
+  const [gender, setGender] = useState<Gender>(() =>
+    boot?.profile.gender === "female" ? "female" : "male"
+  );
+  const [goalDays, setGoalDays] = useState(
+    () => Number(boot?.profile.fajr_goal_days) || 40
+  );
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -59,7 +87,6 @@ export function ProfileView() {
   }, []);
 
   const loadProfile = useCallback(async () => {
-    setLoading(true);
     setLoadError(null);
     try {
       await fetchProfileData();
@@ -85,15 +112,13 @@ export function ProfileView() {
         }
         if (!active) return;
         const profile = data.profile as UserProfile;
-        setSavedProfile({
-          full_name: profile.full_name ?? "",
-          gender: profile.gender === "female" ? "female" : "male",
-          fajr_goal_days: Number(profile.fajr_goal_days) || 40,
-        });
-        setEmail(typeof data.email === "string" ? data.email : "");
+        const nextEmail = typeof data.email === "string" ? data.email : "";
+        setSavedProfile(toLoadedProfile(profile));
+        setEmail(nextEmail);
         setFullName(profile.full_name ?? "");
         setGender(profile.gender === "female" ? "female" : "male");
         setGoalDays(Number(profile.fajr_goal_days) || 40);
+        setCache(PROFILE_CACHE_KEY, { profile, email: nextEmail });
       } catch (error) {
         if (active) {
           setLoadError(
@@ -154,6 +179,7 @@ export function ProfileView() {
       });
       setFullName(profile.full_name ?? trimmedName);
       setGoalDays(Number(profile.fajr_goal_days) || goalDays);
+      setCache(PROFILE_CACHE_KEY, { profile, email });
       setSaved(true);
     } catch (error) {
       setSaveError(
@@ -171,6 +197,8 @@ export function ProfileView() {
       if (supabase) {
         await supabase.auth.signOut();
       }
+      // Never let one account's cached data reach the next session.
+      invalidatePrefix("");
     } finally {
       router.push("/login");
       router.refresh();
@@ -209,8 +237,11 @@ export function ProfileView() {
           </p>
           <button
             type="button"
-            onClick={() => void loadProfile()}
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#0e5b3a] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0b492e]"
+            onClick={() => {
+              setLoading(true);
+              void loadProfile();
+            }}
+            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#0e5b3a] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0b492e]"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             আবার চেষ্টা করুন
@@ -274,7 +305,7 @@ export function ProfileView() {
                     }}
                     maxLength={80}
                     placeholder="যেমন: আহসান হাবিব"
-                    className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-[#0e5b3a] focus:bg-white"
+                    className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-[#0e5b3a] focus:bg-white"
                   />
                 </div>
               </div>
@@ -297,7 +328,7 @@ export function ProfileView() {
                         setGender(option.value);
                         setSaved(false);
                       }}
-                      className={`rounded-xl border py-2.5 text-sm font-semibold transition ${
+                      className={`rounded-xl border py-2.5 text-sm font-semibold transition-colors active:scale-[0.98] ${
                         gender === option.value
                           ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
                           : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
@@ -326,7 +357,7 @@ export function ProfileView() {
                         setGoalDays(preset);
                         setSaved(false);
                       }}
-                      className={`rounded-xl border px-1 py-2.5 text-xs font-semibold transition ${
+                      className={`rounded-xl border px-1 py-2.5 text-xs font-semibold transition-colors active:scale-95 ${
                         goalDays === preset
                           ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
                           : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
@@ -352,7 +383,7 @@ export function ProfileView() {
               <button
                 type="submit"
                 disabled={saving || !dirty}
-                className={`flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-sm font-semibold shadow-sm transition ${
+                className={`flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-sm font-semibold shadow-sm transition-colors active:scale-[0.98] ${
                   saved
                     ? "bg-[#e7f3ec] text-[#0e5b3a]"
                     : "bg-[#0e5b3a] text-white hover:bg-[#0b492e]"
@@ -394,7 +425,7 @@ export function ProfileView() {
               type="button"
               onClick={() => void handleLogout()}
               disabled={loggingOut}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 py-3 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loggingOut ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -404,6 +435,21 @@ export function ProfileView() {
               {loggingOut ? "লগআউট হচ্ছে..." : "লগআউট করুন"}
             </button>
           </section>
+          {/* Attribution */}
+          <footer className="pt-1 pb-2 text-center text-[11px] text-[#667068]">
+            <p className="font-medium text-[#1a241d]">
+              রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society (JUST
+              IKSS)
+            </p>
+            <a
+              href="https://www.facebook.com/JUST.IKSS"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-0.5 inline-block text-[#0e5b3a] hover:underline"
+            >
+              JUST IKSS অফিসিয়াল ফেসবুক পেজ →
+            </a>
+          </footer>
         </div>
       )}
     </div>

@@ -56,14 +56,18 @@ export default async function Home() {
         <div className="mx-auto max-w-md text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-medium text-emerald-50">
             <Sunrise className="h-3.5 w-3.5" />
-            প্রতিদিন {toBanglaNumber(5)} ওয়াক্ত · আমলের মুহাসাবা
+            JUST IKSS · একটি দাওয়াহ ও আমল কার্যক্রম
           </span>
           <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-4xl">
-            ফজর ক্যাম্পেইনস
+            রিজালুল-ফজর
           </h1>
+          <p className="mt-1 text-xs font-semibold tracking-wider text-emerald-100/90">
+            Rijalul-Fazr · JUST Islamic Knowledge Seekers&apos; Society
+          </p>
           <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-emerald-50/90">
-            প্রতিদিনের ৫ ওয়াক্ত নামাজ, সুন্নত ও জামাতের হিসাব—নিজেকে একটু একটু
-            করে গড়ে তোলার সঙ্গী।
+            JUST Islamic Knowledge Seekers&apos; Society (JUST IKSS)-এর
+            রিজালুল-ফজর কার্যক্রমের অংশ হিসেবে প্রতিদিনের {toBanglaNumber(5)}{" "}
+            ওয়াক্ত নামাজ, সুন্নত ও জামাতের হিসাব রাখার সহজ সঙ্গী।
           </p>
         </div>
       </div>
@@ -102,8 +106,20 @@ export default async function Home() {
           </p>
         </div>
 
-        <footer className="mt-10 text-center text-[11px] text-[#667068]">
-          ফজর ক্যাম্পেইনস · আমলের মুহাসাবা
+        <footer className="mt-10 space-y-1 text-center text-[11px] text-[#667068]">
+          <p className="font-medium text-[#1a241d]">
+            রিজালুল-ফজর (Rijalul-Fazr) · JUST Islamic Knowledge Seekers&apos; Society
+          </p>
+          <p>
+            <a
+              href="https://www.facebook.com/JUST.IKSS"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#0e5b3a] underline-offset-2 hover:underline"
+            >
+              JUST IKSS অফিসিয়াল ফেসবুক পেজ →
+            </a>
+          </p>
         </footer>
       </main>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatBanglaMonthYear } from "@/lib/scoring";
@@ -8,7 +8,14 @@ import { FajrCampaignCard } from "@/components/progress/FajrCampaignCard";
 import { StatsGrid } from "@/components/progress/StatsGrid";
 import { MonthlyHeatmap } from "@/components/progress/MonthlyHeatmap";
 import { WaqtProgressList } from "@/components/progress/WaqtProgressList";
+import {
+  getCache,
+  hasCache,
+  setCache,
+} from "@/lib/clientCache";
 import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
+
+const LAST_MONTH_KEY = "analytics:last";
 
 function shiftMonth(monthStr: string, delta: number): string {
   const [y, m] = monthStr.split("-").map(Number);
@@ -19,12 +26,40 @@ function shiftMonth(monthStr: string, delta: number): string {
 }
 
 export default function ProgressPage() {
-  const [month, setMonth] = useState("");
-  const [data, setData] = useState<AnalyticsApiResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [boot] = useState(() => {
+    const last = getCache<string>(LAST_MONTH_KEY)?.data ?? "";
+    const data = last
+      ? getCache<AnalyticsApiResponse>(`analytics:${last}`)?.data ?? null
+      : null;
+    return { month: last, data };
+  });
+
+  const [month, setMonth] = useState(boot.month);
+  const [data, setData] = useState<AnalyticsApiResponse | null>(boot.data);
+  const [loading, setLoading] = useState(!boot.data);
+
+  const prefetchedRef = useRef<Set<string>>(new Set());
+
+  const prefetchMonth = useCallback(async (target: string) => {
+    if (!target || prefetchedRef.current.has(target)) return;
+    prefetchedRef.current.add(target);
+    if (hasCache(`analytics:${target}`)) return;
+
+    try {
+      const res = await fetch(`/api/analytics?month=${target}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const json = (await res.json()) as AnalyticsApiResponse;
+      setCache(`analytics:${target}`, json);
+    } catch {
+      // Prefetch is best-effort only.
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
+
     async function load() {
       try {
         const query = month ? `?month=${month}` : "";
@@ -32,19 +67,38 @@ export default function ProgressPage() {
           cache: "no-store",
         });
         if (!res.ok) return;
+
         const json = (await res.json()) as AnalyticsApiResponse;
         if (!active) return;
+
+        setCache(`analytics:${json.month}`, json);
+        setCache(LAST_MONTH_KEY, json.month);
         setData(json);
         if (!month) setMonth(json.month);
+
+        // Warm the previous month so "<" navigation is instant.
+        void prefetchMonth(shiftMonth(json.month, -1));
       } finally {
         if (active) setLoading(false);
       }
     }
+
     void load();
     return () => {
       active = false;
     };
-  }, [month]);
+  }, [month, prefetchMonth]);
+
+  const goToMonth = useCallback((next: string) => {
+    const cached = getCache<AnalyticsApiResponse>(`analytics:${next}`)?.data;
+    setMonth(next);
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+  }, []);
 
   return (
     <div className="space-y-4 px-4 pt-6 pb-8">
@@ -62,8 +116,8 @@ export default function ProgressPage() {
             type="button"
             aria-label="আগের মাস"
             disabled={!month}
-            onClick={() => month && setMonth((prev) => shiftMonth(prev, -1))}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[#667068] hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:opacity-40"
+            onClick={() => month && goToMonth(shiftMonth(month, -1))}
+            className="flex h-7 w-7 items-center justify-center rounded-full text-[#667068] transition-transform duration-100 active:scale-90 hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:opacity-40"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -74,8 +128,8 @@ export default function ProgressPage() {
             type="button"
             aria-label="পরের মাস"
             disabled={!month}
-            onClick={() => month && setMonth((prev) => shiftMonth(prev, 1))}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[#667068] hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:opacity-40"
+            onClick={() => month && goToMonth(shiftMonth(month, 1))}
+            className="flex h-7 w-7 items-center justify-center rounded-full text-[#667068] transition-transform duration-100 active:scale-90 hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:opacity-40"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -111,7 +165,7 @@ export default function ProgressPage() {
                 </p>
                 <Link
                   href="/dashboard"
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#0e5b3a] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0b492e]"
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#0e5b3a] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#0b492e] active:scale-[0.98]"
                 >
                   আজকের নামাজ হিসাব করুন
                   <ArrowRight className="h-3.5 w-3.5" />

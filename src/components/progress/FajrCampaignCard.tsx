@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Flame, Moon, Trophy } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
 
@@ -8,7 +9,7 @@ interface FajrCampaignCardProps {
   fajrCompletedInWindow: number;
 }
 
-export function FajrCampaignCard({
+export const FajrCampaignCard = memo(function FajrCampaignCard({
   currentFajrStreak,
   bestFajrStreak,
   fajrGoalDays,
@@ -26,7 +27,7 @@ export function FajrCampaignCard({
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e7f3ec] px-2.5 py-1 text-[11px] font-bold text-[#0e5b3a]">
               <Moon className="h-3.5 w-3.5" />
-              ফজর ক্যাম্পেইনস
+              রিজালুল-ফজর · JUST IKSS
             </span>
             <h2 className="mt-2.5 text-lg font-bold text-[#1a241d]">
               ফজরের ধারাবাহিকতা
@@ -63,7 +64,7 @@ export function FajrCampaignCard({
           aria-label="ফজর ক্যাম্পেইন অগ্রগতি"
         >
           <div
-            className="h-full rounded-full transition-all duration-500"
+            className="h-full rounded-full transition-[width] duration-500 ease-out"
             style={{
               width: `${percent}%`,
               background:
@@ -105,4 +106,4 @@ export function FajrCampaignCard({
       </div>
     </section>
   );
-}
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import {
   formatBanglaDateHeader,
   getHeatmapClassByCount,
@@ -33,7 +33,7 @@ function getInitialSelection(
 
 const WEEK_HEADERS = ["শনি", "রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র"];
 
-export function MonthlyHeatmap({
+export const MonthlyHeatmap = memo(function MonthlyHeatmap({
   month,
   days,
   dayDetails,
@@ -90,7 +90,7 @@ export function MonthlyHeatmap({
               onClick={() => setSelectedDate(item.date)}
               aria-pressed={isSelected}
               aria-label={`${formatBanglaDateHeader(item.date).dateBn}, ${toBanglaNumber(item.completedCount)}/৫ ওয়াক্ত সম্পন্ন`}
-              className={`relative flex h-10 items-center justify-center rounded-xl border text-sm font-semibold transition-all ${colorCls} ${
+              className={`relative flex h-10 items-center justify-center rounded-xl border text-sm font-semibold transition-colors active:scale-95 ${colorCls} ${
                 isSelected
                   ? "ring-2 ring-[#c59b27] ring-offset-2 ring-offset-white"
                   : "hover:opacity-90"
@@ -153,4 +153,4 @@ export function MonthlyHeatmap({
       )}
     </section>
   );
-}
+});

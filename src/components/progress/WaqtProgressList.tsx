@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { CloudSun, Moon, Sun, Sunrise, Sunset, Users } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
 import { PrayerName, WaqtProgressStat } from "@/types/amal";
@@ -14,7 +15,9 @@ interface WaqtProgressListProps {
   waqtStats: WaqtProgressStat[];
 }
 
-export function WaqtProgressList({ waqtStats }: WaqtProgressListProps) {
+export const WaqtProgressList = memo(function WaqtProgressList({
+  waqtStats,
+}: WaqtProgressListProps) {
   return (
     <section className="mb-card p-5">
       <h2 className="text-lg font-bold text-[#1a241d]">ফরজ নামাজ</h2>
@@ -45,7 +48,7 @@ export function WaqtProgressList({ waqtStats }: WaqtProgressListProps) {
 
                 <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#efeae0]">
                   <div
-                    className="h-full rounded-full bg-[#0e5b3a] transition-all duration-300"
+                    className="h-full rounded-full bg-[#0e5b3a] transition-[width] duration-300 ease-out"
                     style={{
                       width: `${Math.min(100, stat.completionPercent)}%`,
                     }}
@@ -63,4 +66,4 @@ export function WaqtProgressList({ waqtStats }: WaqtProgressListProps) {
       </div>
     </section>
   );
-}
+});

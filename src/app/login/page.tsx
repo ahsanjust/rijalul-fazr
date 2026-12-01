@@ -81,9 +81,9 @@ export default function LoginPage() {
       <div className="islamic-pattern-bg rounded-b-[2rem] px-5 pt-10 pb-12 text-center text-white shadow-sm">
         <div className="mx-auto max-w-md">
           <p className="text-xs font-medium tracking-wide text-emerald-100/90">
-            ফজর ক্যাম্পেইনস · ৫ ওয়াক্ত নামাজ ট্র্যাকার
+            Rijalul-Fazr · JUST Islamic Knowledge Seekers&apos; Society
           </p>
-          <h1 className="mt-1.5 text-3xl font-bold">আমলের মুহাসাবা</h1>
+          <h1 className="mt-1.5 text-3xl font-bold">রিজালুল-ফজর</h1>
           <p className="mt-2 text-sm text-emerald-50/90">
             প্রতিদিনের ৫ ওয়াক্ত নামাজের হিসাব নিজের অ্যাকাউন্টে নিরাপদে সংরক্ষণ করুন।
           </p>

@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, Home, UserRound } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -12,11 +13,19 @@ const NAV_ITEMS = [
 
 export function BottomNav() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  // Warm the tab routes so switching tabs feels instant.
+  useEffect(() => {
+    for (const item of NAV_ITEMS) {
+      router.prefetch(item.href);
+    }
+  }, [router]);
 
   return (
     <nav
       aria-label="প্রধান নেভিগেশন"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e8e3d7] bg-white/95 backdrop-blur-md"
+      className="gpu-layer fixed inset-x-0 bottom-0 z-40 border-t border-[#e8e3d7] bg-white"
     >
       <div className="mx-auto flex max-w-lg items-center justify-around px-4 py-2">
         {NAV_ITEMS.map((item) => {
@@ -30,7 +39,7 @@ export function BottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              className="flex flex-col items-center gap-1 px-4 py-1 transition-colors"
+              className="flex flex-col items-center gap-1 px-4 py-1 transition-transform duration-100 active:scale-[0.96]"
             >
               <span
                 className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${

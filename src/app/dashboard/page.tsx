@@ -1,10 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { calculatePrayerScore, countCompletedWaqts } from "@/lib/scoring";
 import { createEmptyPrayerLog, DailyPrayerLog, Gender } from "@/types/amal";
 import { TodayHeader } from "@/components/today/TodayHeader";
 import { PrayerCardList } from "@/components/today/PrayerCardList";
+import {
+  getCache,
+  invalidatePrefix,
+  setCache,
+} from "@/lib/clientCache";
 
 interface DailyApiResponse {
   todayStr?: string;
@@ -14,21 +19,117 @@ interface DailyApiResponse {
   weekCounts: Record<string, number>;
 }
 
+const META_KEY = "daily:meta";
+const SAVE_DEBOUNCE_MS = 250;
+
 export default function DashboardTodayPage() {
-  const [todayStr, setTodayStr] = useState("");
-  const [selectedDate, setSelectedDate] = useState("");
-  const [log, setLog] = useState<DailyPrayerLog>(() =>
-    createEmptyPrayerLog("")
+  const [boot] = useState(() => {
+    const meta = getCache<DailyApiResponse>(META_KEY)?.data;
+    const date = meta?.todayStr ?? "";
+    const cached = date
+      ? getCache<DailyApiResponse>(`daily:${date}`)?.data
+      : undefined;
+    return { date, cached };
+  });
+
+  const [todayStr, setTodayStr] = useState(boot.date);
+  const [selectedDate, setSelectedDate] = useState(boot.date);
+  const [log, setLog] = useState<DailyPrayerLog>(
+    () => boot.cached?.log ?? createEmptyPrayerLog("")
   );
-  const [gender, setGender] = useState<Gender>("male");
-  const [weekCounts, setWeekCounts] = useState<Record<string, number>>({});
-  const [loading, setLoading] = useState(true);
+  const [gender, setGender] = useState<Gender>(
+    () => boot.cached?.gender ?? "male"
+  );
+  const [weekCounts, setWeekCounts] = useState<Record<string, number>>(
+    () => boot.cached?.weekCounts ?? {}
+  );
+  const [loading, setLoading] = useState(!boot.cached);
   const [savingState, setSavingState] = useState<
     "idle" | "saving" | "saved" | "error"
   >("idle");
 
+  const pendingLogRef = useRef<DailyPrayerLog | null>(null);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveSeqRef = useRef(0);
+  const aliveRef = useRef(true);
+
+  const persistLog = useCallback(async (logToSave: DailyPrayerLog) => {
+    const seq = saveSeqRef.current + 1;
+    saveSeqRef.current = seq;
+
+    if (aliveRef.current) setSavingState("saving");
+
+    try {
+      const res = await fetch("/api/prayer-logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(logToSave),
+        keepalive: true,
+      });
+
+      if (!res.ok) {
+        if (aliveRef.current && seq === saveSeqRef.current) {
+          setSavingState("error");
+        }
+        return;
+      }
+
+      const json = (await res.json()) as { log?: DailyPrayerLog };
+      if (seq !== saveSeqRef.current) return; // a newer save won the race
+
+      if (json.log) {
+        const dateKey = `daily:${logToSave.log_date}`;
+        const cached = getCache<DailyApiResponse>(dateKey)?.data;
+        if (cached) {
+          setCache(dateKey, {
+            ...cached,
+            log: json.log,
+            weekCounts: {
+              ...cached.weekCounts,
+              [logToSave.log_date]: countCompletedWaqts(json.log),
+            },
+          });
+        }
+      }
+
+      invalidatePrefix("analytics:");
+      if (aliveRef.current) setSavingState("saved");
+    } catch {
+      if (aliveRef.current && seq === saveSeqRef.current) {
+        setSavingState("error");
+      }
+    }
+  }, []);
+
+  const flushPendingSave = useCallback(() => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const pending = pendingLogRef.current;
+    if (!pending) return;
+    pendingLogRef.current = null;
+    void persistLog(pending);
+  }, [persistLog]);
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      // Flush any debounced tap so leaving the tab never loses a change.
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      const pending = pendingLogRef.current;
+      pendingLogRef.current = null;
+      if (pending) void persistLog(pending);
+    };
+  }, [persistLog]);
+
   useEffect(() => {
     let active = true;
+
     async function load() {
       try {
         const query = selectedDate ? `?date=${selectedDate}` : "";
@@ -36,10 +137,21 @@ export default function DashboardTodayPage() {
           cache: "no-store",
         });
         if (!res.ok) return;
+
         const json = (await res.json()) as DailyApiResponse;
         if (!active) return;
-        if (json.todayStr) setTodayStr(json.todayStr);
+
+        if (json.todayStr) {
+          setTodayStr(json.todayStr);
+          setCache(META_KEY, json);
+        }
         if (!selectedDate) setSelectedDate(json.log.log_date);
+        setCache(`daily:${json.log.log_date}`, json);
+
+        // Never clobber an optimistic edit that has not been saved yet.
+        const pendingDate = pendingLogRef.current?.log_date;
+        if (pendingDate === json.log.log_date) return;
+
         setLog(json.log);
         setGender(json.gender);
         setWeekCounts(json.weekCounts ?? {});
@@ -47,14 +159,37 @@ export default function DashboardTodayPage() {
         if (active) setLoading(false);
       }
     }
+
     void load();
     return () => {
       active = false;
     };
   }, [selectedDate]);
 
+  const handleSelectDate = useCallback(
+    (date: string) => {
+      if (!date || date === selectedDate) return;
+
+      // Make sure edits on the previous date are on their way to the server.
+      flushPendingSave();
+
+      const cached = getCache<DailyApiResponse>(`daily:${date}`)?.data;
+      setSelectedDate(date);
+
+      if (cached) {
+        setLog(cached.log);
+        setGender(cached.gender);
+        setWeekCounts(cached.weekCounts ?? {});
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
+    },
+    [selectedDate, flushPendingSave]
+  );
+
   const handleChangeLog = useCallback(
-    async (updated: DailyPrayerLog) => {
+    (updated: DailyPrayerLog) => {
       const nextScore = calculatePrayerScore(updated);
       const nextCompleted = countCompletedWaqts(updated);
       const optimistic: DailyPrayerLog = {
@@ -62,33 +197,36 @@ export default function DashboardTodayPage() {
         daily_score: nextScore,
       };
 
+      // Optimistic paint first — taps must feel instant.
       setLog(optimistic);
       setWeekCounts((prev) => ({
         ...prev,
         [optimistic.log_date]: nextCompleted,
       }));
       setSavingState("saving");
+      pendingLogRef.current = optimistic;
 
-      try {
-        const res = await fetch("/api/prayer-logs", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(optimistic),
+      const dateKey = `daily:${optimistic.log_date}`;
+      const cached = getCache<DailyApiResponse>(dateKey)?.data;
+      if (cached) {
+        setCache(dateKey, {
+          ...cached,
+          log: optimistic,
+          weekCounts: {
+            ...cached.weekCounts,
+            [optimistic.log_date]: nextCompleted,
+          },
         });
-        if (!res.ok) {
-          setSavingState("error");
-          return;
-        }
-        const saved = (await res.json()) as { log: DailyPrayerLog };
-        if (saved.log) {
-          setLog(saved.log);
-        }
-        setSavingState("saved");
-      } catch {
-        setSavingState("error");
       }
+
+      // Coalesce rapid taps into one request.
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(() => {
+        saveTimerRef.current = null;
+        flushPendingSave();
+      }, SAVE_DEBOUNCE_MS);
     },
-    []
+    [flushPendingSave]
   );
 
   const completedCount = countCompletedWaqts(log);
@@ -99,7 +237,7 @@ export default function DashboardTodayPage() {
       <TodayHeader
         todayStr={todayStr}
         selectedDate={selectedDate}
-        onSelectDate={setSelectedDate}
+        onSelectDate={handleSelectDate}
         completedCount={completedCount}
         dailyScore={dailyScore}
         weekCounts={weekCounts}

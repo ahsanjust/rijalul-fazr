@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import {
   formatBanglaDateHeader,
   formatBanglaHijriDate,
@@ -16,7 +17,7 @@ interface TodayHeaderProps {
   weekCounts: Record<string, number>;
 }
 
-export function TodayHeader({
+export const TodayHeader = memo(function TodayHeader({
   todayStr,
   selectedDate,
   onSelectDate,
@@ -47,7 +48,7 @@ export function TodayHeader({
       <div className="flex items-start justify-between gap-4">
         <div>
           <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-emerald-50">
-            ফজর ক্যাম্পেইনস
+            রিজালুল-ফজর · JUST IKSS
           </span>
           <h1 className="mt-2 text-2xl font-bold leading-tight">
             {dateHeader.isToday ? "আজ, " : ""}
@@ -85,7 +86,7 @@ export function TodayHeader({
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={strokeDashoffset}
-              className="transition-all duration-300"
+              className="transition-[stroke-dashoffset] duration-300"
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -110,7 +111,7 @@ export function TodayHeader({
               key={day.date}
               type="button"
               onClick={() => onSelectDate(day.date)}
-              className={`flex flex-col items-center rounded-2xl py-2 transition-all ${
+              className={`flex flex-col items-center rounded-2xl py-2 transition-colors active:scale-95 ${
                 isSelected
                   ? "bg-white text-[#0e5b3a] shadow-sm"
                   : "text-emerald-50/90 hover:bg-white/10"
@@ -138,4 +139,4 @@ export function TodayHeader({
       </div>
     </header>
   );
-}
+});

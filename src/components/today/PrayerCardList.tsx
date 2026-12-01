@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -44,7 +44,7 @@ interface PrayerCardListProps {
   onChangeLog: (updated: DailyPrayerLog) => void;
 }
 
-export function PrayerCardList({
+export const PrayerCardList = memo(function PrayerCardList({
   log,
   gender,
   savingState,
@@ -214,7 +214,7 @@ export function PrayerCardList({
                       type="button"
                       aria-label={`${meta.labelBn} চিহ্নিত করুন`}
                       onClick={() => toggleQuickDone(meta.key)}
-                      className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-all ${
+                      className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-colors active:scale-95 ${
                         done
                           ? "border-[#0e5b3a] bg-[#0e5b3a] text-white shadow-sm"
                           : "border-[#d8d2c5] bg-white text-transparent hover:border-[#0e5b3a]/50"
@@ -253,7 +253,7 @@ export function PrayerCardList({
                             key={choice}
                             type="button"
                             onClick={() => updatePrayerStatus(meta.key, choice)}
-                            className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors active:scale-95 ${
                               active
                                 ? "border-[#0e5b3a] bg-[#0e5b3a] text-white shadow-sm"
                                 : "border-[#e8e3d7] bg-white text-[#667068] hover:border-[#0e5b3a]/40"
@@ -273,7 +273,7 @@ export function PrayerCardList({
                         className="flex w-full items-center gap-3 text-left"
                       >
                         <span
-                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition ${
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
                             sunnah
                               ? "border-[#0e5b3a] bg-[#0e5b3a] text-white"
                               : "border-[#d8d2c5] bg-white text-transparent"
@@ -297,7 +297,7 @@ export function PrayerCardList({
                         className="flex w-full items-center gap-3 text-left"
                       >
                         <span
-                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition ${
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
                             jamat
                               ? "border-[#0e5b3a] bg-[#0e5b3a] text-white"
                               : "border-[#d8d2c5] bg-white text-transparent"
@@ -336,4 +336,4 @@ export function PrayerCardList({
       </footer>
     </div>
   );
-}
+});
