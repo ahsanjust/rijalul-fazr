@@ -138,8 +138,8 @@ export default function ProgressPage() {
       {/* Atmospheric Progress Hero + Glassmorphic Month Selector */}
       <AtmosphericHeader
         as="header"
-        imageSrc="/images/ikss/quran-circle.jpg"
-        imageAlt="কুরআন ও তা’লিমের আসর"
+        imageSrc="/images/ikss/central-mosque-blue-hour.png"
+        imageAlt="যবিপ্রবি কেন্দ্রীয় মসজিদ"
         className="rounded-3xl px-5 py-5 sm:px-6 sm:py-6"
       >
         <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
@@ -148,7 +148,7 @@ export default function ProgressPage() {
               <Link
                 href="/"
                 title="মূল পাতায় যান"
-                className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-white/20 bg-white/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-50 backdrop-blur-md transition-colors hover:bg-white/22"
+                className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-white/20 bg-white/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-50 backdrop-blur-md transition-colors hover:bg-white/22 lg:hidden"
               >
                 <Home className="h-3 w-3" />
                 মূল পাতা
@@ -163,7 +163,7 @@ export default function ProgressPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 self-start rounded-full border border-white/20 bg-white/12 px-2 py-1.5 backdrop-blur-md sm:self-auto">
+          <div className="flex items-center gap-1.5 self-start rounded-full border border-white/15 bg-[#051e13]/65 px-2 py-1.5 shadow-sm backdrop-blur-md sm:self-auto">
             <button
               type="button"
               aria-label="আগের মাস"

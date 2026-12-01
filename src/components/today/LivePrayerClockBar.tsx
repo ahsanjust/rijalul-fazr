@@ -22,7 +22,7 @@ export const LivePrayerClockBar = memo(function LivePrayerClockBar() {
 
   if (!prayerInfo) {
     return (
-      <div className="mt-3.5 h-[116px] animate-pulse rounded-2xl border border-white/15 bg-white/10" />
+      <div className="mt-3.5 h-[116px] animate-pulse rounded-2xl border border-white/12 bg-[#051e13]/70" />
     );
   }
 
@@ -46,7 +46,7 @@ export const LivePrayerClockBar = memo(function LivePrayerClockBar() {
       : "bg-emerald-300";
 
   return (
-    <div className="mt-3.5 rounded-2xl border border-white/15 bg-white/10 px-3 py-2.5 backdrop-blur-sm sm:px-4 sm:py-3">
+    <div className="mt-3.5 rounded-2xl border border-white/12 bg-[#051e13]/75 px-3 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.24)] backdrop-blur-md sm:px-4 sm:py-3">
       {/* Top Row: Location + Live Current Time | Dynamic Second-by-Second Countdown */}
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-1">

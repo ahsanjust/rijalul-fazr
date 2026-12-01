@@ -360,8 +360,8 @@ export function ProfileView() {
           {/* Atmospheric Profile Banner */}
           <AtmosphericHeader
             as="section"
-            imageSrc="/images/ikss/mosque-halaqa.jpg"
-            imageAlt="মসজিদে শিক্ষার্থীদের হালাকা"
+            imageSrc="/images/ikss/central-mosque-blue-hour.png"
+            imageAlt="যবিপ্রবি কেন্দ্রীয় মসজিদ"
             className="rounded-3xl p-5 sm:p-6"
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -371,7 +371,7 @@ export function ProfileView() {
               <Link
                 href="/"
                 title="মূল পাতায় যান"
-                className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-white/20 bg-white/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-50 backdrop-blur-md transition-colors hover:bg-white/22"
+                className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-white/20 bg-white/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-50 backdrop-blur-md transition-colors hover:bg-white/22 lg:hidden"
               >
                 <Home className="h-3 w-3" />
                 মূল পাতা

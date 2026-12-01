@@ -30,21 +30,30 @@ export function AtmosphericHeader({
       className={`relative overflow-hidden bg-[#0a462d] text-white shadow-[0_14px_36px_rgba(8,46,30,0.2)] ${className}`}
     >
       {imageSrc ? (
-        <Image
-          src={imageSrc}
-          alt={imageAlt}
-          fill
-          priority={priority}
-          sizes="(max-width: 768px) 100vw, 1024px"
-          quality={80}
-          className="pointer-events-none object-cover object-[center_45%] opacity-65 select-none"
-        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 select-none [mask-image:linear-gradient(to_left,rgba(0,0,0,0.9)_0%,rgba(0,0,0,0.4)_52%,transparent_88%)]"
+        >
+          <Image
+            src={imageSrc}
+            alt={imageAlt}
+            fill
+            priority={priority}
+            sizes="(max-width: 768px) 100vw, 1024px"
+            quality={80}
+            className="object-cover object-[center_42%] opacity-50"
+          />
+        </div>
       ) : null}
 
-      {/* Deep emerald atmospheric scrim (stronger on left for text contrast, lighter on right to reveal photo) */}
+      {/* Deep emerald atmospheric scrim (crisp contrast on left, soft reveal on right) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#073422]/85 via-[#0e5b3a]/52 to-[#06291b]/68"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#072d1d]/95 via-[#0b442b]/68 to-[#062417]/50"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#062417]/60 via-transparent to-transparent"
       />
 
       {/* Subtle gold & diamond-lattice Islamic accent matching landing hero */}

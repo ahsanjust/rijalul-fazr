@@ -92,7 +92,7 @@ export const TodayHeader = memo(function TodayHeader({
             <Link
               href="/"
               title="মূল পাতায় যান"
-              className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-white/20 bg-white/12 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-emerald-50 backdrop-blur-md transition-colors hover:bg-white/22"
+              className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-white/20 bg-white/12 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-emerald-50 backdrop-blur-md transition-colors hover:bg-white/22 lg:hidden"
             >
               <Home className="h-3 w-3" />
               মূল পাতা
@@ -187,7 +187,7 @@ export const TodayHeader = memo(function TodayHeader({
       <LivePrayerClockBar />
 
       {/* 7-Day Date Strip */}
-      <div className="mt-4 grid grid-cols-7 gap-1 sm:mt-4 sm:gap-1.5">
+      <div className="mt-4 grid grid-cols-7 gap-1 rounded-2xl border border-white/10 bg-[#051e13]/60 p-1.5 backdrop-blur-md sm:gap-1.5">
         {strip.map((day) => {
           const isSelected = day.date === selectedDate;
           const countForDay = weekCounts[day.date] ?? 0;
