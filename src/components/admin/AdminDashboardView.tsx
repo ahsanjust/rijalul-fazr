@@ -27,6 +27,7 @@ import {
   MAX_DAILY_POINTS,
   PRAYER_METADATA,
   PRAYER_STATUS_LABELS,
+  UserRole,
 } from "@/types/amal";
 
 function shiftMonth(monthStr: string, delta: number): string {
@@ -49,13 +50,65 @@ export function AdminDashboardView() {
   const [filter, setFilter] = useState<FilterMode>("all");
   const [sortBy, setSortBy] = useState<SortMode>("score");
   const [selectedUser, setSelectedUser] = useState<AdminUserStat | null>(null);
+  const [roleUpdating, setRoleUpdating] = useState(false);
+  const [roleFeedback, setRoleFeedback] = useState<string | null>(null);
+
+  async function handleToggleUserRole(target: AdminUserStat) {
+    const nextRole: UserRole = target.role === "admin" ? "member" : "admin";
+    setRoleUpdating(true);
+    setRoleFeedback(null);
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: target.id, role: nextRole }),
+      });
+      const json = (await res.json().catch(() => null)) as {
+        error?: string;
+        user?: { id: string; role: UserRole };
+      } | null;
+
+      if (!res.ok || !json?.user) {
+        throw new Error(json?.error ?? "রোল পরিবর্তন করা যায়নি।");
+      }
+
+      const updatedRole = json.user.role;
+      setSelectedUser((prev) =>
+        prev && prev.id === target.id ? { ...prev, role: updatedRole } : prev
+      );
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              users: prev.users.map((u) =>
+                u.id === target.id ? { ...u, role: updatedRole } : u
+              ),
+            }
+          : prev
+      );
+      setRoleFeedback(
+        updatedRole === "admin"
+          ? "সদস্যকে অ্যাডমিন অনুমতি দেওয়া হয়েছে।"
+          : "অ্যাডমিন অনুমতি সরিয়ে সাধারণ সদস্য করা হয়েছে।"
+      );
+    } catch (err) {
+      setRoleFeedback(
+        err instanceof Error ? err.message : "রোল পরিবর্তন করা যায়নি।"
+      );
+    } finally {
+      setRoleUpdating(false);
+    }
+  }
 
   // Modal accessibility: Escape closes it and the page behind stops scrolling.
   useEffect(() => {
     if (!selectedUser) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedUser(null);
+      if (event.key === "Escape") {
+        setSelectedUser(null);
+        setRoleFeedback(null);
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     const previousOverflow = document.body.style.overflow;
@@ -460,7 +513,10 @@ export function AdminDashboardView() {
                     <button
                       key={u.id}
                       type="button"
-                      onClick={() => setSelectedUser(u)}
+                      onClick={() => {
+                        setSelectedUser(u);
+                        setRoleFeedback(null);
+                      }}
                       className="flex w-full flex-col gap-2.5 rounded-2xl border border-[#ebe6da] bg-[#faf8f3]/70 p-3 text-left transition-colors hover:border-[#0e5b3a]/40 hover:bg-white sm:flex-row sm:items-center sm:justify-between sm:p-3.5"
                     >
                       <div className="min-w-0">
@@ -545,7 +601,10 @@ export function AdminDashboardView() {
           aria-modal="true"
           aria-labelledby="admin-detail-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
-          onClick={() => setSelectedUser(null)}
+          onClick={() => {
+            setSelectedUser(null);
+            setRoleFeedback(null);
+          }}
         >
           <div
             className="mb-card max-h-[86vh] w-full max-w-md overflow-y-auto p-4 sm:p-5"
@@ -568,11 +627,53 @@ export function AdminDashboardView() {
               <button
                 type="button"
                 aria-label="বন্ধ করুন"
-                onClick={() => setSelectedUser(null)}
+                onClick={() => {
+                  setSelectedUser(null);
+                  setRoleFeedback(null);
+                }}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#667068] hover:bg-stone-100"
               >
                 <X className="h-4 w-4" />
               </button>
+            </div>
+
+            {/* In-App Role Management */}
+            <div className="mt-3 rounded-2xl border border-[#ebe6da] bg-[#faf8f3] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs">
+                  <span className="text-[#667068]">বর্তমান ভূমিকা: </span>
+                  <strong
+                    className={
+                      selectedUser.role === "admin"
+                        ? "text-amber-700"
+                        : "text-[#0e5b3a]"
+                    }
+                  >
+                    {selectedUser.role === "admin" ? "অ্যাডমিন" : "সাধারণ সদস্য"}
+                  </strong>
+                </div>
+                <button
+                  type="button"
+                  disabled={roleUpdating}
+                  onClick={() => void handleToggleUserRole(selectedUser)}
+                  className={`rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-60 ${
+                    selectedUser.role === "admin"
+                      ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                      : "border-[#d8ebdf] bg-[#e7f3ec] text-[#0e5b3a] hover:bg-[#d7ecdf]"
+                  }`}
+                >
+                  {roleUpdating
+                    ? "আপডেট হচ্ছে..."
+                    : selectedUser.role === "admin"
+                      ? "সদস্যে নামান"
+                      : "অ্যাডমিন বানান"}
+                </button>
+              </div>
+              {roleFeedback && (
+                <p className="mt-1.5 text-[11px] font-medium text-[#0e5b3a]">
+                  {roleFeedback}
+                </p>
+              )}
             </div>
 
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">

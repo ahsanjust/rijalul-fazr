@@ -23,6 +23,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getCache, invalidatePrefix, setCache } from "@/lib/clientCache";
 import { toBanglaNumber } from "@/lib/scoring";
 import { PersonalAmalsAndBackup } from "@/components/me/PersonalAmalsAndBackup";
+import { InstallAndGuideCard } from "@/components/InstallAppCard";
 import type { Gender, UserProfile } from "@/types/amal";
 
 const GOAL_PRESETS = [30, 40, 60, 90];
@@ -519,6 +520,9 @@ export function ProfileView() {
 
           {/* Personal Custom Amals & Backup */}
           <PersonalAmalsAndBackup userId={savedProfile?.id ?? "local"} />
+
+          {/* Campaign Guide & PWA Install */}
+          <InstallAndGuideCard />
 
           {/* Appearance */}
           <section className="mb-card p-5">

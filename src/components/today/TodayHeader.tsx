@@ -1,6 +1,7 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useState } from "react";
+import { HelpCircle } from "lucide-react";
 import {
   formatBanglaDateHeader,
   formatBanglaHijriDate,
@@ -8,6 +9,7 @@ import {
   toBanglaNumber,
 } from "@/lib/scoring";
 import { MAX_DAILY_POINTS } from "@/types/amal";
+import { ScoringGuideModal } from "@/components/ScoringGuideModal";
 
 interface TodayHeaderProps {
   todayStr: string;
@@ -41,6 +43,8 @@ export const TodayHeader = memo(function TodayHeader({
   dailyScore,
   weekCounts,
 }: TodayHeaderProps) {
+  const [guideOpen, setGuideOpen] = useState(false);
+
   if (!todayStr || !selectedDate) {
     return (
       <header className="islamic-pattern-bg rounded-b-[2rem] px-4 pt-5 pb-5 text-white shadow-sm sm:px-5 sm:pt-6">
@@ -71,6 +75,14 @@ export const TodayHeader = memo(function TodayHeader({
             <span className="inline-flex items-center rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-50">
               {toBanglaNumber(completedCount)}/৫ ওয়াক্ত
             </span>
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-50 transition-colors hover:bg-white/25"
+            >
+              <HelpCircle className="h-3 w-3" />
+              নিয়মাবলি
+            </button>
           </div>
           <h1 className="mt-2 text-xl font-bold leading-tight sm:text-2xl">
             {dateHeader.isToday ? "আজ, " : ""}
@@ -164,6 +176,7 @@ export const TodayHeader = memo(function TodayHeader({
           );
         })}
       </div>
+      {guideOpen && <ScoringGuideModal onClose={() => setGuideOpen(false)} />}
     </header>
   );
 });
