@@ -49,6 +49,7 @@ export interface AdminUserStat {
   todayPoints: number;
   todayScore: number; // 0..100 percentage of 45 pts
   todayStatuses: Record<PrayerName, PrayerStatus>;
+  todayWaqtPoints: Record<PrayerName, number>;
   todayExtras: Record<ExtraAmalKey, boolean>;
   todayWitrDone: boolean;
   todayNote: string;

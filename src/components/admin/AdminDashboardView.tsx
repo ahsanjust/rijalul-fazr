@@ -22,12 +22,14 @@ import { invalidatePrefix } from "@/lib/clientCache";
 import {
   formatBanglaDateHeader,
   formatBanglaMonthYear,
+  getWaqtMaxPoints,
   isPrayerDone,
   toBanglaNumber,
 } from "@/lib/scoring";
 import {
   AdminOverviewResponse,
   AdminUserStat,
+  EXTRA_AMAL_METADATA,
   MAX_DAILY_POINTS,
   PRAYER_METADATA,
   PRAYER_STATUS_LABELS,
@@ -550,7 +552,7 @@ export function AdminDashboardView() {
                         key={u.id}
                         type="button"
                         onClick={() => setSelectedUser(u)}
-                        className="flex w-full flex-col gap-2.5 rounded-2xl border border-[#ebe6da] bg-[#faf8f3]/70 p-3 text-left transition-colors hover:border-[#0e5b3a]/40 hover:bg-white sm:flex-row sm:items-center sm:justify-between sm:p-3.5"
+                        className="flex w-full flex-col gap-3 rounded-2xl border border-[#ebe6da] bg-[#faf8f3]/70 p-3.5 text-left transition-colors hover:border-[#0e5b3a]/40 hover:bg-white sm:p-4 lg:flex-row lg:items-center lg:justify-between"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -572,16 +574,9 @@ export function AdminDashboardView() {
                             </p>
                           )}
 
-                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#667068]">
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#667068]">
                             <span>
-                              আজ:{" "}
-                              <strong className="text-[#0e5b3a]">
-                                {toBanglaNumber(u.todayPoints ?? 0)}/
-                                {toBanglaNumber(MAX_DAILY_POINTS)}
-                              </strong>
-                            </span>
-                            <span>
-                              মোট:{" "}
+                              মাসিক মোট:{" "}
                               <strong className="text-[#1a241d]">
                                 {toBanglaNumber(u.monthTotalPoints ?? 0)} পয়েন্ট
                               </strong>
@@ -600,25 +595,75 @@ export function AdminDashboardView() {
                           </div>
                         </div>
 
-                        {/* Today's 5-Waqt Mini Pills */}
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          {PRAYER_METADATA.map((meta) => {
-                            const st = u.todayStatuses[meta.key];
-                            const done = isPrayerDone(st);
-                            return (
-                              <span
-                                key={meta.key}
-                                title={`${meta.labelBn}: ${PRAYER_STATUS_LABELS[st].labelBn}`}
-                                className={`flex h-6 w-6 items-center justify-center rounded-full border text-[10px] font-bold sm:h-7 sm:w-7 ${
-                                  done
-                                    ? "border-[#0e5b3a] bg-[#0e5b3a] text-white"
-                                    : "border-[#e8e3d7] bg-white text-[#667068]"
-                                }`}
-                              >
-                                {meta.labelBn.slice(0, 1)}
+                        {/* Premium 5-Waqt Points Matrix & Extra Amals */}
+                        <div className="w-full shrink-0 rounded-2xl border border-[#ebe6da] bg-white p-2.5 shadow-xs lg:w-[360px]">
+                          <div className="flex items-center justify-between gap-2 px-0.5">
+                            <span className="text-[10px] font-semibold text-[#667068]">
+                              আজকের নামাজ ও আমল
+                            </span>
+                            <span className="rounded-full bg-[#e7f3ec] px-2 py-0.5 text-[10px] font-bold text-[#0e5b3a]">
+                              {toBanglaNumber(u.todayPoints ?? 0)}/
+                              {toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্ট (
+                              {toBanglaNumber(u.todayScore ?? 0)}%)
+                            </span>
+                          </div>
+
+                          <div className="mt-2 grid grid-cols-5 gap-1">
+                            {PRAYER_METADATA.map((meta) => {
+                              const st = u.todayStatuses[meta.key];
+                              const done = isPrayerDone(st);
+                              const maxPts = getWaqtMaxPoints(meta.key);
+                              const pts = u.todayWaqtPoints?.[meta.key] ?? 0;
+                              const tileStyle = done
+                                ? PRAYER_STATUS_LABELS[st].pillClass
+                                : "border-[#ebe6da] bg-[#faf8f3] text-[#667068]";
+
+                              return (
+                                <div
+                                  key={meta.key}
+                                  title={`${meta.labelBn}: ${PRAYER_STATUS_LABELS[st].labelBn} (${toBanglaNumber(pts)}/${toBanglaNumber(maxPts)} পয়েন্ট)`}
+                                  className={`flex flex-col items-center justify-center rounded-xl border px-1 py-1.5 text-center ${tileStyle}`}
+                                >
+                                  <span className="text-[10px] font-semibold leading-tight">
+                                    {meta.labelBn}
+                                  </span>
+                                  <span className="mt-0.5 text-[11px] font-bold leading-none">
+                                    {toBanglaNumber(pts)}/
+                                    {toBanglaNumber(maxPts)}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-[#ebe6da]/70 pt-1.5">
+                            <div className="flex flex-wrap items-center gap-1">
+                              {EXTRA_AMAL_METADATA.map((ex) => {
+                                const exDone = Boolean(u.todayExtras?.[ex.key]);
+                                const shortLabel = ex.labelBn.split(" ")[0];
+                                return (
+                                  <span
+                                    key={ex.key}
+                                    className={`rounded-full border px-1.5 py-0.5 text-[9px] font-semibold ${
+                                      exDone
+                                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                        : "border-stone-200 bg-stone-100 text-stone-500"
+                                    }`}
+                                  >
+                                    {shortLabel}{" "}
+                                    {exDone
+                                      ? `+${toBanglaNumber(ex.points)}`
+                                      : "—"}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                            {u.todayWitrDone && (
+                              <span className="rounded-full border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[9px] font-semibold text-sky-800">
+                                বিতর ✓
                               </span>
-                            );
-                          })}
+                            )}
+                          </div>
                         </div>
                       </button>
                     );

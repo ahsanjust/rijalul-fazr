@@ -7,6 +7,7 @@ import {
 } from "@/lib/supabase/admin";
 import {
   calculateDailyPoints,
+  calculateWaqtPoints,
   countCompletedWaqts,
   getJamatField,
   getLocalDateString,
@@ -339,6 +340,13 @@ export async function GET(request: NextRequest) {
       maghrib: todayRow?.maghrib_status ?? "pending",
       isha: todayRow?.isha_status ?? "pending",
     };
+    const todayWaqtPoints: Record<PrayerName, number> = {
+      fajr: todayRow ? calculateWaqtPoints("fajr", todayRow, gender) : 0,
+      dhuhr: todayRow ? calculateWaqtPoints("dhuhr", todayRow, gender) : 0,
+      asr: todayRow ? calculateWaqtPoints("asr", todayRow, gender) : 0,
+      maghrib: todayRow ? calculateWaqtPoints("maghrib", todayRow, gender) : 0,
+      isha: todayRow ? calculateWaqtPoints("isha", todayRow, gender) : 0,
+    };
     const todayExtras: Record<ExtraAmalKey, boolean> = {
       quran_recitation: Boolean(todayRow?.quran_recitation),
       hadith_reading: Boolean(todayRow?.hadith_reading),
@@ -400,6 +408,7 @@ export async function GET(request: NextRequest) {
       todayPoints,
       todayScore,
       todayStatuses,
+      todayWaqtPoints,
       todayExtras,
       todayWitrDone: Boolean(todayRow?.witr_done),
       todayNote: todayRow?.note ?? "",
