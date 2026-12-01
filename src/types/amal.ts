@@ -206,6 +206,13 @@ export interface MonthlyProgressAnalytics {
     score: number; // 0..100
     fajrDone: boolean;
   }>;
+  recentSevenDays?: Array<{
+    date: string;
+    completedCount: number; // 0..5
+    points: number; // 0..45
+    score: number; // 0..100
+    fajrDone: boolean;
+  }>;
   waqtStats: WaqtProgressStat[];
   categoryStats: CategoryProgressStat[];
 }

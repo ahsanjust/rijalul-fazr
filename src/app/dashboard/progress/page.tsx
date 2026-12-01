@@ -149,7 +149,7 @@ export default function ProgressPage() {
             aria-label="আগের মাস"
             disabled={!canGoPrev}
             onClick={() => canGoPrev && goToMonth(shiftMonthString(month, -1))}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[#667068] transition-transform duration-100 active:scale-90 hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:cursor-not-allowed disabled:opacity-35"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-[#667068] transition-transform duration-100 active:scale-90 hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -161,7 +161,7 @@ export default function ProgressPage() {
             aria-label="পরের মাস"
             disabled={!canGoNext}
             onClick={() => canGoNext && goToMonth(shiftMonthString(month, 1))}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[#667068] transition-transform duration-100 active:scale-90 hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:cursor-not-allowed disabled:opacity-35"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-[#667068] transition-transform duration-100 active:scale-90 hover:bg-[#f5f3ec] hover:text-[#1a241d] disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -226,6 +226,7 @@ export default function ProgressPage() {
             month={data.month}
             todayStr={data.todayStr}
             days={data.days}
+            recentSevenDays={data.recentSevenDays}
           />
 
           <div className="grid gap-4 md:gap-5 lg:grid-cols-5 lg:items-stretch">

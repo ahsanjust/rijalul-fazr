@@ -137,6 +137,13 @@ export async function GET(request: NextRequest) {
       score: 0,
       fajrDone: false,
     })),
+    recentSevenDays: Array.from({ length: 7 }, (_, i) => ({
+      date: addDays(todayStr, -(6 - i)),
+      completedCount: 0,
+      points: 0,
+      score: 0,
+      fajrDone: false,
+    })),
     waqtStats: emptyWaqtStats,
     categoryStats: emptyCategoryStats,
     todayStr,
@@ -183,8 +190,9 @@ export async function GET(request: NextRequest) {
   // Streaks need at least 120 days of history; longer goals reach further back.
   const streakLookbackDays = Math.max(120, fajrGoalDays);
   const streakLookbackStart = addDays(todayStr, -(streakLookbackDays - 1));
+  const sevenDayStart = addDays(todayStr, -6);
 
-  const [monthLogsRes, streakLogsRes] = await Promise.all([
+  const [monthLogsRes, streakLogsRes, recentSevenRes] = await Promise.all([
     supabase
       .from("prayer_logs")
       .select("*")
@@ -197,6 +205,13 @@ export async function GET(request: NextRequest) {
       .select("log_date, fajr_status")
       .eq("user_id", user.id)
       .gte("log_date", streakLookbackStart)
+      .lte("log_date", todayStr)
+      .order("log_date", { ascending: true }),
+    supabase
+      .from("prayer_logs")
+      .select("*")
+      .eq("user_id", user.id)
+      .gte("log_date", sevenDayStart)
       .lte("log_date", todayStr)
       .order("log_date", { ascending: true }),
   ]);
@@ -405,6 +420,26 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  const recentByDate = new Map<string, DailyPrayerLog>();
+  for (const row of (recentSevenRes.data ?? []) as DailyPrayerLog[]) {
+    recentByDate.set(row.log_date, row);
+  }
+  const recentSevenDays = Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(todayStr, -(6 - i));
+    const row = recentByDate.get(date);
+    if (!row) {
+      return { date, completedCount: 0, points: 0, score: 0, fajrDone: false };
+    }
+    const points = calculateDailyPoints(row, gender);
+    return {
+      date,
+      completedCount: countCompletedWaqts(row),
+      points,
+      score: pointsToPercent(points),
+      fajrDone: isPrayerDone(row.fajr_status),
+    };
+  });
+
   const responsePayload: AnalyticsApiResponse = {
     month: monthMatch,
     gender,
@@ -418,6 +453,7 @@ export async function GET(request: NextRequest) {
     loggedDaysCount,
     fajrGoalDays,
     days,
+    recentSevenDays,
     waqtStats,
     categoryStats,
     todayStr,

@@ -101,9 +101,9 @@ export const TodayHeader = memo(function TodayHeader({
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-50 transition-colors hover:bg-white/25"
+              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-50 transition-colors hover:bg-white/25"
             >
-              <HelpCircle className="h-3 w-3" />
+              <HelpCircle className="h-3.5 w-3.5" />
               নিয়মাবলি
             </button>
           </div>
@@ -112,12 +112,23 @@ export const TodayHeader = memo(function TodayHeader({
               আসসালামু আলাইকুম, {firstName}
             </p>
           )}
-          <h1
-            className={`${firstName ? "mt-0.5" : "mt-2"} text-xl font-bold leading-tight sm:text-2xl`}
+          <div
+            className={`${firstName ? "mt-0.5" : "mt-2"} flex flex-wrap items-center gap-2`}
           >
-            {dateHeader.isToday ? "আজ, " : ""}
-            {dateHeader.weekdayBn}
-          </h1>
+            <h1 className="text-xl font-bold leading-tight sm:text-2xl">
+              {dateHeader.isToday ? "আজ, " : ""}
+              {dateHeader.weekdayBn}
+            </h1>
+            {!dateHeader.isToday && (
+              <button
+                type="button"
+                onClick={() => onSelectDate(todayStr)}
+                className="inline-flex min-h-[28px] items-center rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white transition-colors hover:bg-white/25"
+              >
+                আজকে ফিরুন
+              </button>
+            )}
+          </div>
           <p className="mt-0.5 text-[13px] leading-snug text-emerald-100/95 sm:text-sm">
             {dateHeader.dateBn}
           </p>
@@ -199,11 +210,11 @@ export const TodayHeader = memo(function TodayHeader({
               return (
                 <div
                   key={m.key}
-                  className={`rounded-lg px-1.5 py-1 text-center transition-colors ${
+                  className={`rounded-lg px-1 py-1.5 text-center transition-colors ${
                     isCurrent
-                      ? "bg-white/20 text-white ring-1 ring-white/30"
+                      ? "bg-white/20 text-white ring-1 ring-white/35"
                       : isNext
-                        ? "bg-amber-300/15 text-amber-100"
+                        ? "border border-amber-200/35 bg-amber-300/10 text-amber-100"
                         : "text-emerald-100/85"
                   }`}
                 >
@@ -213,6 +224,15 @@ export const TodayHeader = memo(function TodayHeader({
                   <p className="mt-0.5 text-[11px] font-bold leading-none">
                     {prayerInfo.formattedTimes[m.key]}
                   </p>
+                  {isCurrent ? (
+                    <p className="mt-1 text-[9px] font-bold leading-none text-emerald-100">
+                      চলমান
+                    </p>
+                  ) : isNext ? (
+                    <p className="mt-1 text-[9px] font-bold leading-none text-amber-200">
+                      পরবর্তী
+                    </p>
+                  ) : null}
                 </div>
               );
             })}

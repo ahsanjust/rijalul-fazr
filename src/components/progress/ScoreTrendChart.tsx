@@ -2,13 +2,14 @@
 
 import { memo, useMemo, useState } from "react";
 import { BarChart3 } from "lucide-react";
-import { toBanglaNumber } from "@/lib/scoring";
+import { formatBanglaDateHeader, toBanglaNumber } from "@/lib/scoring";
 import { MAX_DAILY_POINTS, MonthlyProgressAnalytics } from "@/types/amal";
 
 interface ScoreTrendChartProps {
   month: string;
   todayStr: string;
   days: MonthlyProgressAnalytics["days"];
+  recentSevenDays?: MonthlyProgressAnalytics["recentSevenDays"];
 }
 
 type TrendRange = "7d" | "month";
@@ -22,6 +23,7 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
   month,
   todayStr,
   days,
+  recentSevenDays,
 }: ScoreTrendChartProps) {
   const [range, setRange] = useState<TrendRange>("7d");
   const [activeDate, setActiveDate] = useState<string | null>(null);
@@ -31,20 +33,22 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
     month === currentMonth ? todayStr : days[days.length - 1]?.date ?? todayStr;
 
   const visibleDays = useMemo(() => {
-    const upToCutoff = days.filter((d) => d.date <= elapsedLimitDate);
-    if (upToCutoff.length === 0) return days.slice(0, 7);
-
     if (range === "7d") {
-      // On the first days of a month, pad to 7 slots only up to month length
-      // so the 7-day chart reads evenly instead of a single wide lonely bar.
-      if (upToCutoff.length < 7) {
-        return days.slice(0, 7);
+      if (
+        month === currentMonth &&
+        recentSevenDays &&
+        recentSevenDays.length === 7
+      ) {
+        return recentSevenDays;
       }
+      const upToCutoff = days.filter((d) => d.date <= elapsedLimitDate);
+      if (upToCutoff.length === 0) return days.slice(0, 7);
+      if (upToCutoff.length < 7) return days.slice(0, 7);
       return upToCutoff.slice(-7);
     }
 
     return days;
-  }, [days, elapsedLimitDate, range]);
+  }, [currentMonth, days, elapsedLimitDate, month, range, recentSevenDays]);
 
   const activeDay = useMemo(() => {
     if (activeDate) {
@@ -95,7 +99,7 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
                   setActiveDate(null);
                 }}
                 aria-pressed={range === opt.id}
-                className={`rounded-full px-3 py-1 font-semibold transition-colors ${
+                className={`min-h-[32px] rounded-full px-3.5 py-1 font-semibold transition-colors ${
                   range === opt.id
                     ? "bg-[#0e5b3a] text-white shadow-xs"
                     : "text-[#667068] hover:text-[#1a241d]"
@@ -113,7 +117,7 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
         {activeDay ? (
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold text-[#1a241d]">
-              {formatShortDayBn(activeDay.date)} তারিখ
+              {formatBanglaDateHeader(activeDay.date, todayStr).dateBn}
             </span>
             <span className="rounded-full bg-[#e7f3ec] px-2 py-0.5 text-[11px] font-bold text-[#0e5b3a]">
               {toBanglaNumber(activeDay.points)}/{toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্ট (
@@ -166,13 +170,13 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
                   type="button"
                   onClick={() => setActiveDate(day.date)}
                   onMouseEnter={() => setActiveDate(day.date)}
-                  aria-label={`${formatShortDayBn(day.date)} তারিখ — ${toBanglaNumber(day.points)} পয়েন্ট`}
+                  aria-label={`${formatBanglaDateHeader(day.date, todayStr).dateBn} — ${toBanglaNumber(day.points)} পয়েন্ট`}
                   className="group flex h-full min-w-0 flex-1 items-end justify-center focus:outline-none"
                 >
                   <div
                     className={`w-full max-w-[28px] rounded-t-md transition-all duration-200 ${
                       isFuture
-                        ? "bg-[#efeae0]/55"
+                        ? "bg-[#efeae0] opacity-45"
                         : day.points === 0
                           ? "bg-[#efeae0]"
                           : isPerfect
@@ -180,7 +184,7 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
                             : "bg-[#0e5b3a] group-hover:bg-[#14744b]"
                     } ${
                       isSelected && !isFuture
-                        ? "ring-2 ring-[#0e5b3a]/45 ring-offset-1 ring-offset-white"
+                        ? "ring-2 ring-[#c59b27]/70 ring-offset-1 ring-offset-white"
                         : ""
                     }`}
                     style={{ height: heightStyle }}

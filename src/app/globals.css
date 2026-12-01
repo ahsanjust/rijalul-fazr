@@ -225,7 +225,8 @@ html[data-theme="dark"] .border-red-200 {
   border-color: #4a2224;
 }
 
-html[data-theme="dark"] .text-red-700 {
+html[data-theme="dark"] .text-red-700,
+html[data-theme="dark"] .text-red-600 {
   color: #fca5a5;
 }
 
@@ -241,6 +242,7 @@ html[data-theme="dark"] .text-sky-800 {
   color: #7dd3fc;
 }
 
+html[data-theme="dark"] .text-orange-700,
 html[data-theme="dark"] .text-orange-800 {
   color: #fdba74;
 }
@@ -249,12 +251,26 @@ html[data-theme="dark"] .bg-black\/45 {
   background-color: rgba(0, 0, 0, 0.65);
 }
 
-html[data-theme="dark"] .hover\:bg-white:hover {
+html[data-theme="dark"] .hover\:bg-white:hover,
+html[data-theme="dark"] .hover\:bg-\[\#faf8f3\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#f5f3ec\]:hover {
   background-color: #192b22;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#e7f3ec\]:hover {
+  background-color: #163627;
+}
+
+html[data-theme="dark"] .hover\:bg-red-100:hover {
+  background-color: #3d1c1e;
 }
 
 html[data-theme="dark"] .hover\:bg-stone-100:hover {
   background-color: #1d2a22;
+}
+
+html[data-theme="dark"] .hover\:text-\[\#1a241d\]:hover {
+  color: #ebf2ed;
 }
 
 html[data-theme="dark"] .ring-offset-white {

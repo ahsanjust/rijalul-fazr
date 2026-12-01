@@ -332,7 +332,7 @@ export default function LoginPage() {
                         setErrorMsg(null);
                         setInfoMsg(null);
                       }}
-                      className="text-[11px] font-semibold text-[#0e5b3a] hover:underline"
+                      className="inline-flex min-h-[32px] items-center py-1 text-[11px] font-semibold text-[#0e5b3a] hover:underline"
                     >
                       পাসওয়ার্ড ভুলে গেছেন / সেট করুন?
                     </button>
@@ -406,12 +406,15 @@ export default function LoginPage() {
           <div className="mt-5 text-center">
             <Link
               href="/"
-              className="text-xs font-medium text-[#667068] hover:text-[#0e5b3a]"
+              className="inline-flex min-h-[34px] items-center px-3 py-1 text-xs font-medium text-[#667068] hover:text-[#0e5b3a]"
             >
               ← মূল পাতায় ফিরে যান
             </Link>
           </div>
         </div>
+        <p className="mt-6 text-center text-[11px] text-[#667068]">
+          রিজালুল-ফজর · ৪০ দিনের ফজর ও ৫ ওয়াক্ত নামাজ ক্যাম্পেইন (JUST IKSS)
+        </p>
       </main>
     </div>
   );

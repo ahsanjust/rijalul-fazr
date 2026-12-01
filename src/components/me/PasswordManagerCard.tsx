@@ -94,7 +94,7 @@ export const PasswordManagerCard = memo(function PasswordManagerCard() {
               type="button"
               aria-label={showPass ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
               onClick={() => setShowPass((p) => !p)}
-              className="absolute right-2.5 top-2 flex h-7 w-7 items-center justify-center rounded-lg text-[#667068] hover:bg-stone-100"
+              className="absolute right-1.5 top-1 flex h-9 w-9 items-center justify-center rounded-lg text-[#667068] hover:bg-stone-100"
             >
               {showPass ? (
                 <EyeOff className="h-4 w-4" />

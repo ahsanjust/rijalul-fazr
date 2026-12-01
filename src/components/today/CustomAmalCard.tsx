@@ -101,7 +101,7 @@ export const CustomAmalCard = memo(function CustomAmalCard({
                 setComposerOpen((prev) => !prev);
               }}
               aria-expanded={composerOpen}
-              className="inline-flex items-center gap-1 rounded-full border border-[#d8ebdf] bg-[#faf8f3] px-2.5 py-1 text-[11px] font-semibold text-[#0e5b3a] transition-colors hover:bg-[#e7f3ec]"
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#d8ebdf] bg-[#faf8f3] px-3 py-1 text-[11px] font-semibold text-[#0e5b3a] transition-colors hover:bg-[#e7f3ec]"
             >
               {composerOpen ? (
                 <>
