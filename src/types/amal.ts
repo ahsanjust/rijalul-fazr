@@ -181,14 +181,19 @@ export interface WaqtProgressStat {
   totalDays: number;
   completedDays: number;
   jamatDays: number;
+  ontimeDays?: number;
   completionPercent: number;
   jamatPercent: number;
+  ontimePercent?: number;
 }
 
 export interface MonthlyProgressAnalytics {
   month: string; // YYYY-MM
+  gender?: Gender;
   monthlyAveragePoints: number;
   monthlyAveragePercent: number;
+  monthlyTotalPoints?: number;
+  monthlyQazaCount?: number;
   fullDaysCount: number; // days with 5/5 waqt completed
   currentFajrStreak: number;
   bestFajrStreak: number;

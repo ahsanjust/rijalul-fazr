@@ -11,12 +11,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  Award,
   CheckCircle2,
   CloudCheck,
   Loader2,
+  Lock,
   LogOut,
   RefreshCw,
   ShieldCheck,
+  Trophy,
   UserRound,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -25,6 +28,7 @@ import { toBanglaNumber } from "@/lib/scoring";
 import { PersonalAmalsAndBackup } from "@/components/me/PersonalAmalsAndBackup";
 import { InstallAndGuideCard } from "@/components/InstallAppCard";
 import { PasswordManagerCard } from "@/components/me/PasswordManagerCard";
+import type { ProfileLifetimeSummary } from "@/app/api/profile/route";
 import type { Gender, UserProfile } from "@/types/amal";
 
 const GOAL_PRESETS = [30, 40, 60, 90];
@@ -111,7 +115,16 @@ type LoadedProfile = Pick<
 interface ProfileApiResponse {
   profile: UserProfile;
   email: string;
+  summary?: ProfileLifetimeSummary;
 }
+
+const EMPTY_SUMMARY: ProfileLifetimeSummary = {
+  totalLoggedDays: 0,
+  totalPoints: 0,
+  totalFullDays: 0,
+  totalFajrDays: 0,
+  bestFajrStreak: 0,
+};
 
 const PROFILE_CACHE_KEY = "profile";
 
@@ -154,6 +167,9 @@ export function ProfileView() {
   const [goalDays, setGoalDays] = useState(
     () => Number(boot?.profile.fajr_goal_days) || 40
   );
+  const [summary, setSummary] = useState<ProfileLifetimeSummary>(
+    () => boot?.summary ?? EMPTY_SUMMARY
+  );
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -172,12 +188,14 @@ export function ProfileView() {
 
     const profile = data.profile as UserProfile;
     const nextEmail = typeof data.email === "string" ? data.email : "";
+    const nextSummary = (data.summary as ProfileLifetimeSummary | undefined) ?? EMPTY_SUMMARY;
     setSavedProfile(toLoadedProfile(profile));
     setEmail(nextEmail);
     setFullName(profile.full_name ?? "");
     setGender(profile.gender === "female" ? "female" : "male");
     setGoalDays(Number(profile.fajr_goal_days) || 40);
-    setCache(PROFILE_CACHE_KEY, { profile, email: nextEmail });
+    setSummary(nextSummary);
+    setCache(PROFILE_CACHE_KEY, { profile, email: nextEmail, summary: nextSummary });
   }, []);
 
   const loadProfile = useCallback(async () => {
@@ -207,12 +225,14 @@ export function ProfileView() {
         if (!active) return;
         const profile = data.profile as UserProfile;
         const nextEmail = typeof data.email === "string" ? data.email : "";
+        const nextSummary = (data.summary as ProfileLifetimeSummary | undefined) ?? EMPTY_SUMMARY;
         setSavedProfile(toLoadedProfile(profile));
         setEmail(nextEmail);
         setFullName(profile.full_name ?? "");
         setGender(profile.gender === "female" ? "female" : "male");
         setGoalDays(Number(profile.fajr_goal_days) || 40);
-        setCache(PROFILE_CACHE_KEY, { profile, email: nextEmail });
+        setSummary(nextSummary);
+        setCache(PROFILE_CACHE_KEY, { profile, email: nextEmail, summary: nextSummary });
       } catch (error) {
         if (active) {
           setLoadError(
@@ -269,7 +289,7 @@ export function ProfileView() {
       setSavedProfile(toLoadedProfile(profile));
       setFullName(profile.full_name ?? trimmedName);
       setGoalDays(Number(profile.fajr_goal_days) || goalDays);
-      setCache(PROFILE_CACHE_KEY, { profile, email });
+      setCache(PROFILE_CACHE_KEY, { profile, email, summary });
       setSaved(true);
     } catch (error) {
       setSaveError(
@@ -358,13 +378,132 @@ export function ProfileView() {
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-between rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5">
-              <span className="text-xs text-emerald-50/90">
-                ফজর ক্যাম্পেইন লক্ষ্য
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-2.5">
+                <p className="text-[11px] text-emerald-50/85">মোট হিসাবের দিন</p>
+                <p className="mt-0.5 text-sm font-bold">
+                  {toBanglaNumber(summary.totalLoggedDays)} দিন
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-2.5">
+                <p className="text-[11px] text-emerald-50/85">সর্বমোট পয়েন্ট</p>
+                <p className="mt-0.5 text-sm font-bold">
+                  {toBanglaNumber(summary.totalPoints)} পয়েন্ট
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-2.5">
+                <p className="text-[11px] text-emerald-50/85">সর্বোচ্চ ফজর</p>
+                <p className="mt-0.5 text-sm font-bold">
+                  টানা {toBanglaNumber(summary.bestFajrStreak)} দিন
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-2.5">
+                <p className="text-[11px] text-emerald-50/85">
+                  ফজর ক্যাম্পেইন লক্ষ্য
+                </p>
+                <p className="mt-0.5 text-sm font-bold">
+                  {toBanglaNumber(savedProfile?.fajr_goal_days ?? goalDays)} দিন
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Campaign Milestones & Badges */}
+          <section className="mb-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#c59b27]">
+                  <Trophy className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-sm font-bold text-[#1a241d]">
+                    অর্জন ও মাইলফলক
+                  </h2>
+                  <p className="text-[11px] text-[#667068]">
+                    রিজালুল-ফজর ক্যাম্পেইনের ধারাবাহিকতার ব্যাজ
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-[#e7f3ec] px-2.5 py-1 text-[11px] font-bold text-[#0e5b3a]">
+                ৫/৫ পূর্ণ দিন: {toBanglaNumber(summary.totalFullDays)} বার
               </span>
-              <span className="text-sm font-semibold">
-                {toBanglaNumber(savedProfile?.fajr_goal_days ?? goalDays)} দিন
-              </span>
+            </div>
+
+            <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+              {[
+                {
+                  id: "start",
+                  title: "প্রথম ধাপ",
+                  reqLabel: "১+ দিন হিসাব",
+                  unlocked: summary.totalLoggedDays >= 1,
+                },
+                {
+                  id: "full_day",
+                  title: "পূর্ণ ৫ ওয়াক্ত",
+                  reqLabel: "১+ দিন (৫/৫)",
+                  unlocked: summary.totalFullDays >= 1,
+                },
+                {
+                  id: "fajr_3",
+                  title: "৩ দিন ফজর",
+                  reqLabel: "টানা ৩ দিন",
+                  unlocked: summary.bestFajrStreak >= 3,
+                },
+                {
+                  id: "fajr_7",
+                  title: "৭ দিন ফজর",
+                  reqLabel: "টানা ৭ দিন",
+                  unlocked: summary.bestFajrStreak >= 7,
+                },
+                {
+                  id: "fajr_14",
+                  title: "১৪ দিন ফজর",
+                  reqLabel: "টানা ১৪ দিন",
+                  unlocked: summary.bestFajrStreak >= 14,
+                },
+                {
+                  id: "fajr_40",
+                  title: "রিজালুল-ফজর",
+                  reqLabel: "টানা ৪০ দিন",
+                  unlocked: summary.bestFajrStreak >= 40,
+                },
+              ].map((badge) => (
+                <div
+                  key={badge.id}
+                  className={`rounded-2xl border px-3 py-2.5 transition-colors ${
+                    badge.unlocked
+                      ? "border-[#bfe0cc] bg-[#f4faf6]"
+                      : "border-[#ebe6da] bg-[#faf8f3] opacity-75"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span
+                      className={`flex h-7 w-7 items-center justify-center rounded-lg ${
+                        badge.unlocked
+                          ? "bg-[#0e5b3a] text-white"
+                          : "bg-[#ebe6da] text-[#667068]"
+                      }`}
+                    >
+                      {badge.unlocked ? (
+                        <Award className="h-4 w-4" />
+                      ) : (
+                        <Lock className="h-3.5 w-3.5" />
+                      )}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold ${
+                        badge.unlocked ? "text-[#0e5b3a]" : "text-[#667068]"
+                      }`}
+                    >
+                      {badge.unlocked ? "অর্জিত ✓" : "লক"}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs font-bold text-[#1a241d]">
+                    {badge.title}
+                  </p>
+                  <p className="text-[10px] text-[#667068]">{badge.reqLabel}</p>
+                </div>
+              ))}
             </div>
           </section>
 

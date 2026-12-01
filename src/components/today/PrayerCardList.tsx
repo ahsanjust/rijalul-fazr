@@ -87,6 +87,21 @@ const PRAYER_ICONS: Record<PrayerName, typeof Sunrise> = {
   isha: Moon,
 };
 
+function getMissingWaqtHints(
+  status: PrayerStatus,
+  sunnah: boolean,
+  jamat: boolean,
+  gender: Gender
+): string[] {
+  if (status === "pending" || status === "excused") return [];
+  const hints: string[] = [];
+  if (!sunnah) hints.push("সুন্নত বাকি");
+  if (status === "ontime" && gender !== "female" && !jamat) {
+    hints.push("জামাত বাকি");
+  }
+  return hints;
+}
+
 interface PrayerCardListProps {
   userId: string;
   log: DailyPrayerLog;
@@ -203,7 +218,7 @@ export const PrayerCardList = memo(function PrayerCardList({
   return (
     <div className="space-y-3 px-3 pt-4 pb-8 sm:space-y-4 sm:px-4">
       {/* Muslim Bangla style quick filter chips */}
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+      <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {(
           [
             { id: "all", label: "সব আমল" },
@@ -292,6 +307,9 @@ export const PrayerCardList = memo(function PrayerCardList({
             const subDoneCount = (sunnah ? 1 : 0) + (jamat ? 1 : 0);
             const waqtPoints = calculateWaqtPoints(meta.key, log, gender);
             const waqtMaxPoints = getWaqtMaxPoints(meta.key);
+            const missingHints = !isExpanded
+              ? getMissingWaqtHints(status, sunnah, jamat, gender)
+              : [];
 
             return (
               <div
@@ -349,6 +367,14 @@ export const PrayerCardList = memo(function PrayerCardList({
                             {statusMeta.labelBn}
                           </span>
                         )}
+                        {missingHints.map((hint) => (
+                          <span
+                            key={hint}
+                            className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800"
+                          >
+                            {hint}
+                          </span>
+                        ))}
                       </div>
                       <p className="mt-0.5 truncate text-xs text-[#667068]">
                         {meta.fardRakatBn} · {meta.timeHintBn}

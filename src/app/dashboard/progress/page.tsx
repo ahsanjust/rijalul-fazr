@@ -10,6 +10,7 @@ import {
 } from "@/lib/scoring";
 import { FajrCampaignCard } from "@/components/progress/FajrCampaignCard";
 import { StatsGrid } from "@/components/progress/StatsGrid";
+import { ScoreTrendChart } from "@/components/progress/ScoreTrendChart";
 import { MonthlyHeatmap } from "@/components/progress/MonthlyHeatmap";
 import { WaqtProgressList } from "@/components/progress/WaqtProgressList";
 import { CategoryBreakdownCard } from "@/components/progress/CategoryBreakdownCard";
@@ -215,12 +216,18 @@ export default function ProgressPage() {
           <StatsGrid
             monthlyAveragePoints={data.monthlyAveragePoints ?? 0}
             monthlyAveragePercent={data.monthlyAveragePercent}
+            monthlyTotalPoints={data.monthlyTotalPoints ?? 0}
+            monthlyQazaCount={data.monthlyQazaCount ?? 0}
             fullDaysCount={data.fullDaysCount}
-            currentFajrStreak={data.currentFajrStreak}
-            bestFajrStreak={data.bestFajrStreak}
-            fajrGoalDays={data.fajrGoalDays}
             loggedDaysCount={data.loggedDaysCount}
           />
+
+          <ScoreTrendChart
+            month={data.month}
+            todayStr={data.todayStr}
+            days={data.days}
+          />
+
           <div className="grid gap-4 md:gap-5 lg:grid-cols-5 lg:items-stretch">
             <div className="lg:col-span-3">
               <MonthlyHeatmap
@@ -232,7 +239,10 @@ export default function ProgressPage() {
               />
             </div>
             <div className="lg:col-span-2">
-              <WaqtProgressList waqtStats={data.waqtStats} />
+              <WaqtProgressList
+                waqtStats={data.waqtStats}
+                gender={data.gender ?? "male"}
+              />
             </div>
           </div>
 

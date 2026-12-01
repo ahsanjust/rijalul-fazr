@@ -1,6 +1,71 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import type { Gender, UserProfile } from "@/types/amal";
+import {
+  calculateDailyPoints,
+  countCompletedWaqts,
+  isDayLogged,
+  isPrayerDone,
+} from "@/lib/scoring";
+import type { DailyPrayerLog, Gender, UserProfile } from "@/types/amal";
+
+export interface ProfileLifetimeSummary {
+  totalLoggedDays: number;
+  totalPoints: number;
+  totalFullDays: number;
+  totalFajrDays: number;
+  bestFajrStreak: number;
+}
+
+function addOneDay(dateStr: string): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  dt.setUTCDate(dt.getUTCDate() + 1);
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(
+    2,
+    "0"
+  )}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+}
+
+function computeProfileSummary(
+  logs: DailyPrayerLog[],
+  gender: Gender
+): ProfileLifetimeSummary {
+  let totalLoggedDays = 0;
+  let totalPoints = 0;
+  let totalFullDays = 0;
+  let totalFajrDays = 0;
+  let bestFajrStreak = 0;
+  let currentRun = 0;
+  let prevFajrDate = "";
+
+  for (const row of logs) {
+    if (isDayLogged(row)) {
+      totalLoggedDays += 1;
+      totalPoints += calculateDailyPoints(row, gender);
+    }
+    if (countCompletedWaqts(row) === 5) {
+      totalFullDays += 1;
+    }
+    if (isPrayerDone(row.fajr_status)) {
+      totalFajrDays += 1;
+      if (prevFajrDate && addOneDay(prevFajrDate) === row.log_date) {
+        currentRun += 1;
+      } else {
+        currentRun = 1;
+      }
+      prevFajrDate = row.log_date;
+      if (currentRun > bestFajrStreak) bestFajrStreak = currentRun;
+    }
+  }
+
+  return {
+    totalLoggedDays,
+    totalPoints,
+    totalFullDays,
+    totalFajrDays,
+    bestFajrStreak,
+  };
+}
 
 const DEFAULT_FAJR_GOAL_DAYS = 40;
 
@@ -76,7 +141,24 @@ export async function GET() {
     }
   }
 
-  return NextResponse.json({ profile, email: user.email ?? "" });
+  const genderForSummary: Gender =
+    profile.gender === "female" ? "female" : "male";
+  const { data: logsData } = await supabase
+    .from("prayer_logs")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("log_date", { ascending: true });
+
+  const summary = computeProfileSummary(
+    (logsData ?? []) as DailyPrayerLog[],
+    genderForSummary
+  );
+
+  return NextResponse.json({
+    profile,
+    email: user.email ?? "",
+    summary,
+  });
 }
 
 /**

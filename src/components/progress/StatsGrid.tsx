@@ -1,26 +1,23 @@
 import { memo } from "react";
-import { CalendarCheck2, Flame, Target, Trophy } from "lucide-react";
+import { Award, CalendarCheck2, Target, Trophy } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
-
 import { MAX_DAILY_POINTS } from "@/types/amal";
 
 interface StatsGridProps {
   monthlyAveragePoints: number;
   monthlyAveragePercent: number;
+  monthlyTotalPoints: number;
+  monthlyQazaCount: number;
   fullDaysCount: number;
-  currentFajrStreak: number;
-  bestFajrStreak: number;
-  fajrGoalDays: number;
   loggedDaysCount: number;
 }
 
 export const StatsGrid = memo(function StatsGrid({
   monthlyAveragePoints,
   monthlyAveragePercent,
+  monthlyTotalPoints,
+  monthlyQazaCount,
   fullDaysCount,
-  currentFajrStreak,
-  bestFajrStreak,
-  fajrGoalDays,
   loggedDaysCount,
 }: StatsGridProps) {
   return (
@@ -50,18 +47,25 @@ export const StatsGrid = memo(function StatsGrid({
       </div>
 
       <div className="mb-card p-3.5 sm:p-4">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
-          <Flame className="h-5 w-5" />
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-[#0e5b3a]">
+          <Award className="h-5 w-5" />
         </div>
         <p className="mt-3 text-xl font-bold text-[#1a241d] sm:text-2xl">
-          {toBanglaNumber(currentFajrStreak)} দিন
+          {toBanglaNumber(monthlyTotalPoints)} পয়েন্ট
         </p>
         <p className="mt-0.5 text-xs font-medium text-[#667068]">
-          রিজালুল-ফজর স্ট্রিক
+          মাসিক মোট পয়েন্ট
         </p>
-        <p className="mt-1 text-[11px] text-[#667068]">
-          সর্বোচ্চ {toBanglaNumber(bestFajrStreak)} দিন · লক্ষ্য{" "}
-          {toBanglaNumber(fajrGoalDays)} দিন
+        <p className="mt-1 text-[11px] font-medium text-[#667068]">
+          {monthlyQazaCount > 0 ? (
+            <span className="text-orange-700">
+              কাজা নামাজ: {toBanglaNumber(monthlyQazaCount)} ওয়াক্ত
+            </span>
+          ) : loggedDaysCount > 0 ? (
+            <span className="text-[#0e5b3a]">কাজা নামাজ: ০ ওয়াক্ত</span>
+          ) : (
+            "প্রতিদিন সর্বোচ্চ ৪৫"
+          )}
         </p>
       </div>
 
@@ -74,6 +78,9 @@ export const StatsGrid = memo(function StatsGrid({
         </p>
         <p className="mt-0.5 text-xs font-medium text-[#667068]">
           হিসাব রাখা দিন
+        </p>
+        <p className="mt-1 text-[11px] text-[#667068]">
+          সক্রিয় আমলের দিনসমূহ
         </p>
       </div>
     </div>

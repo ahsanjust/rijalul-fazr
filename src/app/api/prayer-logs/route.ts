@@ -43,6 +43,7 @@ export async function GET(request: NextRequest) {
       todayStr,
       log: createEmptyPrayerLog(dateStr),
       gender: "male" as Gender,
+      userName: "",
       fajrGoalDays: 40,
       weekCounts: Object.fromEntries(strip.map((d) => [d.date, 0])),
     });
@@ -54,6 +55,7 @@ export async function GET(request: NextRequest) {
       todayStr,
       log: createEmptyPrayerLog(dateStr),
       gender: "male" as Gender,
+      userName: "",
       fajrGoalDays: 40,
       weekCounts: Object.fromEntries(strip.map((d) => [d.date, 0])),
     });
@@ -79,7 +81,7 @@ export async function GET(request: NextRequest) {
       .maybeSingle(),
     supabase
       .from("profiles")
-      .select("gender, fajr_goal_days")
+      .select("full_name, gender, fajr_goal_days")
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -109,6 +111,7 @@ export async function GET(request: NextRequest) {
     todayStr,
     log,
     gender,
+    userName: profileRes.data?.full_name ?? "",
     fajrGoalDays: profileRes.data?.fajr_goal_days ?? 40,
     weekCounts,
   });

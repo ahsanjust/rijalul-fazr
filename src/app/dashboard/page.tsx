@@ -20,6 +20,7 @@ interface DailyApiResponse {
   todayStr?: string;
   log: DailyPrayerLog;
   gender: Gender;
+  userName?: string;
   fajrGoalDays: number;
   weekCounts: Record<string, number>;
 }
@@ -47,6 +48,9 @@ export default function DashboardTodayPage() {
   );
   const [gender, setGender] = useState<Gender>(
     () => boot.cached?.gender ?? "male"
+  );
+  const [userName, setUserName] = useState(
+    () => boot.cached?.userName ?? ""
   );
   const [weekCounts, setWeekCounts] = useState<Record<string, number>>(
     () => boot.cached?.weekCounts ?? {}
@@ -166,6 +170,7 @@ export default function DashboardTodayPage() {
 
         setLog(json.log);
         setGender(json.gender);
+        if (typeof json.userName === "string") setUserName(json.userName);
         if (json.userId) setUserId(json.userId);
         setWeekCounts(json.weekCounts ?? {});
       } finally {
@@ -192,6 +197,7 @@ export default function DashboardTodayPage() {
       if (cached) {
         setLog(cached.log);
         setGender(cached.gender);
+        if (typeof cached.userName === "string") setUserName(cached.userName);
         setWeekCounts(cached.weekCounts ?? {});
         setLoading(false);
       } else {
@@ -258,6 +264,7 @@ export default function DashboardTodayPage() {
         dailyPoints={dailyPoints}
         dailyScore={dailyScore}
         weekCounts={weekCounts}
+        userName={userName}
       />
 
       {loading ? (

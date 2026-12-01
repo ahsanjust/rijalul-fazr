@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { verifyAdminSession } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { BottomNav } from "@/components/BottomNav";
+import { BottomNav, DesktopTopNav } from "@/components/BottomNav";
 import { SetupBanner } from "@/components/SetupBanner";
 
 async function DashboardAuthGate({
@@ -43,7 +43,8 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-[#f5f3ec] pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-28">
+    <div className="min-h-screen bg-[#f5f3ec] pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-28 lg:pb-12">
+      <DesktopTopNav />
       <div className="mx-auto w-full max-w-lg md:max-w-3xl lg:max-w-5xl">
         <Suspense
           fallback={

@@ -81,8 +81,10 @@ export async function GET(request: NextRequest) {
     totalDays: 0,
     completedDays: 0,
     jamatDays: 0,
+    ontimeDays: 0,
     completionPercent: 0,
     jamatPercent: 0,
+    ontimePercent: 0,
   }));
 
   const emptyCategoryStats: CategoryProgressStat[] = [
@@ -118,8 +120,11 @@ export async function GET(request: NextRequest) {
 
   const emptyResponse: AnalyticsApiResponse = {
     month: monthMatch,
+    gender: "male",
     monthlyAveragePoints: 0,
     monthlyAveragePercent: 0,
+    monthlyTotalPoints: 0,
+    monthlyQazaCount: 0,
     fullDaysCount: 0,
     currentFajrStreak: 0,
     bestFajrStreak: 0,
@@ -209,6 +214,7 @@ export async function GET(request: NextRequest) {
   let fajrCompletedDays = 0;
   let fullDaysCount = 0;
   let loggedDaysCount = 0;
+  let monthlyQazaCount = 0;
   const extraCounts: Record<ExtraAmalKey, number> = {
     quran_recitation: 0,
     hadith_reading: 0,
@@ -233,6 +239,11 @@ export async function GET(request: NextRequest) {
       salahPointsSum += calculateSalahPoints(row, gender);
       fajrPointsSum += calculateWaqtPoints("fajr", row, gender);
       if (isPrayerDone(row.fajr_status)) fajrCompletedDays += 1;
+      for (const meta of PRAYER_METADATA) {
+        if (row[getStatusField(meta.key)] === "qaza") {
+          monthlyQazaCount += 1;
+        }
+      }
       if (row.quran_recitation) extraCounts.quran_recitation += 1;
       if (row.hadith_reading) extraCounts.hadith_reading += 1;
       if (row.nafl_prayer) extraCounts.nafl_prayer += 1;
@@ -332,12 +343,14 @@ export async function GET(request: NextRequest) {
   const waqtStats: WaqtProgressStat[] = PRAYER_METADATA.map((meta) => {
     let completedDays = 0;
     let jamatDays = 0;
+    let ontimeDays = 0;
     for (const row of monthLogs) {
       const status = row[getStatusField(meta.key)] as PrayerStatus;
       const jamat = Boolean(row[getJamatField(meta.key)]);
       if (isPrayerDone(status)) {
         completedDays += 1;
         if (jamat) jamatDays += 1;
+        if (status === "ontime" || status === "excused") ontimeDays += 1;
       }
     }
     const totalDays = loggedDaysCount > 0 ? loggedDaysCount : elapsedDays;
@@ -347,10 +360,13 @@ export async function GET(request: NextRequest) {
       totalDays,
       completedDays,
       jamatDays,
+      ontimeDays,
       completionPercent:
         totalDays > 0 ? Math.round((completedDays / divisorForWaqt) * 100) : 0,
       jamatPercent:
         totalDays > 0 ? Math.round((jamatDays / divisorForWaqt) * 100) : 0,
+      ontimePercent:
+        totalDays > 0 ? Math.round((ontimeDays / divisorForWaqt) * 100) : 0,
     };
   });
 
@@ -391,8 +407,11 @@ export async function GET(request: NextRequest) {
 
   const responsePayload: AnalyticsApiResponse = {
     month: monthMatch,
+    gender,
     monthlyAveragePoints,
     monthlyAveragePercent,
+    monthlyTotalPoints: pointsSum,
+    monthlyQazaCount,
     fullDaysCount,
     currentFajrStreak,
     bestFajrStreak,

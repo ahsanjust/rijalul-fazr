@@ -1,7 +1,7 @@
 import { memo } from "react";
-import { CloudSun, Moon, Sun, Sunrise, Sunset, Users } from "lucide-react";
+import { Clock, CloudSun, Moon, Sun, Sunrise, Sunset, Users } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
-import { PrayerName, WaqtProgressStat } from "@/types/amal";
+import { Gender, PrayerName, WaqtProgressStat } from "@/types/amal";
 
 const PRAYER_ICONS: Record<PrayerName, typeof Sunrise> = {
   fajr: Sunrise,
@@ -13,19 +13,27 @@ const PRAYER_ICONS: Record<PrayerName, typeof Sunrise> = {
 
 interface WaqtProgressListProps {
   waqtStats: WaqtProgressStat[];
+  gender?: Gender;
 }
 
 export const WaqtProgressList = memo(function WaqtProgressList({
   waqtStats,
+  gender = "male",
 }: WaqtProgressListProps) {
+  const isFemale = gender === "female";
+
   return (
     <section className="mb-card h-full p-4 sm:p-5">
       <h2 className="text-lg font-bold text-[#1a241d]">ফরজ নামাজ</h2>
-      <p className="mt-0.5 text-xs text-[#667068]">জামাতসহ হিসাব</p>
+      <p className="mt-0.5 text-xs text-[#667068]">
+        {isFemale ? "সময়মতো আদায়সহ হিসাব" : "জামাত ও সময়মতো আদায়ের হিসাব"}
+      </p>
 
       <div className="mt-4 space-y-4">
         {waqtStats.map((stat) => {
           const Icon = PRAYER_ICONS[stat.key];
+          const ontimePercent = stat.ontimePercent ?? stat.completionPercent;
+
           return (
             <div key={stat.key} className="flex items-start gap-2.5 sm:gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a] sm:h-11 sm:w-11">
@@ -55,9 +63,23 @@ export const WaqtProgressList = memo(function WaqtProgressList({
                   />
                 </div>
 
-                <div className="mt-1.5 flex items-center gap-1 text-xs text-[#667068]">
-                  <Users className="h-3.5 w-3.5" />
-                  <span>জামাতে {toBanglaNumber(stat.jamatPercent)}%</span>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#667068]">
+                  {isFemale ? (
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5" />
+                      সময়মতো {toBanglaNumber(ontimePercent)}%
+                    </span>
+                  ) : (
+                    <>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3.5 w-3.5" />
+                        জামাতে {toBanglaNumber(stat.jamatPercent)}%
+                      </span>
+                      <span className="text-[11px] opacity-80">
+                        · সময়মতো {toBanglaNumber(ontimePercent)}%
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
