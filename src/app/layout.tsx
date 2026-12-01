@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri } from "next/font/google";
+import { PwaRegistrar } from "@/components/PwaRegistrar";
 import "./globals.css";
 
 const hindSiliguri = Hind_Siliguri({
@@ -14,9 +15,12 @@ export const metadata: Metadata = {
     "JUST Islamic Knowledge Seekers' Society (JUST IKSS)-এর ৫ ওয়াক্ত নামাজ, সুন্নত, জামাত ও ফজর আমলের সহজ বাংলা সঙ্গী।",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: [{ url: "/icon", type: "image/png" }],
+    icon: [
+      { url: "/icon", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512", sizes: "512x512", type: "image/png" },
+    ],
     shortcut: [{ url: "/icon", type: "image/png" }],
-    apple: [{ url: "/icon", type: "image/png" }],
+    apple: [{ url: "/icon", sizes: "192x192", type: "image/png" }],
   },
 };
 
@@ -44,6 +48,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body className="min-h-full bg-[#f5f3ec] text-[#1a241d] flex flex-col">
+        <PwaRegistrar />
         {children}
       </body>
     </html>
