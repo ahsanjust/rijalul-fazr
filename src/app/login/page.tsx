@@ -182,11 +182,11 @@ export default function LoginPage() {
           fill
           priority
           sizes="100vw"
-          className="object-cover object-[center_45%] opacity-55"
+          className="object-cover object-[center_58%] opacity-45"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#072f1d]/74 via-[#0b472d]/58 to-[#0e5b3a]/78"
+          className="absolute inset-0 bg-gradient-to-b from-[#072f1d]/80 via-[#0b472d]/62 to-[#0e5b3a]/82"
         />
 
         <div className="relative z-10 mx-auto max-w-md lg:max-w-3xl">
