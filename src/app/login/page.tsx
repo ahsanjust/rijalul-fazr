@@ -20,7 +20,7 @@ function getNextPath(): string {
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<"login" | "signup" | "reset">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -98,6 +98,22 @@ export default function LoginPage() {
         }
         router.push(targetPath);
         router.refresh();
+      } else if (mode === "reset") {
+        const { error } = await supabase.auth.resetPasswordForEmail(
+          email.trim(),
+          {
+            redirectTo: `${window.location.origin}/auth/callback?next=/dashboard/me#password`,
+          }
+        );
+        if (error) {
+          setErrorMsg(
+            "পাসওয়ার্ড সেট/রিসেট লিংক পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।"
+          );
+          return;
+        }
+        setInfoMsg(
+          "আপনার ইমেইলে একটি পাসওয়ার্ড সেট/রিসেট লিংক পাঠানো হয়েছে! লিংকটিতে ক্লিক করলেই আপনি নতুন পাসওয়ার্ড সেট করতে পারবেন।"
+        );
       } else {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -110,7 +126,24 @@ export default function LoginPage() {
           },
         });
         if (error) {
-          setErrorMsg(error.message || "অ্যাকাউন্ট তৈরি করা যায়নি।");
+          const msg = (error.message || "").toLowerCase();
+          if (msg.includes("already") || msg.includes("registered")) {
+            setErrorMsg(
+              "এই ইমেইল দিয়ে ইতিমধ্যেই অ্যাকাউন্ট (অথবা গুগল লগইন) খোলা আছে। 'গুগল দিয়ে প্রবেশ করুন' চাপুন অথবা নিচ থেকে পাসওয়ার্ড সেট/রিসেট করুন।"
+            );
+          } else {
+            setErrorMsg(error.message || "অ্যাকাউন্ট তৈরি করা যায়নি।");
+          }
+          return;
+        }
+        if (
+          data.user &&
+          Array.isArray(data.user.identities) &&
+          data.user.identities.length === 0
+        ) {
+          setErrorMsg(
+            "এই ইমেইলটি আগে থেকেই নিবন্ধিত (সম্ভবত গুগল দিয়ে)। 'গুগল দিয়ে প্রবেশ করুন' চাপুন অথবা নিচ থেকে পাসওয়ার্ড সেট/রিসেট করুন।"
+          );
           return;
         }
         if (data.session) {
@@ -118,7 +151,7 @@ export default function LoginPage() {
           router.refresh();
         } else {
           setInfoMsg(
-            "অ্যাকাউন্ট তৈরি হয়েছে! আপনার ইমেইল ইনবক্সে ভেরিফিকেশন লিংক পাঠানো হলে তা কনফার্ম করে লগইন করুন।"
+            "অ্যাকাউন্ট তৈরি হয়েছে! আপনার ইমেইল ইনবক্সে যাচাইকরণ লিংক পাঠানো হলে তা নিশ্চিত করে লগইন করুন।"
           );
         }
       }
@@ -285,23 +318,59 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-[#1a241d]">
-                পাসওয়ার্ড
-              </label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#667068]" />
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
-                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-[#0e5b3a] focus:bg-white"
-                />
+            {mode !== "reset" && (
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label className="block text-sm font-medium text-[#1a241d]">
+                    পাসওয়ার্ড
+                  </label>
+                  {mode === "login" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode("reset");
+                        setErrorMsg(null);
+                        setInfoMsg(null);
+                      }}
+                      className="text-[11px] font-semibold text-[#0e5b3a] hover:underline"
+                    >
+                      পাসওয়ার্ড ভুলে গেছেন / সেট করুন?
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#667068]" />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
+                    className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-[#0e5b3a] focus:bg-white"
+                  />
+                </div>
               </div>
-            </div>
+            )}
+
+            {mode === "reset" && (
+              <div className="rounded-xl border border-[#d8ebdf] bg-[#e7f3ec] p-3 text-xs leading-relaxed text-[#1a241d]">
+                <p>
+                  আগে গুগল দিয়ে লগইন করে থাকলে বা পাসওয়ার্ড ভুলে গেলে আপনার ইমেইল দিন—আমরা পাসওয়ার্ড সেট করার লিংক পাঠিয়ে দেব।
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("login");
+                    setErrorMsg(null);
+                    setInfoMsg(null);
+                  }}
+                  className="mt-1.5 font-semibold text-[#0e5b3a] underline"
+                >
+                  ← পাসওয়ার্ড দিয়ে লগইনে ফিরুন
+                </button>
+              </div>
+            )}
 
             {errorMsg && (
               <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
@@ -325,8 +394,10 @@ export default function LoginPage() {
                 {loading
                   ? "অপেক্ষা করুন..."
                   : mode === "login"
-                  ? "বিসমিল্লাহ, প্রবেশ করুন"
-                  : "বিসমিল্লাহ, অ্যাকাউন্ট খুলুন"}
+                    ? "বিসমিল্লাহ, প্রবেশ করুন"
+                    : mode === "reset"
+                      ? "পাসওয়ার্ড সেট লিংক পাঠান"
+                      : "বিসমিল্লাহ, অ্যাকাউন্ট খুলুন"}
               </span>
               <ArrowRight className="h-4 w-4" />
             </button>

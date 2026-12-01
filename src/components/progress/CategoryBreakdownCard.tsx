@@ -41,14 +41,9 @@ export const CategoryBreakdownCard = memo(function CategoryBreakdownCard({
 
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-x-2 text-[13px] sm:text-sm">
-                  <div className="min-w-0">
-                    <span className="font-bold text-[#1a241d]">
-                      {stat.labelBn}
-                    </span>
-                    <span className="ml-1.5 text-[11px] text-[#667068]">
-                      · {stat.subtitleBn}
-                    </span>
-                  </div>
+                  <span className="font-bold text-[#1a241d]">
+                    {stat.labelBn}
+                  </span>
                   <span className="font-semibold text-[#667068]">
                     {rightSummary} ·{" "}
                     <span className="text-[#1a241d]">
@@ -65,6 +60,10 @@ export const CategoryBreakdownCard = memo(function CategoryBreakdownCard({
                     }}
                   />
                 </div>
+
+                <p className="mt-1 text-[11px] text-[#667068]">
+                  {stat.subtitleBn}
+                </p>
               </div>
             </div>
           );

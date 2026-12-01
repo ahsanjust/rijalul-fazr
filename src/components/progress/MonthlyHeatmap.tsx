@@ -62,7 +62,7 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
     : null;
 
   return (
-    <section className="mb-card p-4 sm:p-5">
+    <section className="mb-card h-full p-4 sm:p-5">
       <h2 className="text-lg font-bold text-[#1a241d]">মাসের চিত্র</h2>
       <p className="mt-0.5 text-xs text-[#667068]">
         যেকোনো দিনে ট্যাপ করে সেই দিনের ৫ ওয়াক্তের হিসাব দেখুন

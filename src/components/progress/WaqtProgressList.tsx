@@ -19,7 +19,7 @@ export const WaqtProgressList = memo(function WaqtProgressList({
   waqtStats,
 }: WaqtProgressListProps) {
   return (
-    <section className="mb-card p-4 sm:p-5">
+    <section className="mb-card h-full p-4 sm:p-5">
       <h2 className="text-lg font-bold text-[#1a241d]">ফরজ নামাজ</h2>
       <p className="mt-0.5 text-xs text-[#667068]">জামাতসহ হিসাব</p>
 

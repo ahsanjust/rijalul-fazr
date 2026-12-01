@@ -24,6 +24,7 @@ import { getCache, invalidatePrefix, setCache } from "@/lib/clientCache";
 import { toBanglaNumber } from "@/lib/scoring";
 import { PersonalAmalsAndBackup } from "@/components/me/PersonalAmalsAndBackup";
 import { InstallAndGuideCard } from "@/components/InstallAppCard";
+import { PasswordManagerCard } from "@/components/me/PasswordManagerCard";
 import type { Gender, UserProfile } from "@/types/amal";
 
 const GOAL_PRESETS = [30, 40, 60, 90];
@@ -551,6 +552,9 @@ export function ProfileView() {
               })}
             </div>
           </section>
+
+          {/* Password Setup / Change (supports Google users adding password login) */}
+          <PasswordManagerCard />
 
           {/* Account */}
           <section className="mb-card p-5">

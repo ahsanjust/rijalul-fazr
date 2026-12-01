@@ -9,10 +9,15 @@ const hindSiliguri = Hind_Siliguri({
 });
 
 export const metadata: Metadata = {
-  title: "ফজর ক্যাম্পেইনস | ৫ ওয়াক্ত নামাজ ও আমলের মুহাসাবা",
+  title: "রিজালুল-ফজর | JUST IKSS — ৫ ওয়াক্ত নামাজ ও আমল",
   description:
-    "প্রতিদিনের ৫ ওয়াক্ত নামাজ, সুন্নত, জামাত ও ফজর ক্যাম্পেইন ধারাবাহিকতা ট্র্যাক করার সহজ বাংলা অ্যাপ।",
+    "JUST Islamic Knowledge Seekers' Society (JUST IKSS)-এর ৫ ওয়াক্ত নামাজ, সুন্নত, জামাত ও ফজর আমলের সহজ বাংলা সঙ্গী।",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/icon", type: "image/png" }],
+    shortcut: [{ url: "/icon", type: "image/png" }],
+    apple: [{ url: "/icon", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {

@@ -213,7 +213,7 @@ export default function ProgressPage() {
             fajrGoalDays={data.fajrGoalDays}
             loggedDaysCount={data.loggedDaysCount}
           />
-          <div className="grid gap-4 md:gap-5 lg:grid-cols-5 lg:items-start">
+          <div className="grid gap-4 md:gap-5 lg:grid-cols-5 lg:items-stretch">
             <div className="lg:col-span-3">
               <MonthlyHeatmap
                 key={data.month}
@@ -223,15 +223,29 @@ export default function ProgressPage() {
                 todayStr={data.todayStr}
               />
             </div>
-            <div className="space-y-4 lg:col-span-2">
+            <div className="lg:col-span-2">
               <WaqtProgressList waqtStats={data.waqtStats} />
-              {data.categoryStats && data.categoryStats.length > 0 && (
-                <CategoryBreakdownCard categoryStats={data.categoryStats} />
-              )}
             </div>
           </div>
 
-          <LeaderboardCard leaderboard={leaderboard} />
+          <div className="grid gap-4 md:gap-5 lg:grid-cols-5 lg:items-start">
+            {data.categoryStats && data.categoryStats.length > 0 && (
+              <div
+                className={
+                  leaderboard && leaderboard.totalParticipants > 0
+                    ? "lg:col-span-2"
+                    : "lg:col-span-5"
+                }
+              >
+                <CategoryBreakdownCard categoryStats={data.categoryStats} />
+              </div>
+            )}
+            {leaderboard && leaderboard.totalParticipants > 0 && (
+              <div className="lg:col-span-3">
+                <LeaderboardCard leaderboard={leaderboard} />
+              </div>
+            )}
+          </div>
         </>
       )}
     </div>
