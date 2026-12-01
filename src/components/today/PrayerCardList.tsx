@@ -526,7 +526,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                   </p>
                 </div>
                 <p className="text-[11px] font-medium text-[#667068]">
-                  সূত্র: {FAZR_AMAL[activeAmal].referenceBn}
+                  সূত্র: {FAZR_AMAL[activeAmal].sourceBn}
                 </p>
               </div>
             </div>

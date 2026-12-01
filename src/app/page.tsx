@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -36,12 +37,21 @@ async function HomeCta() {
 
   if (isSupabaseConfigured()) {
     try {
-      const supabase = await createClient();
-      if (supabase) {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        signedIn = Boolean(user);
+      const cookieStore = await cookies();
+      const hasAuthCookie = cookieStore
+        .getAll()
+        .some(
+          (c) => c.name.startsWith("sb-") && c.name.includes("auth-token")
+        );
+
+      if (hasAuthCookie) {
+        const supabase = await createClient();
+        if (supabase) {
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+          signedIn = Boolean(user);
+        }
       }
     } catch {
       signedIn = false;

@@ -280,6 +280,15 @@ html[data-theme="dark"] .text-stone-600 {
   color: #9eb3a5;
 }
 
+/* Gold accents need a lighter tint on dark amber surfaces */
+html[data-theme="dark"] .text-\[\#8a6d12\] {
+  color: #f0d47c;
+}
+
+html[data-theme="dark"] .text-\[\#c59b27\] {
+  color: #e5c467;
+}
+
 html[data-theme="dark"] option {
   background-color: #13211a;
   color: #ebf2ed;

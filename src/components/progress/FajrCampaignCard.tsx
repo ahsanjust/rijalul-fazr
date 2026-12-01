@@ -4,16 +4,21 @@ import { memo, useEffect, useState } from "react";
 import { Check, Copy, Flame, Moon, Trophy } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
 
-function fallbackCopy(text: string): void {
-  const area = document.createElement("textarea");
-  area.value = text;
-  area.setAttribute("readonly", "");
-  area.style.position = "fixed";
-  area.style.opacity = "0";
-  document.body.appendChild(area);
-  area.select();
-  document.execCommand("copy");
-  document.body.removeChild(area);
+function fallbackCopy(text: string): boolean {
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const copied = document.execCommand("copy");
+    document.body.removeChild(area);
+    return copied;
+  } catch {
+    return false;
+  }
 }
 
 interface FajrCampaignCardProps {
@@ -45,16 +50,19 @@ export const FajrCampaignCard = memo(function FajrCampaignCard({
   async function handleCopySummary() {
     const summary = `আলহামদুলিল্লাহ! রিজালুল-ফজর (JUST IKSS)-এ আমার টানা ফজর স্ট্রিক: ${toBanglaNumber(streak)} দিন (লক্ষ্য: ${toBanglaNumber(goal)} দিন)`;
 
+    let copiedOk = false;
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(summary);
-      } else {
-        fallbackCopy(summary);
+        copiedOk = true;
       }
     } catch {
-      fallbackCopy(summary);
+      copiedOk = false;
     }
 
+    if (!copiedOk) fallbackCopy(summary);
+
+    // Always confirm: the fallback is the best effort available in this browser.
     setCopied(true);
   }
 
