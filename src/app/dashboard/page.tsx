@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import {
   calculateDailyPoints,
   countCompletedWaqts,
@@ -14,6 +15,11 @@ import {
   invalidatePrefix,
   setCache,
 } from "@/lib/clientCache";
+import {
+  clearPendingLog,
+  readPendingLog,
+  writePendingLog,
+} from "@/lib/pendingLogs";
 
 interface DailyApiResponse {
   userId?: string;
@@ -56,62 +62,106 @@ export default function DashboardTodayPage() {
     () => boot.cached?.weekCounts ?? {}
   );
   const [loading, setLoading] = useState(!boot.cached);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [savingState, setSavingState] = useState<
     "idle" | "saving" | "saved" | "error"
   >("idle");
 
   const pendingLogRef = useRef<DailyPrayerLog | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const saveSeqRef = useRef(0);
+  const seqByDateRef = useRef<Map<string, number>>(new Map());
+  const userIdRef = useRef(userId);
+  const activeLogRef = useRef(log);
   const aliveRef = useRef(true);
 
-  const persistLog = useCallback(async (logToSave: DailyPrayerLog) => {
-    const seq = saveSeqRef.current + 1;
-    saveSeqRef.current = seq;
+  useEffect(() => {
+    userIdRef.current = userId;
+    activeLogRef.current = log;
+  }, [userId, log]);
 
-    if (aliveRef.current) setSavingState("saving");
+  const persistLog = useCallback(
+    async (logToSave: DailyPrayerLog, ownerId?: string) => {
+      const targetDate = logToSave.log_date;
+      if (!targetDate) return;
 
-    try {
-      const res = await fetch("/api/prayer-logs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(logToSave),
-        keepalive: true,
-      });
+      const effectiveUserId = ownerId ?? userIdRef.current;
+      const nextSeq = (seqByDateRef.current.get(targetDate) ?? 0) + 1;
+      seqByDateRef.current.set(targetDate, nextSeq);
 
-      if (!res.ok) {
-        if (aliveRef.current && seq === saveSeqRef.current) {
+      // Keep a local draft until the server confirms persistence.
+      writePendingLog(effectiveUserId, logToSave);
+      if (aliveRef.current && activeLogRef.current.log_date === targetDate) {
+        setSavingState("saving");
+      }
+
+      try {
+        const res = await fetch("/api/prayer-logs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(logToSave),
+          keepalive: true,
+        });
+
+        const isLatestForDate =
+          seqByDateRef.current.get(targetDate) === nextSeq;
+
+        if (!res.ok) {
+          if (
+            aliveRef.current &&
+            isLatestForDate &&
+            activeLogRef.current.log_date === targetDate
+          ) {
+            setSavingState("error");
+          }
+          return;
+        }
+
+        const json = (await res.json()) as { log?: DailyPrayerLog };
+
+        if (isLatestForDate) {
+          clearPendingLog(effectiveUserId, targetDate);
+        }
+
+        if (json.log && isLatestForDate) {
+          const dateKey = `daily:${targetDate}`;
+          const cached = getCache<DailyApiResponse>(dateKey)?.data;
+          if (cached) {
+            setCache(dateKey, {
+              ...cached,
+              log: json.log,
+              weekCounts: {
+                ...cached.weekCounts,
+                [targetDate]: countCompletedWaqts(json.log),
+              },
+            });
+          }
+        }
+
+        invalidatePrefix("analytics:");
+        invalidatePrefix("leaderboard:");
+
+        if (
+          aliveRef.current &&
+          isLatestForDate &&
+          activeLogRef.current.log_date === targetDate
+        ) {
+          setSavingState("saved");
+        }
+      } catch {
+        const isLatestForDate =
+          seqByDateRef.current.get(targetDate) === nextSeq;
+        if (
+          aliveRef.current &&
+          isLatestForDate &&
+          activeLogRef.current.log_date === targetDate
+        ) {
           setSavingState("error");
         }
-        return;
       }
-
-      const json = (await res.json()) as { log?: DailyPrayerLog };
-      if (seq !== saveSeqRef.current) return; // a newer save won the race
-
-      if (json.log) {
-        const dateKey = `daily:${logToSave.log_date}`;
-        const cached = getCache<DailyApiResponse>(dateKey)?.data;
-        if (cached) {
-          setCache(dateKey, {
-            ...cached,
-            log: json.log,
-            weekCounts: {
-              ...cached.weekCounts,
-              [logToSave.log_date]: countCompletedWaqts(json.log),
-            },
-          });
-        }
-      }
-
-      invalidatePrefix("analytics:");
-      if (aliveRef.current) setSavingState("saved");
-    } catch {
-      if (aliveRef.current && seq === saveSeqRef.current) {
-        setSavingState("error");
-      }
-    }
-  }, []);
+    },
+    []
+  );
 
   const flushPendingSave = useCallback(() => {
     if (saveTimerRef.current) {
@@ -124,55 +174,106 @@ export default function DashboardTodayPage() {
     void persistLog(pending);
   }, [persistLog]);
 
+  // Flush any debounced edits on unmount, tab switch, or page close, and retry
+  // locally buffered logs when connectivity returns.
   useEffect(() => {
     aliveRef.current = true;
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        flushPendingSave();
+      }
+    };
+    const handlePageHide = () => {
+      flushPendingSave();
+    };
+    const handleOnline = () => {
+      const currentDate = activeLogRef.current.log_date;
+      if (!currentDate) return;
+      const unsynced = readPendingLog(userIdRef.current, currentDate);
+      if (unsynced) {
+        void persistLog(unsynced, userIdRef.current);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("online", handleOnline);
+
     return () => {
       aliveRef.current = false;
-      // Flush any debounced tap so leaving the tab never loses a change.
-      if (saveTimerRef.current) {
-        clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = null;
-      }
-      const pending = pendingLogRef.current;
-      pendingLogRef.current = null;
-      if (pending) void persistLog(pending);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("online", handleOnline);
+      flushPendingSave();
     };
-  }, [persistLog]);
+  }, [flushPendingSave, persistLog]);
 
   useEffect(() => {
     let active = true;
-
-    const seqAtStart = saveSeqRef.current;
+    const requestedDate = selectedDate;
+    const seqAtStart = requestedDate
+      ? seqByDateRef.current.get(requestedDate) ?? 0
+      : -1;
 
     async function load() {
+      setLoadError(null);
       try {
-        const query = selectedDate ? `?date=${selectedDate}` : "";
+        const query = requestedDate ? `?date=${requestedDate}` : "";
         const res = await fetch(`/api/prayer-logs${query}`, {
           cache: "no-store",
         });
-        if (!res.ok) return;
+
+        if (!res.ok) {
+          if (active && !getCache<DailyApiResponse>(`daily:${requestedDate}`)) {
+            setLoadError("আজকের হিসাব লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
+          }
+          return;
+        }
 
         const json = (await res.json()) as DailyApiResponse;
         if (!active) return;
+
+        const loadedDate = json.log.log_date;
+        const resolvedUserId = json.userId ?? userIdRef.current;
 
         if (json.todayStr) {
           setTodayStr(json.todayStr);
           setCache(META_KEY, json);
         }
-        if (!selectedDate) setSelectedDate(json.log.log_date);
-        setCache(`daily:${json.log.log_date}`, json);
+        if (!selectedDate) setSelectedDate(loadedDate);
+        setCache(`daily:${loadedDate}`, json);
 
-        // Never clobber an optimistic edit: skip when a save is queued for this
-        // date, or when one started/finished while this request was in flight.
+        if (json.userId) setUserId(json.userId);
+        if (typeof json.userName === "string") setUserName(json.userName);
+        setGender(json.gender);
+
+        // If an earlier offline/interrupted edit is buffered locally for this date,
+        // keep it instead of overwriting with older server state and re-sync it now.
+        const localDraft = readPendingLog(resolvedUserId, loadedDate);
         const pendingDate = pendingLogRef.current?.log_date;
-        if (pendingDate === json.log.log_date) return;
-        if (seqAtStart !== saveSeqRef.current) return;
+        const seqNow = seqByDateRef.current.get(loadedDate) ?? 0;
+
+        if (pendingDate === loadedDate || (seqAtStart >= 0 && seqNow !== seqAtStart)) {
+          return;
+        }
+
+        if (localDraft) {
+          setLog(localDraft);
+          setWeekCounts({
+            ...(json.weekCounts ?? {}),
+            [loadedDate]: countCompletedWaqts(localDraft),
+          });
+          void persistLog(localDraft, resolvedUserId);
+          return;
+        }
 
         setLog(json.log);
-        setGender(json.gender);
-        if (typeof json.userName === "string") setUserName(json.userName);
-        if (json.userId) setUserId(json.userId);
         setWeekCounts(json.weekCounts ?? {});
+      } catch {
+        if (active && !getCache<DailyApiResponse>(`daily:${requestedDate}`)) {
+          setLoadError("নেটওয়ার্ক সমস্যার কারণে তথ্য লোড করা যায়নি।");
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -182,25 +283,37 @@ export default function DashboardTodayPage() {
     return () => {
       active = false;
     };
-  }, [selectedDate]);
+  }, [selectedDate, reloadNonce, persistLog]);
 
   const handleSelectDate = useCallback(
     (date: string) => {
       if (!date || date === selectedDate) return;
 
-      // Make sure edits on the previous date are on their way to the server.
+      // Flush edits for the previous date before switching.
       flushPendingSave();
+      setLoadError(null);
 
       const cached = getCache<DailyApiResponse>(`daily:${date}`)?.data;
+      const localDraft = readPendingLog(userIdRef.current, date);
       setSelectedDate(date);
 
-      if (cached) {
+      if (localDraft) {
+        setLog(localDraft);
+        setWeekCounts((prev) => ({
+          ...prev,
+          [date]: countCompletedWaqts(localDraft),
+        }));
+        setLoading(false);
+      } else if (cached) {
         setLog(cached.log);
         setGender(cached.gender);
         if (typeof cached.userName === "string") setUserName(cached.userName);
         setWeekCounts(cached.weekCounts ?? {});
         setLoading(false);
       } else {
+        // Clear stale log while loading so another day's values can never be saved into this date.
+        setLog(createEmptyPrayerLog(""));
+        setSavingState("idle");
         setLoading(true);
       }
     },
@@ -209,6 +322,8 @@ export default function DashboardTodayPage() {
 
   const handleChangeLog = useCallback(
     (updated: DailyPrayerLog) => {
+      if (!updated.log_date) return;
+
       const nextPoints = calculateDailyPoints(updated, gender);
       const nextScore = pointsToPercent(nextPoints);
       const nextCompleted = countCompletedWaqts(updated);
@@ -218,7 +333,9 @@ export default function DashboardTodayPage() {
         daily_score: nextScore,
       };
 
-      // Optimistic paint first — taps must feel instant.
+      // Persist immediately in localStorage draft + optimistic memory state so
+      // even an instant crash or dropped network never loses the user's tap.
+      writePendingLog(userIdRef.current, optimistic);
       setLog(optimistic);
       setWeekCounts((prev) => ({
         ...prev,
@@ -240,7 +357,6 @@ export default function DashboardTodayPage() {
         });
       }
 
-      // Coalesce rapid taps into one request.
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       saveTimerRef.current = setTimeout(() => {
         saveTimerRef.current = null;
@@ -250,9 +366,22 @@ export default function DashboardTodayPage() {
     [flushPendingSave, gender]
   );
 
+  const handleRetrySave = useCallback(() => {
+    const current = pendingLogRef.current ?? activeLogRef.current;
+    if (!current.log_date) return;
+    pendingLogRef.current = null;
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    void persistLog(current, userIdRef.current);
+  }, [persistLog]);
+
   const completedCount = countCompletedWaqts(log);
   const dailyPoints = calculateDailyPoints(log, gender);
   const dailyScore = pointsToPercent(dailyPoints);
+  const logMatchesSelection =
+    Boolean(log.log_date) && (!selectedDate || log.log_date === selectedDate);
 
   return (
     <div>
@@ -271,6 +400,28 @@ export default function DashboardTodayPage() {
         <div className="space-y-3 px-4 pt-4">
           <div className="mb-card h-80 animate-pulse bg-white/70 p-4" />
         </div>
+      ) : loadError || !logMatchesSelection ? (
+        <div className="px-4 pt-4">
+          <div className="mb-card p-6 text-center">
+            <p className="text-sm font-bold text-[#1a241d]">
+              {loadError ?? "তথ্য লোড করা যায়নি"}
+            </p>
+            <p className="mt-1 text-xs text-[#667068]">
+              আপনার পূর্বের সংরক্ষিত হিসাব সুরক্ষিত রাখতে ডাটা পুনরায় লোড করুন।
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setReloadNonce((n) => n + 1);
+              }}
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#0e5b3a] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0b492e]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              আবার লোড করুন
+            </button>
+          </div>
+        </div>
       ) : (
         <PrayerCardList
           userId={userId}
@@ -278,6 +429,7 @@ export default function DashboardTodayPage() {
           gender={gender}
           savingState={savingState}
           onChangeLog={handleChangeLog}
+          onRetrySave={handleRetrySave}
         />
       )}
     </div>

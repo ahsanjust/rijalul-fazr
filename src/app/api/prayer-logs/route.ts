@@ -9,6 +9,7 @@ import {
   normalizeNaflDetails,
   normalizePrayerLog,
   pointsToPercent,
+  sanitizeWaqtInvariants,
 } from "@/lib/scoring";
 import {
   createEmptyPrayerLog,
@@ -148,10 +149,28 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const logDate =
-    typeof body.log_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.log_date)
-      ? body.log_date
-      : getLocalDateString();
+  const rawDate = body?.log_date;
+  if (typeof rawDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+    return NextResponse.json(
+      { error: "সংরক্ষণের জন্য সঠিক তারিখ (YYYY-MM-DD) প্রয়োজন।" },
+      { status: 400 }
+    );
+  }
+
+  const todayStr = getLocalDateString();
+  if (rawDate > todayStr) {
+    return NextResponse.json(
+      { error: "ভবিষ্যতের তারিখে নামাজ সংরক্ষণ করা যাবে না।" },
+      { status: 400 }
+    );
+  }
+  if (rawDate < "2020-01-01") {
+    return NextResponse.json(
+      { error: "তারিখটি গ্রহণযোগ্য সীমার বাইরে।" },
+      { status: 400 }
+    );
+  }
+  const logDate = rawDate;
 
   const { data: profileRow } = await supabase
     .from("profiles")
@@ -164,7 +183,7 @@ export async function POST(request: NextRequest) {
   const normalizedNaflDetails = normalizeNaflDetails(body.nafl_details);
   const hasNaflSub = Object.values(normalizedNaflDetails).some(Boolean);
 
-  const normalized: DailyPrayerLog = {
+  const normalized = sanitizeWaqtInvariants({
     log_date: logDate,
     fajr_status: normalizeStatus(body.fajr_status),
     fajr_sunnah: Boolean(body.fajr_sunnah),
@@ -189,7 +208,7 @@ export async function POST(request: NextRequest) {
     daily_points: 0,
     daily_score: 0,
     note: typeof body.note === "string" ? body.note.slice(0, 500) : "",
-  };
+  });
 
   const dailyPoints = calculateDailyPoints(normalized, gender);
   normalized.daily_points = dailyPoints;

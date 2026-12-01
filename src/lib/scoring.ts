@@ -206,6 +206,28 @@ export function calculatePrayerScore(
 }
 
 /**
+ * Enforces logical waqt state invariants so pending prayers never keep stale
+ * sunnah/jamat bonuses and excused prayers never retain jamat flags.
+ */
+export function sanitizeWaqtInvariants(
+  log: DailyPrayerLog
+): DailyPrayerLog {
+  const next: DailyPrayerLog = { ...log };
+  for (const meta of PRAYER_METADATA) {
+    const status = next[getStatusField(meta.key)];
+    const sunnahField = getSunnahField(meta.key);
+    const jamatField = getJamatField(meta.key);
+    if (status === "pending") {
+      next[sunnahField] = false;
+      next[jamatField] = false;
+    } else if (status === "excused") {
+      next[jamatField] = false;
+    }
+  }
+  return next;
+}
+
+/**
  * Hydrates a partial/legacy prayer log record with safe defaults for newly added fields.
  */
 export function normalizePrayerLog(
@@ -217,7 +239,7 @@ export function normalizePrayerLog(
   const naflDetails = normalizeNaflDetails(raw?.nafl_details);
   const naflPrayer =
     Boolean(raw?.nafl_prayer) || Object.values(naflDetails).some(Boolean);
-  const merged: DailyPrayerLog = {
+  const merged = sanitizeWaqtInvariants({
     ...base,
     ...(raw ?? {}),
     quran_recitation: Boolean(raw?.quran_recitation),
@@ -226,7 +248,7 @@ export function normalizePrayerLog(
     nafl_details: naflDetails,
     witr_done: Boolean(raw?.witr_done),
     note: typeof raw?.note === "string" ? raw.note : "",
-  };
+  });
   const points = calculateDailyPoints(merged, gender);
   merged.daily_points = points;
   merged.daily_score = pointsToPercent(points);

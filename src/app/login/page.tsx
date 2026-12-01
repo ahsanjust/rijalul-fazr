@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, Lock, Mail, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { invalidatePrefix } from "@/lib/clientCache";
 import { SetupBanner } from "@/components/SetupBanner";
 import type { Gender } from "@/types/amal";
 
@@ -96,6 +97,7 @@ export default function LoginPage() {
             targetPath = "/dashboard";
           }
         }
+        invalidatePrefix("");
         router.push(targetPath);
         router.refresh();
       } else if (mode === "reset") {
@@ -147,6 +149,7 @@ export default function LoginPage() {
           return;
         }
         if (data.session) {
+          invalidatePrefix("");
           router.push("/dashboard");
           router.refresh();
         } else {

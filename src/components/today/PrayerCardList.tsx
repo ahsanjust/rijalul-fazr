@@ -108,6 +108,7 @@ interface PrayerCardListProps {
   gender: Gender;
   savingState: "idle" | "saving" | "saved" | "error";
   onChangeLog: (updated: DailyPrayerLog) => void;
+  onRetrySave?: () => void;
 }
 
 export const PrayerCardList = memo(function PrayerCardList({
@@ -116,6 +117,7 @@ export const PrayerCardList = memo(function PrayerCardList({
   gender,
   savingState,
   onChangeLog,
+  onRetrySave,
 }: PrayerCardListProps) {
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>("all");
   const [expandedPrayer, setExpandedPrayer] = useState<PrayerName | null>(
@@ -281,9 +283,20 @@ export const PrayerCardList = memo(function PrayerCardList({
               </span>
             )}
             {savingState === "error" && (
-              <span className="text-[11px] font-semibold text-red-600">
-                সেভ ব্যর্থ
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-red-600">
+                  সেভ ব্যর্থ
+                </span>
+                {onRetrySave && (
+                  <button
+                    type="button"
+                    onClick={onRetrySave}
+                    className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700 hover:bg-red-100"
+                  >
+                    আবার সেভ
+                  </button>
+                )}
+              </div>
             )}
             <span className="rounded-full bg-[#e7f3ec] px-2.5 py-1 text-[11px] font-bold text-[#0e5b3a]">
               {toBanglaNumber(salahPoints)}/৪০ পয়েন্ট
