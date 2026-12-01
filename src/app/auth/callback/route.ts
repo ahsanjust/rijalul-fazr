@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isEmailInAdminList } from "@/lib/supabase/admin";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -18,9 +19,22 @@ export async function GET(request: Request) {
   if (code) {
     const supabase = await createClient();
     if (supabase) {
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (!error) {
-        return NextResponse.redirect(`${baseOrigin}${next}`);
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+      if (!error && data.user) {
+        let destination = next;
+        if (isEmailInAdminList(data.user.email)) {
+          destination = "/admin";
+        } else {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("role")
+            .eq("id", data.user.id)
+            .maybeSingle();
+          if (profile?.role === "admin") {
+            destination = "/admin";
+          }
+        }
+        return NextResponse.redirect(`${baseOrigin}${destination}`);
       }
     }
   }

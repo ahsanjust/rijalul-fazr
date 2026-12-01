@@ -23,9 +23,24 @@ export const FAJR_MAX_POINTS = 20;
 export const OTHER_WAQT_MAX_POINTS = 5;
 export const EXTRA_AMALS_MAX_POINTS = 5;
 
+export interface AdminUserDayLog {
+  date: string;
+  points: number;
+  score: number;
+  completedCount: number;
+  statuses: Record<PrayerName, PrayerStatus>;
+  extras: Record<ExtraAmalKey, boolean>;
+  witrDone: boolean;
+  note: string;
+}
+
 export interface AdminUserStat {
   id: string;
   full_name: string;
+  email: string;
+  authProvider: string;
+  lastSignInAt: string | null;
+  lastLogDate: string | null;
   gender: Gender;
   role: UserRole;
   fajr_goal_days: number;
@@ -35,16 +50,21 @@ export interface AdminUserStat {
   todayScore: number; // 0..100 percentage of 45 pts
   todayStatuses: Record<PrayerName, PrayerStatus>;
   todayExtras: Record<ExtraAmalKey, boolean>;
+  todayWitrDone: boolean;
+  todayNote: string;
   monthLoggedDays: number;
   monthFullDays: number;
+  monthTotalPoints: number;
   monthAveragePoints: number;
   monthAverageScore: number; // 0..100 percentage of 45 pts
   monthJamatCount: number;
+  monthWitrCount: number;
   monthExtraCounts: Record<ExtraAmalKey, number>;
   currentFajrStreak: number;
   bestFajrStreak: number;
   waqtCompletedCounts: Record<PrayerName, number>;
   waqtJamatCounts: Record<PrayerName, number>;
+  recentLogs: AdminUserDayLog[];
 }
 
 export interface CategoryProgressStat {

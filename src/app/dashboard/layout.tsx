@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { verifyAdminSession } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { BottomNav } from "@/components/BottomNav";
 import { SetupBanner } from "@/components/SetupBanner";
@@ -13,13 +13,15 @@ async function DashboardAuthGate({
   const configured = isSupabaseConfigured();
 
   if (configured) {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = (await supabase?.auth.getUser()) ?? { data: { user: null } };
+    const { user, isAdmin } = await verifyAdminSession();
 
     if (!user) {
       redirect("/login");
+    }
+
+    // Pure Admin accounts manage the system from /admin and do not use member salah tracking.
+    if (isAdmin) {
+      redirect("/admin");
     }
   }
 

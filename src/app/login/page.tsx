@@ -75,7 +75,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       if (mode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
         });
@@ -83,7 +83,18 @@ export default function LoginPage() {
           setErrorMsg("ইমেইল অথবা পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।");
           return;
         }
-        router.push(getNextPath());
+        let targetPath = getNextPath();
+        if (data.user) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("role")
+            .eq("id", data.user.id)
+            .maybeSingle();
+          if (profile?.role === "admin") {
+            targetPath = "/admin";
+          }
+        }
+        router.push(targetPath);
         router.refresh();
       } else {
         const { data, error } = await supabase.auth.signUp({

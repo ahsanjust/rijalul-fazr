@@ -8,6 +8,7 @@ import {
   Sunrise,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { isEmailInAdminList } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { toBanglaNumber } from "@/lib/scoring";
 
@@ -34,6 +35,7 @@ const FEATURES = [
 
 async function HomeCta() {
   let signedIn = false;
+  let isAdmin = false;
 
   if (isSupabaseConfigured()) {
     try {
@@ -51,14 +53,27 @@ async function HomeCta() {
             data: { user },
           } = await supabase.auth.getUser();
           signedIn = Boolean(user);
+          if (user) {
+            if (isEmailInAdminList(user.email)) {
+              isAdmin = true;
+            } else {
+              const { data: profile } = await supabase
+                .from("profiles")
+                .select("role")
+                .eq("id", user.id)
+                .maybeSingle();
+              isAdmin = profile?.role === "admin";
+            }
+          }
         }
       }
     } catch {
       signedIn = false;
+      isAdmin = false;
     }
   }
 
-  const ctaHref = signedIn ? "/dashboard" : "/login";
+  const ctaHref = !signedIn ? "/login" : isAdmin ? "/admin" : "/dashboard";
 
   return (
     <div className="mt-6 md:mx-auto md:max-w-md">
@@ -66,13 +81,17 @@ async function HomeCta() {
         href={ctaHref}
         className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0e5b3a] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0b492e]"
       >
-        <span>বিসমিল্লাহ, শুরু করি</span>
+        <span>
+          {isAdmin ? "অ্যাডমিন প্যানেলে প্রবেশ করুন" : "বিসমিল্লাহ, শুরু করি"}
+        </span>
         <ArrowRight className="h-4 w-4" />
       </Link>
       <p className="mt-3 text-center text-[11px] leading-relaxed text-[#667068]">
-        {signedIn
-          ? "আপনি লগইন করা আছেন—আজকের নামাজের হিসাব দেখে নিন।"
-          : "অ্যাকাউন্ট খুললে আপনার সব হিসাব নিরাপদে সংরক্ষিত থাকবে।"}
+        {isAdmin
+          ? "আপনি অ্যাডমিন হিসেবে লগইন করা আছেন—সব সদস্যের পরিসংখ্যান দেখুন।"
+          : signedIn
+            ? "আপনি লগইন করা আছেন—আজকের নামাজের হিসাব দেখে নিন।"
+            : "অ্যাকাউন্ট খুললে আপনার সব হিসাব নিরাপদে সংরক্ষিত থাকবে।"}
       </p>
     </div>
   );

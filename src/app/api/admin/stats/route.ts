@@ -17,6 +17,7 @@ import {
 } from "@/lib/scoring";
 import {
   AdminOverviewResponse,
+  AdminUserDayLog,
   AdminUserStat,
   CategoryProgressStat,
   DailyPrayerLog,
@@ -107,8 +108,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  // Prefer service role client if available; otherwise use authenticated admin client (via is_admin() RLS).
-  const db = createServiceAdminClient() ?? (await createClient());
+  const serviceDb = createServiceAdminClient();
+  const db = serviceDb ?? (await createClient());
   if (!db) {
     return NextResponse.json(
       { error: "Database client unavailable" },
@@ -120,22 +121,26 @@ export async function GET(request: NextRequest) {
     getMonthBounds(month);
   const streakLookbackStart = addDays(todayStr, -90);
 
-  const [profilesRes, monthLogsRes, streakLogsRes] = await Promise.all([
-    db
-      .from("profiles")
-      .select("id, full_name, gender, role, fajr_goal_days, created_at")
-      .order("created_at", { ascending: false }),
-    db
-      .from("prayer_logs")
-      .select("*")
-      .gte("log_date", monthStart)
-      .lte("log_date", monthEnd),
-    db
-      .from("prayer_logs")
-      .select("user_id, log_date, fajr_status")
-      .gte("log_date", streakLookbackStart)
-      .lte("log_date", todayStr),
-  ]);
+  const [profilesRes, monthLogsRes, streakLogsRes, authUsersRes] =
+    await Promise.all([
+      db
+        .from("profiles")
+        .select("id, full_name, gender, role, fajr_goal_days, created_at")
+        .order("created_at", { ascending: false }),
+      db
+        .from("prayer_logs")
+        .select("*")
+        .gte("log_date", monthStart)
+        .lte("log_date", monthEnd),
+      db
+        .from("prayer_logs")
+        .select("user_id, log_date, fajr_status")
+        .gte("log_date", streakLookbackStart)
+        .lte("log_date", todayStr),
+      serviceDb
+        ? serviceDb.auth.admin.listUsers({ page: 1, perPage: 1000 })
+        : Promise.resolve({ data: { users: [] }, error: null }),
+    ]);
 
   if (profilesRes.error) {
     return NextResponse.json(
@@ -144,7 +149,26 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const profiles = (profilesRes.data ?? []) as UserProfile[];
+  const authUserMap = new Map<
+    string,
+    { email: string; authProvider: string; lastSignInAt: string | null }
+  >();
+  for (const authUser of authUsersRes.data?.users ?? []) {
+    const provider =
+      typeof authUser.app_metadata?.provider === "string"
+        ? authUser.app_metadata.provider
+        : "email";
+    authUserMap.set(authUser.id, {
+      email: authUser.email ?? "",
+      authProvider: provider,
+      lastSignInAt: authUser.last_sign_in_at ?? null,
+    });
+  }
+
+  // Pure admin accounts manage the platform and are excluded from participant statistics.
+  const profiles = ((profilesRes.data ?? []) as UserProfile[]).filter(
+    (p) => p.role !== "admin"
+  );
   const monthLogs = (monthLogsRes.data ?? []) as DailyPrayerLog[];
   const streakLogs = (streakLogsRes.data ?? []) as Array<{
     user_id: string;
@@ -207,6 +231,9 @@ export async function GET(request: NextRequest) {
     let pointsSum = 0;
     let scoreSum = 0;
     let monthJamatCount = 0;
+    let monthWitrCount = 0;
+    let lastLogDate: string | null = null;
+    const recentLogs: AdminUserDayLog[] = [];
 
     const monthExtraCounts: Record<ExtraAmalKey, number> = {
       quran_recitation: 0,
@@ -236,13 +263,20 @@ export async function GET(request: NextRequest) {
       const completed = countCompletedWaqts(row);
       const pts = calculateDailyPoints(row, gender);
       const pct = pointsToPercent(pts);
-      if (isDayLogged(row)) {
+      const logged = isDayLogged(row);
+      if (logged) {
         monthLoggedDays += 1;
         pointsSum += pts;
         scoreSum += pct;
+        if (!lastLogDate || row.log_date > lastLogDate) {
+          lastLogDate = row.log_date;
+        }
       }
       if (completed === 5) {
         monthFullDays += 1;
+      }
+      if (row.witr_done) {
+        monthWitrCount += 1;
       }
       if (row.quran_recitation) {
         monthExtraCounts.quran_recitation += 1;
@@ -269,7 +303,31 @@ export async function GET(request: NextRequest) {
           }
         }
       }
+      if (logged || row.note?.trim() || row.witr_done) {
+        recentLogs.push({
+          date: row.log_date,
+          points: pts,
+          score: pct,
+          completedCount: completed,
+          statuses: {
+            fajr: row.fajr_status,
+            dhuhr: row.dhuhr_status,
+            asr: row.asr_status,
+            maghrib: row.maghrib_status,
+            isha: row.isha_status,
+          },
+          extras: {
+            quran_recitation: Boolean(row.quran_recitation),
+            hadith_reading: Boolean(row.hadith_reading),
+            nafl_prayer: Boolean(row.nafl_prayer),
+          },
+          witrDone: Boolean(row.witr_done),
+          note: row.note ?? "",
+        });
+      }
     }
+
+    recentLogs.sort((a, b) => b.date.localeCompare(a.date));
 
     const todayCompletedCount = todayRow ? countCompletedWaqts(todayRow) : 0;
     const todayPoints = todayRow ? calculateDailyPoints(todayRow, gender) : 0;
@@ -325,10 +383,16 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    const authInfo = authUserMap.get(p.id);
+
     return {
       id: p.id,
-      full_name: p.full_name || "সদস্য",
-      gender: p.gender === "female" ? "female" : "male",
+      full_name: p.full_name || authInfo?.email.split("@")[0] || "সদস্য",
+      email: authInfo?.email ?? "",
+      authProvider: authInfo?.authProvider ?? "email",
+      lastSignInAt: authInfo?.lastSignInAt ?? null,
+      lastLogDate,
+      gender,
       role: p.role === "admin" ? "admin" : "member",
       fajr_goal_days: p.fajr_goal_days ?? 40,
       joined_at: p.created_at ?? "",
@@ -337,16 +401,21 @@ export async function GET(request: NextRequest) {
       todayScore,
       todayStatuses,
       todayExtras,
+      todayWitrDone: Boolean(todayRow?.witr_done),
+      todayNote: todayRow?.note ?? "",
       monthLoggedDays,
       monthFullDays,
+      monthTotalPoints: pointsSum,
       monthAveragePoints,
       monthAverageScore,
       monthJamatCount,
+      monthWitrCount,
       monthExtraCounts,
       currentFajrStreak,
       bestFajrStreak,
       waqtCompletedCounts,
       waqtJamatCounts,
+      recentLogs,
     };
   });
 

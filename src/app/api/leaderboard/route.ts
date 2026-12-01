@@ -72,7 +72,10 @@ export async function GET(request: NextRequest) {
   const streakLookbackStart = addDays(todayStr, -90);
 
   const [profilesRes, monthLogsRes, streakLogsRes] = await Promise.all([
-    serviceDb.from("profiles").select("id, full_name, gender"),
+    serviceDb
+      .from("profiles")
+      .select("id, full_name, gender, role")
+      .neq("role", "admin"),
     serviceDb
       .from("prayer_logs")
       .select("*")
