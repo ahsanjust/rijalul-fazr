@@ -6,7 +6,6 @@ import {
   BookOpen,
   Check,
   ChevronDown,
-  ChevronUp,
   CloudSun,
   Landmark,
   Lock,
@@ -459,19 +458,28 @@ export const PrayerCardList = memo(function PrayerCardList({
                       onClick={() =>
                         setExpandedPrayer(isExpanded ? null : meta.key)
                       }
-                      className="flex h-10 w-10 items-center justify-center rounded-full text-[#667068] hover:bg-stone-100"
+                      className="flex h-10 w-10 items-center justify-center rounded-full text-[#667068] transition-colors hover:bg-stone-100"
                     >
-                      {isExpanded ? (
-                        <ChevronUp className="h-4 w-4" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4" />
-                      )}
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform duration-300 ease-out ${
+                          isExpanded ? "rotate-180" : ""
+                        }`}
+                      />
                     </button>
                   </div>
                 </div>
 
                 {/* Expanded Sub-tree matching reference 504.jpg / 513.jpg */}
-                {isExpanded && (
+                <div
+                  aria-hidden={!isExpanded}
+                  inert={!isExpanded || undefined}
+                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                    isExpanded
+                      ? "grid-rows-[1fr] opacity-100"
+                      : "grid-rows-[0fr] opacity-0"
+                  }`}
+                >
+                  <div className="overflow-hidden">
                   <div className="border-t border-[#e8e3d7]/70 px-4 pt-3 pb-4">
                     {/* Status Chips */}
                     <div className="mb-3.5 flex flex-wrap gap-1.5">
@@ -630,7 +638,8 @@ export const PrayerCardList = memo(function PrayerCardList({
                       )}
                     </div>
                   </div>
-                )}
+                  </div>
+                </div>
               </div>
             );
           })}
@@ -754,19 +763,29 @@ export const PrayerCardList = memo(function PrayerCardList({
                           aria-label="নফল নামাজের তালিকা"
                           aria-expanded={naflExpanded}
                           onClick={() => setNaflExpanded((prev) => !prev)}
-                          className="flex h-9 w-9 items-center justify-center rounded-full text-[#667068] hover:bg-stone-100"
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-[#667068] transition-colors hover:bg-stone-100"
                         >
-                          {naflExpanded ? (
-                            <ChevronUp className="h-4 w-4" />
-                          ) : (
-                            <ChevronDown className="h-4 w-4" />
-                          )}
+                          <ChevronDown
+                            className={`h-4 w-4 transition-transform duration-300 ease-out ${
+                              naflExpanded ? "rotate-180" : ""
+                            }`}
+                          />
                         </button>
                       )}
                     </div>
                   </div>
 
-                  {isNafl && naflExpanded && (
+                  {isNafl && (
+                    <div
+                      aria-hidden={!naflExpanded}
+                      inert={!naflExpanded || undefined}
+                      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                        naflExpanded
+                          ? "grid-rows-[1fr] opacity-100"
+                          : "grid-rows-[0fr] opacity-0"
+                      }`}
+                    >
+                      <div className="overflow-hidden">
                     <div className="border-t border-[#e8e3d7]/70 px-4 pt-3 pb-3.5">
                       <p className="mb-2.5 text-[11px] font-semibold text-[#667068]">
                         যেকোনো নফল নামাজ পড়লেই নফল পয়েন্ট (+১) যুক্ত হবে:
@@ -807,6 +826,8 @@ export const PrayerCardList = memo(function PrayerCardList({
                             </button>
                           );
                         })}
+                      </div>
+                    </div>
                       </div>
                     </div>
                   )}
@@ -884,15 +905,24 @@ export const PrayerCardList = memo(function PrayerCardList({
             </span>
           </span>
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#667068]">
-            {isNoteOpen ? (
-              <ChevronUp className="h-4 w-4" />
-            ) : (
-              <ChevronDown className="h-4 w-4" />
-            )}
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-300 ease-out ${
+                isNoteOpen ? "rotate-180" : ""
+              }`}
+            />
           </span>
         </button>
 
-        {isNoteOpen && (
+        <div
+          aria-hidden={!isNoteOpen}
+          inert={!isNoteOpen || undefined}
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+            isNoteOpen
+              ? "grid-rows-[1fr] opacity-100"
+              : "grid-rows-[0fr] opacity-0"
+          }`}
+        >
+          <div className="overflow-hidden">
           <div className="mt-3">
             <textarea
               value={note}
@@ -913,7 +943,8 @@ export const PrayerCardList = memo(function PrayerCardList({
               <span>{toBanglaNumber(note.length)}/৫০০</span>
             </div>
           </div>
-        )}
+          </div>
+        </div>
       </div>
         </div>
       </div>
