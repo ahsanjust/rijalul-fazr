@@ -26,10 +26,40 @@ export default function LoginPage() {
   const [fullName, setFullName] = useState("");
   const [gender, setGender] = useState<Gender>("male");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   const configured = isSupabaseConfigured();
+
+  async function handleGoogleLogin() {
+    setErrorMsg(null);
+    setInfoMsg(null);
+
+    const supabase = createClient();
+    if (!supabase) {
+      setErrorMsg("Supabase এনভায়রনমেন্ট সেটআপ করা হয়নি।");
+      return;
+    }
+
+    setGoogleLoading(true);
+    try {
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo },
+      });
+      if (error) {
+        setErrorMsg(
+          "Google লগইন এখনো চালু করা হয়নি অথবা ব্যর্থ হয়েছে। অনুগ্রহ করে ইমেইল দিয়ে প্রবেশ করুন।"
+        );
+        setGoogleLoading(false);
+      }
+    } catch {
+      setErrorMsg("Google লগইনে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+      setGoogleLoading(false);
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -103,6 +133,42 @@ export default function LoginPage() {
         {!configured && <SetupBanner />}
 
         <div className="mb-card p-5 sm:p-6">
+          {/* Fast Google OAuth Sign-In */}
+          <button
+            type="button"
+            onClick={() => void handleGoogleLogin()}
+            disabled={googleLoading || loading || !configured}
+            className="mb-5 flex w-full items-center justify-center gap-2.5 rounded-2xl border border-[#e8e3d7] bg-white py-3 text-sm font-semibold text-[#1a241d] shadow-xs transition-colors hover:bg-[#faf8f3] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+              />
+            </svg>
+            <span>
+              {googleLoading ? "Google-এ যাচ্ছে..." : "Google দিয়ে দ্রুত প্রবেশ করুন"}
+            </span>
+          </button>
+
+          <div className="mb-5 flex items-center gap-3 text-[11px] font-medium text-[#667068]">
+            <span className="h-px flex-1 bg-[#e8e3d7]" />
+            <span>অথবা ইমেইল দিয়ে</span>
+            <span className="h-px flex-1 bg-[#e8e3d7]" />
+          </div>
+
           {/* Mode Switcher */}
           <div className="mb-6 grid grid-cols-2 rounded-2xl bg-[#f5f3ec] p-1">
             <button
