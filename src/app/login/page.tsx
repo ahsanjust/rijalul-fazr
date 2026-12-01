@@ -1,9 +1,18 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, Lock, Mail, UserRound } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { invalidatePrefix } from "@/lib/clientCache";
@@ -165,23 +174,110 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#f5f3ec] pb-12">
-      {/* Muslim Bangla Curved Emerald Header */}
-      <div className="islamic-pattern-bg rounded-b-[2rem] px-4 pt-9 pb-12 text-center text-white shadow-sm sm:px-5 sm:pt-10">
-        <div className="mx-auto max-w-md">
+      {/* Muslim Bangla Curved Emerald Header with subtle JUST Central Mosque backdrop */}
+      <div className="islamic-pattern-bg relative overflow-hidden rounded-b-[2rem] px-4 pt-8 pb-12 text-center text-white shadow-sm sm:px-5 sm:pt-10 lg:pb-16">
+        <Image
+          src="/images/ikss/central-mosque-blue-hour.png"
+          alt="যবিপ্রবি কেন্দ্রীয় মসজিদ"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center opacity-20"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#093d27]/82 to-[#0e5b3a]/92"
+        />
+
+        <div className="relative z-10 mx-auto max-w-md lg:max-w-3xl">
+          <div className="mx-auto mb-2.5 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-white/30 bg-white p-1 shadow-sm">
+            <Image
+              src="/images/ikss/ikss-logo.jpg"
+              alt="JUST IKSS লোগো"
+              width={52}
+              height={52}
+              className="rounded-xl object-cover"
+            />
+          </div>
           <p className="text-xs font-medium tracking-wide text-emerald-100/90">
             Rijalul-Fazr · JUST Islamic Knowledge Seekers&apos; Society
           </p>
-          <h1 className="mt-1.5 text-3xl font-bold">রিজালুল-ফজর</h1>
+          <h1 className="mt-1 text-3xl font-bold">রিজালুল-ফজর</h1>
           <p className="mt-2 text-sm text-emerald-50/90">
             প্রতিদিনের ৫ ওয়াক্ত নামাজের হিসাব নিজের অ্যাকাউন্টে নিরাপদে সংরক্ষণ করুন।
           </p>
         </div>
       </div>
 
-      <main className="mx-auto -mt-6 max-w-md px-4">
+      <main className="relative z-20 mx-auto -mt-6 max-w-md px-4 lg:max-w-5xl">
         {!configured && <SetupBanner />}
 
-        <div className="mb-card p-5 sm:p-6">
+        <div className="lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-6">
+          {/* Desktop Inspirational Mosque & Hadith Showcase Panel */}
+          <aside className="hidden overflow-hidden rounded-3xl border border-[#224e38] bg-[#0e5b3a] text-white shadow-md lg:col-span-5 lg:flex lg:flex-col">
+            <div className="relative aspect-[4/3] w-full overflow-hidden">
+              <Image
+                src="/images/ikss/central-mosque-blue-hour.png"
+                alt="যবিপ্রবি কেন্দ্রীয় মসজিদ"
+                fill
+                sizes="420px"
+                className="object-cover"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[#0e5b3a] via-[#0e5b3a]/25 to-transparent"
+              />
+              <span className="absolute bottom-3 left-4 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/35 px-3 py-1 text-[11px] font-semibold text-emerald-50 backdrop-blur-sm">
+                <Sparkles className="h-3 w-3 text-[#f2d06b]" />
+                যবিপ্রবি কেন্দ্রীয় মসজিদ
+              </span>
+            </div>
+
+            <div className="flex flex-1 flex-col justify-between p-6">
+              <div>
+                <blockquote className="rounded-2xl border border-white/15 bg-white/10 p-4 text-xs leading-relaxed text-emerald-50">
+                  “নিশ্চয়ই সালাত অশ্লীল ও মন্দ কাজ থেকে বিরত রাখে। আর আল্লাহর
+                  স্মরণই তো সর্বশ্রেষ্ঠ।”
+                  <footer className="mt-1.5 font-semibold text-amber-200">
+                    — সূরা আল-আনকাবূত (২৯:৪৫)
+                  </footer>
+                </blockquote>
+
+                <ul className="mt-5 space-y-2.5 text-xs text-emerald-50/90">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#f2d06b]" />
+                    <span>৪০ দিনের রিজালুল-ফজর চ্যালেঞ্জ ও স্ট্রিক</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#f2d06b]" />
+                    <span>৫ ওয়াক্ত, কুরআন-হাদীস ও সকাল-সন্ধ্যার জিকির</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-[#f2d06b]" />
+                    <span>আপনার অ্যাকাউন্টে সম্পূর্ণ নিরাপদ সংরক্ষণ</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="mt-6 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-3">
+                <div className="relative h-12 w-10 shrink-0 overflow-hidden rounded-lg">
+                  <Image
+                    src="/images/ikss/salah-reflection.jpg"
+                    alt="সালাতে প্রশান্তি"
+                    fill
+                    sizes="40px"
+                    className="object-cover"
+                  />
+                </div>
+                <p className="text-[11px] leading-snug text-emerald-50/90">
+                  কঠিন সময়েও সালাতেই খুঁজে নিন প্রশান্তি ও শৃঙ্খলা।
+                </p>
+              </div>
+            </div>
+          </aside>
+
+          <div className="lg:col-span-7">
+            <div className="mb-card h-full p-5 sm:p-6">
           {/* Fast Google OAuth Sign-In */}
           <button
             type="button"
@@ -414,10 +510,12 @@ export default function LoginPage() {
               ← মূল পাতায় ফিরে যান
             </Link>
           </div>
+            </div>
+            <p className="mt-6 text-center text-[11px] text-[#667068]">
+              রিজালুল-ফজর · ৪০ দিনের ফজর ও ৫ ওয়াক্ত নামাজ ক্যাম্পেইন (JUST IKSS)
+            </p>
+          </div>
         </div>
-        <p className="mt-6 text-center text-[11px] text-[#667068]">
-          রিজালুল-ফজর · ৪০ দিনের ফজর ও ৫ ওয়াক্ত নামাজ ক্যাম্পেইন (JUST IKSS)
-        </p>
       </main>
     </div>
   );
