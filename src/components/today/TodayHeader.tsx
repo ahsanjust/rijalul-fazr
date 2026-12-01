@@ -1,20 +1,16 @@
 "use client";
 
-import { memo, useEffect, useState } from "react";
-import { Clock, HelpCircle, MapPin } from "lucide-react";
+import { memo, useState } from "react";
+import { HelpCircle } from "lucide-react";
 import {
   formatBanglaDateHeader,
   formatBanglaHijriDate,
   getSevenDayStrip,
   toBanglaNumber,
 } from "@/lib/scoring";
-import {
-  ActivePrayerInfo,
-  formatMinutesRemainingBn,
-  getActivePrayerInfo,
-} from "@/lib/prayerTimes";
-import { MAX_DAILY_POINTS, PRAYER_METADATA } from "@/types/amal";
+import { MAX_DAILY_POINTS } from "@/types/amal";
 import { ScoringGuideModal } from "@/components/ScoringGuideModal";
+import { LivePrayerClockBar } from "@/components/today/LivePrayerClockBar";
 
 interface TodayHeaderProps {
   todayStr: string;
@@ -58,14 +54,6 @@ export const TodayHeader = memo(function TodayHeader({
   userName,
 }: TodayHeaderProps) {
   const [guideOpen, setGuideOpen] = useState(false);
-  const [prayerInfo, setPrayerInfo] = useState<ActivePrayerInfo | null>(null);
-
-  useEffect(() => {
-    const refresh = () => setPrayerInfo(getActivePrayerInfo(new Date()));
-    refresh();
-    const id = setInterval(refresh, 30_000);
-    return () => clearInterval(id);
-  }, []);
 
   if (!todayStr || !selectedDate) {
     return (
@@ -180,65 +168,8 @@ export const TodayHeader = memo(function TodayHeader({
         </div>
       </div>
 
-      {/* Live Jashore / JUST Prayer Schedule Bar */}
-      {prayerInfo && (
-        <div className="mt-3.5 rounded-2xl border border-white/15 bg-white/10 px-3 py-2.5 backdrop-blur-sm sm:px-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 font-semibold text-emerald-50">
-                <MapPin className="h-3.5 w-3.5 text-amber-200" />
-                যশোর: {prayerInfo.currentLabelBn}
-              </span>
-              <span className="text-[11px] text-emerald-100/80">
-                ({prayerInfo.currentPeriodNoteBn})
-              </span>
-            </div>
-
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-100">
-              <Clock className="h-3 w-3 shrink-0" />
-              <span>
-                পরবর্তী {prayerInfo.nextLabelBn} {prayerInfo.nextTimeBn} · আর{" "}
-                {formatMinutesRemainingBn(prayerInfo.minutesRemaining)}
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-2 grid grid-cols-5 gap-1 border-t border-white/10 pt-2">
-            {PRAYER_METADATA.map((m) => {
-              const isCurrent = prayerInfo.currentKey === m.key;
-              const isNext = prayerInfo.nextKey === m.key;
-              return (
-                <div
-                  key={m.key}
-                  className={`rounded-lg px-1 py-1.5 text-center transition-colors ${
-                    isCurrent
-                      ? "bg-white/20 text-white ring-1 ring-white/35"
-                      : isNext
-                        ? "border border-amber-200/35 bg-amber-300/10 text-amber-100"
-                        : "text-emerald-100/85"
-                  }`}
-                >
-                  <p className="text-[10px] font-medium leading-tight opacity-90">
-                    {m.labelBn}
-                  </p>
-                  <p className="mt-0.5 text-[11px] font-bold leading-none">
-                    {prayerInfo.formattedTimes[m.key]}
-                  </p>
-                  {isCurrent ? (
-                    <p className="mt-1 text-[9px] font-bold leading-none text-emerald-100">
-                      চলমান
-                    </p>
-                  ) : isNext ? (
-                    <p className="mt-1 text-[9px] font-bold leading-none text-amber-200">
-                      পরবর্তী
-                    </p>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {/* Live Jashore / JUST Prayer Clock & Dynamic Countdown */}
+      <LivePrayerClockBar />
 
       {/* 7-Day Date Strip */}
       <div className="mt-4 grid grid-cols-7 gap-1 sm:mt-4 sm:gap-1.5">

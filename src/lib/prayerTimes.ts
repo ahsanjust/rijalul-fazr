@@ -14,6 +14,11 @@ export interface ActivePrayerInfo {
   currentKey: PrayerName | null;
   currentLabelBn: string;
   currentPeriodNoteBn: string;
+  currentClockBn: string;
+  countdownTitleBn: string;
+  countdownHmsBn: string;
+  secondsRemaining: number;
+  waqtRemainingPercent: number;
   nextKey: PrayerName;
   nextLabelBn: string;
   nextTimeBn: string;
@@ -170,9 +175,44 @@ export function formatMinutesRemainingBn(minutes: number): string {
 }
 
 /**
- * Returns Asia/Dhaka date string and current minute-of-day from any Date.
+ * Formats seconds since midnight into a Bangla 12-hour clock with period (e.g. ৮:৫৫:১২ রাত).
  */
-function getDhakaClock(now: Date): { dateStr: string; nowMinutes: number } {
+export function formatSecondsClockBangla(secondsTotal: number): string {
+  const normalized = ((Math.floor(secondsTotal) % 86400) + 86400) % 86400;
+  const hours24 = Math.floor(normalized / 3600);
+  const mins = Math.floor((normalized % 3600) / 60);
+  const secs = normalized % 60;
+  const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+
+  let periodBn = "রাত";
+  if (hours24 >= 4 && hours24 < 6) periodBn = "ভোর";
+  else if (hours24 >= 6 && hours24 < 12) periodBn = "সকাল";
+  else if (hours24 >= 12 && hours24 < 16) periodBn = "দুপুর";
+  else if (hours24 >= 16 && hours24 < 18) periodBn = "বিকেল";
+  else if (hours24 === 18) periodBn = "সন্ধ্যা";
+
+  return `${toBanglaNumber(hours12)}:${toBanglaNumber(
+    String(mins).padStart(2, "0")
+  )}:${toBanglaNumber(String(secs).padStart(2, "0"))} ${periodBn}`;
+}
+
+/**
+ * Formats remaining seconds as HH:MM:SS in Bangla numerals (e.g. ০১:১২:৪৫).
+ */
+export function formatCountdownHmsBn(secondsTotal: number): string {
+  const safe = Math.max(0, Math.floor(secondsTotal));
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  return `${toBanglaNumber(String(hrs).padStart(2, "0"))}:${toBanglaNumber(
+    String(mins).padStart(2, "0")
+  )}:${toBanglaNumber(String(secs).padStart(2, "0"))}`;
+}
+
+/**
+ * Returns Asia/Dhaka date string and current second-of-day from any Date.
+ */
+function getDhakaClock(now: Date): { dateStr: string; nowSeconds: number } {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Dhaka",
     year: "numeric",
@@ -180,6 +220,7 @@ function getDhakaClock(now: Date): { dateStr: string; nowMinutes: number } {
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
     hour12: false,
   }).formatToParts(now);
 
@@ -188,14 +229,19 @@ function getDhakaClock(now: Date): { dateStr: string; nowMinutes: number } {
   const dateStr = `${get("year")}-${get("month")}-${get("day")}`;
   const hourNum = Number(get("hour")) % 24;
   const minuteNum = Number(get("minute"));
-  return { dateStr, nowMinutes: hourNum * 60 + minuteNum };
+  const secondNum = Number(get("second"));
+  return {
+    dateStr,
+    nowSeconds: hourNum * 3600 + minuteNum * 60 + secondNum,
+  };
 }
 
 /**
- * Computes active waqt, upcoming waqt, and remaining time for JUST/Jashore.
+ * Computes active waqt, live current clock, second-level countdown for the active window,
+ * and remaining-time percentage for JUST/Jashore.
  */
 export function getActivePrayerInfo(now: Date = new Date()): ActivePrayerInfo {
-  const { dateStr, nowMinutes } = getDhakaClock(now);
+  const { dateStr, nowSeconds } = getDhakaClock(now);
   const schedule = calculateJashorePrayerTimes(dateStr);
 
   const formattedTimes: Record<PrayerName, string> = {
@@ -206,98 +252,133 @@ export function getActivePrayerInfo(now: Date = new Date()): ActivePrayerInfo {
     isha: formatMinutesToBangla(schedule.isha),
   };
 
-  if (nowMinutes < schedule.fajr) {
-    return {
+  const fajrSec = schedule.fajr * 60;
+  const sunriseSec = schedule.sunrise * 60;
+  const dhuhrSec = schedule.dhuhr * 60;
+  const asrSec = schedule.asr * 60;
+  const maghribSec = schedule.maghrib * 60;
+  const ishaSec = schedule.isha * 60;
+
+  interface WindowSpec {
+    startSec: number;
+    endSec: number;
+    currentKey: PrayerName | null;
+    currentLabelBn: string;
+    currentPeriodNoteBn: string;
+    countdownTitleBn: string;
+    nextKey: PrayerName;
+    nextLabelBn: string;
+    nextTimeBn: string;
+  }
+
+  let activeWindow: WindowSpec;
+
+  if (nowSeconds < fajrSec) {
+    activeWindow = {
+      startSec: ishaSec - 86400,
+      endSec: fajrSec,
       currentKey: "isha",
       currentLabelBn: "এশার শেষ সময়",
       currentPeriodNoteBn: "ফজরের আগে তাহাজ্জুদ ও প্রস্তুতি",
+      countdownTitleBn: "এশা শেষ হতে বাকি",
       nextKey: "fajr",
       nextLabelBn: "ফজর",
       nextTimeBn: formattedTimes.fajr,
-      minutesRemaining: schedule.fajr - nowMinutes,
-      schedule,
-      formattedTimes,
     };
-  }
-
-  if (nowMinutes < schedule.sunrise) {
-    return {
+  } else if (nowSeconds < sunriseSec) {
+    activeWindow = {
+      startSec: fajrSec,
+      endSec: sunriseSec,
       currentKey: "fajr",
       currentLabelBn: "ফজরের ওয়াক্ত",
       currentPeriodNoteBn: `সূর্যোদয় ${formatMinutesToBangla(schedule.sunrise)} পর্যন্ত`,
+      countdownTitleBn: "ফজর শেষ হতে বাকি",
       nextKey: "dhuhr",
       nextLabelBn: "যোহর",
       nextTimeBn: formattedTimes.dhuhr,
-      minutesRemaining: schedule.dhuhr - nowMinutes,
-      schedule,
-      formattedTimes,
     };
-  }
-
-  if (nowMinutes < schedule.dhuhr) {
-    return {
+  } else if (nowSeconds < dhuhrSec) {
+    activeWindow = {
+      startSec: sunriseSec,
+      endSec: dhuhrSec,
       currentKey: null,
       currentLabelBn: "চাশত ও দুহা",
       currentPeriodNoteBn: "ইশরাক-চাশত নফলের উত্তম সময়",
+      countdownTitleBn: "যোহর শুরু হতে বাকি",
       nextKey: "dhuhr",
       nextLabelBn: "যোহর",
       nextTimeBn: formattedTimes.dhuhr,
-      minutesRemaining: schedule.dhuhr - nowMinutes,
-      schedule,
-      formattedTimes,
     };
-  }
-
-  if (nowMinutes < schedule.asr) {
-    return {
+  } else if (nowSeconds < asrSec) {
+    activeWindow = {
+      startSec: dhuhrSec,
+      endSec: asrSec,
       currentKey: "dhuhr",
       currentLabelBn: "যোহরের ওয়াক্ত",
       currentPeriodNoteBn: `আসর ${formattedTimes.asr} পর্যন্ত`,
+      countdownTitleBn: "যোহর শেষ হতে বাকি",
       nextKey: "asr",
       nextLabelBn: "আসর",
       nextTimeBn: formattedTimes.asr,
-      minutesRemaining: schedule.asr - nowMinutes,
-      schedule,
-      formattedTimes,
     };
-  }
-
-  if (nowMinutes < schedule.maghrib) {
-    return {
+  } else if (nowSeconds < maghribSec) {
+    activeWindow = {
+      startSec: asrSec,
+      endSec: maghribSec,
       currentKey: "asr",
       currentLabelBn: "আসরের ওয়াক্ত",
       currentPeriodNoteBn: `মাগরিব ${formattedTimes.maghrib} পর্যন্ত`,
+      countdownTitleBn: "আসর শেষ হতে বাকি",
       nextKey: "maghrib",
       nextLabelBn: "মাগরিব",
       nextTimeBn: formattedTimes.maghrib,
-      minutesRemaining: schedule.maghrib - nowMinutes,
-      schedule,
-      formattedTimes,
     };
-  }
-
-  if (nowMinutes < schedule.isha) {
-    return {
+  } else if (nowSeconds < ishaSec) {
+    activeWindow = {
+      startSec: maghribSec,
+      endSec: ishaSec,
       currentKey: "maghrib",
       currentLabelBn: "মাগরিবের ওয়াক্ত",
       currentPeriodNoteBn: `এশা ${formattedTimes.isha} পর্যন্ত`,
+      countdownTitleBn: "মাগরিব শেষ হতে বাকি",
       nextKey: "isha",
       nextLabelBn: "এশা",
       nextTimeBn: formattedTimes.isha,
-      minutesRemaining: schedule.isha - nowMinutes,
-      schedule,
-      formattedTimes,
+    };
+  } else {
+    activeWindow = {
+      startSec: ishaSec,
+      endSec: 86400 + fajrSec,
+      currentKey: "isha",
+      currentLabelBn: "এশার ওয়াক্ত",
+      currentPeriodNoteBn: `ফজর ${formattedTimes.fajr} পর্যন্ত`,
+      countdownTitleBn: "এশা শেষ হতে বাকি",
+      nextKey: "fajr",
+      nextLabelBn: "ফজর",
+      nextTimeBn: formattedTimes.fajr,
     };
   }
 
+  const secondsRemaining = Math.max(0, activeWindow.endSec - nowSeconds);
+  const totalWindowSec = Math.max(1, activeWindow.endSec - activeWindow.startSec);
+  const waqtRemainingPercent = Math.max(
+    0,
+    Math.min(100, Math.round((secondsRemaining / totalWindowSec) * 100))
+  );
+
   return {
-    currentKey: "isha",
-    currentLabelBn: "এশার ওয়াক্ত",
-    currentPeriodNoteBn: `ফজর ${formattedTimes.fajr} পর্যন্ত`,
-    nextKey: "fajr",
-    nextLabelBn: "ফজর",
-    nextTimeBn: formattedTimes.fajr,
-    minutesRemaining: 1440 - nowMinutes + schedule.fajr,
+    currentKey: activeWindow.currentKey,
+    currentLabelBn: activeWindow.currentLabelBn,
+    currentPeriodNoteBn: activeWindow.currentPeriodNoteBn,
+    currentClockBn: formatSecondsClockBangla(nowSeconds),
+    countdownTitleBn: activeWindow.countdownTitleBn,
+    countdownHmsBn: formatCountdownHmsBn(secondsRemaining),
+    secondsRemaining,
+    waqtRemainingPercent,
+    nextKey: activeWindow.nextKey,
+    nextLabelBn: activeWindow.nextLabelBn,
+    nextTimeBn: activeWindow.nextTimeBn,
+    minutesRemaining: Math.ceil(secondsRemaining / 60),
     schedule,
     formattedTimes,
   };
