@@ -196,11 +196,11 @@ export default function Home() {
           fill
           priority
           sizes="100vw"
-          className="object-cover object-[center_45%] opacity-75"
+          className="object-cover object-[center_52%] opacity-80 lg:object-[center_45%] lg:opacity-75"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#072f1c]/82 via-[#0b462b]/60 to-[#083822]/78 lg:bg-gradient-to-r lg:from-[#072e1c]/86 lg:via-[#0b462c]/58 lg:to-[#083822]/45"
+          className="absolute inset-0 bg-gradient-to-b from-[#072f1c]/82 via-[#0b462b]/45 to-[#083822]/75 lg:bg-gradient-to-r lg:from-[#072e1c]/86 lg:via-[#0b462c]/58 lg:to-[#083822]/45"
         />
 
         <div className="relative z-10 mx-auto max-w-5xl px-4 pt-4 pb-16 sm:px-6 sm:pt-5 sm:pb-20">
@@ -295,8 +295,8 @@ export default function Home() {
               </Suspense>
             </div>
 
-            {/* Right Framed Devotional Card (gallery1 - emerald + gold Hadith) */}
-            <div className="mx-auto w-full max-w-[330px] lg:col-span-5 lg:max-w-[360px]">
+            {/* Right Framed Devotional Card (desktop hero; shown below hero on mobile) */}
+            <div className="mx-auto hidden w-full max-w-[330px] lg:col-span-5 lg:block lg:max-w-[360px]">
               <div className="relative overflow-hidden rounded-3xl border border-white/25 bg-[#0a3f28] shadow-[0_24px_60px_rgba(0,0,0,0.4)]">
                 <div className="relative aspect-[928/1152] w-full">
                   <Image
@@ -364,6 +364,21 @@ export default function Home() {
                 <MapPin className="h-3.5 w-3.5 text-[#0e5b3a]" />
                 যশোর লাইভ ওয়াক্ত সময়সূচি
               </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Mobile Devotional Hadith Card (placed outside hero so mosque background stays visible) */}
+        <section className="mt-8 lg:hidden">
+          <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-3xl border border-[#e8e3d7] bg-[#0a3f28] shadow-[0_18px_45px_rgba(14,91,58,0.18)]">
+            <div className="relative aspect-[928/1152] w-full">
+              <Image
+                src="/images/ikss/salah-reflection.jpg"
+                alt="নবী (সাঃ) যখন কোনো কঠিন সমস্যার সম্মুখীন হতেন, তখন তিনি সালাত আদায় করতেন"
+                fill
+                sizes="(max-width: 1024px) 340px, 360px"
+                className="object-cover"
+              />
             </div>
           </div>
         </section>
