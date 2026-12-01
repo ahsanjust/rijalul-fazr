@@ -10,6 +10,7 @@ export interface UserProfile {
   id: string;
   full_name: string;
   gender: Gender;
+  gender_locked?: boolean;
   role?: UserRole;
   fajr_goal_days: number;
   created_at?: string;

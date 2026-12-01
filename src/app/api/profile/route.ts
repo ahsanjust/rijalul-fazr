@@ -154,8 +154,12 @@ export async function GET() {
     genderForSummary
   );
 
+  const genderLocked = Boolean(
+    profile.gender_locked || user.user_metadata?.gender_locked
+  );
+
   return NextResponse.json({
-    profile,
+    profile: { ...profile, gender_locked: genderLocked },
     email: user.email ?? "",
     summary,
   });
@@ -219,6 +223,24 @@ export async function PATCH(request: Request) {
     return jsonError("ফজর লক্ষ্য ১ থেকে ৩৬৫ দিনের মধ্যে হতে হবে।", 400);
   }
 
+  const { data: currentRow } = await supabase
+    .from("profiles")
+    .select("gender")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const currentGender: Gender =
+    currentRow?.gender === "female" ? "female" : "male";
+  const alreadyLocked = Boolean(user.user_metadata?.gender_locked);
+  const isChangingGender = Boolean(currentRow) && gender !== currentGender;
+
+  if (alreadyLocked && isChangingGender) {
+    return jsonError(
+      "লিঙ্গ সর্বোচ্চ একবারই পরিবর্তন করা যায়। পরিবর্তনের প্রয়োজন হলে অ্যাডমিনের সাথে যোগাযোগ করুন।",
+      403
+    );
+  }
+
   const updates = {
     full_name: fullName,
     gender,
@@ -253,5 +275,16 @@ export async function PATCH(request: Request) {
     profile = created as UserProfile;
   }
 
-  return NextResponse.json({ profile });
+  if (isChangingGender && !alreadyLocked) {
+    await supabase.auth.updateUser({
+      data: { gender_locked: true },
+    });
+  }
+
+  return NextResponse.json({
+    profile: {
+      ...profile,
+      gender_locked: alreadyLocked || isChangingGender,
+    },
+  });
 }

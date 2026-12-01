@@ -583,36 +583,60 @@ export function ProfileView() {
               </div>
 
               <div>
-                <span className="mb-1.5 block text-xs font-semibold text-[#1a241d]">
-                  লিঙ্গ
-                </span>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="block text-xs font-semibold text-[#1a241d]">
+                    লিঙ্গ
+                  </span>
+                  {savedProfile?.gender_locked ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                      <Lock className="h-2.5 w-2.5" />
+                      পরিবর্তন লকড
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-medium text-[#667068]">
+                      সর্বোচ্চ ১ বার পরিবর্তনযোগ্য
+                    </span>
+                  )}
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   {(
                     [
                       { value: "male" as Gender, label: "পুরুষ" },
                       { value: "female" as Gender, label: "মহিলা" },
                     ] as const
-                  ).map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() => {
-                        setGender(option.value);
-                        setSaved(false);
-                      }}
-                      className={`rounded-xl border py-2.5 text-sm font-semibold transition-colors active:scale-[0.98] ${
-                        gender === option.value
-                          ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
-                          : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
+                  ).map((option) => {
+                    const isLocked = Boolean(savedProfile?.gender_locked);
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        disabled={isLocked}
+                        onClick={() => {
+                          if (isLocked) return;
+                          setGender(option.value);
+                          setSaved(false);
+                        }}
+                        className={`rounded-xl border py-2.5 text-sm font-semibold transition-colors ${
+                          isLocked
+                            ? "cursor-not-allowed opacity-70"
+                            : "active:scale-[0.98]"
+                        } ${
+                          gender === option.value
+                            ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
+                            : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
                 </div>
                 <p className="mt-2 text-[11px] leading-relaxed text-[#667068]">
-                  পুরুষ নির্বাচনে প্রতিটি ওয়াক্তে জামাতে আদায়ের ঘর দেখাবে;
-                  মহিলা নির্বাচনে ওজর অপশন পাওয়া যাবে।
+                  {savedProfile?.gender_locked
+                    ? "লিঙ্গ একবার পরিবর্তনের পর স্থায়ীভাবে লক করা হয়েছে। প্রয়োজনে অ্যাডমিনের সাথে যোগাযোগ করুন।"
+                    : gender !== savedProfile?.gender
+                      ? "সতর্কতা: সংরক্ষণ করলে লিঙ্গ স্থায়ীভাবে লক হয়ে যাবে এবং পরবর্তীতে আর পরিবর্তন করা যাবে না।"
+                      : "পুরুষ নির্বাচনে প্রতিটি ওয়াক্তে জামাতে আদায়ের ঘর দেখাবে; মহিলা নির্বাচনে ওজর অপশন পাওয়া যাবে।"}
                 </p>
               </div>
 
