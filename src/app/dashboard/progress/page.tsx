@@ -8,6 +8,7 @@ import { FajrCampaignCard } from "@/components/progress/FajrCampaignCard";
 import { StatsGrid } from "@/components/progress/StatsGrid";
 import { MonthlyHeatmap } from "@/components/progress/MonthlyHeatmap";
 import { WaqtProgressList } from "@/components/progress/WaqtProgressList";
+import { CategoryBreakdownCard } from "@/components/progress/CategoryBreakdownCard";
 import {
   getCache,
   hasCache,
@@ -182,6 +183,7 @@ export default function ProgressPage() {
           />
 
           <StatsGrid
+            monthlyAveragePoints={data.monthlyAveragePoints ?? 0}
             monthlyAveragePercent={data.monthlyAveragePercent}
             fullDaysCount={data.fullDaysCount}
             currentFajrStreak={data.currentFajrStreak}
@@ -199,8 +201,11 @@ export default function ProgressPage() {
                 todayStr={data.todayStr}
               />
             </div>
-            <div className="lg:col-span-2">
+            <div className="space-y-4 lg:col-span-2">
               <WaqtProgressList waqtStats={data.waqtStats} />
+              {data.categoryStats && data.categoryStats.length > 0 && (
+                <CategoryBreakdownCard categoryStats={data.categoryStats} />
+              )}
             </div>
           </div>
         </>

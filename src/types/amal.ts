@@ -16,6 +16,13 @@ export interface UserProfile {
   updated_at?: string;
 }
 
+export type ExtraAmalKey = "quran_recitation" | "hadith_reading" | "nafl_prayer";
+
+export const MAX_DAILY_POINTS = 45;
+export const FAJR_MAX_POINTS = 20;
+export const OTHER_WAQT_MAX_POINTS = 5;
+export const EXTRA_AMALS_MAX_POINTS = 5;
+
 export interface AdminUserStat {
   id: string;
   full_name: string;
@@ -24,16 +31,31 @@ export interface AdminUserStat {
   fajr_goal_days: number;
   joined_at: string;
   todayCompletedCount: number;
-  todayScore: number;
+  todayPoints: number;
+  todayScore: number; // 0..100 percentage of 45 pts
   todayStatuses: Record<PrayerName, PrayerStatus>;
+  todayExtras: Record<ExtraAmalKey, boolean>;
   monthLoggedDays: number;
   monthFullDays: number;
-  monthAverageScore: number;
+  monthAveragePoints: number;
+  monthAverageScore: number; // 0..100 percentage of 45 pts
   monthJamatCount: number;
+  monthExtraCounts: Record<ExtraAmalKey, number>;
   currentFajrStreak: number;
   bestFajrStreak: number;
   waqtCompletedCounts: Record<PrayerName, number>;
   waqtJamatCounts: Record<PrayerName, number>;
+}
+
+export interface CategoryProgressStat {
+  key: string;
+  labelBn: string;
+  subtitleBn: string;
+  averagePoints?: number;
+  maxPoints?: number;
+  completedDays: number;
+  totalDays: number;
+  percent: number;
 }
 
 export interface AdminOverviewResponse {
@@ -44,9 +66,11 @@ export interface AdminOverviewResponse {
   femaleCount: number;
   activeTodayCount: number;
   fajrDoneTodayCount: number;
+  averageMonthPoints: number;
   averageMonthScore: number;
   totalMonthFullDays: number;
   orgWaqtStats: WaqtProgressStat[];
+  orgExtraStats: CategoryProgressStat[];
   users: AdminUserStat[];
 }
 
@@ -75,7 +99,12 @@ export interface DailyPrayerLog {
   isha_sunnah: boolean;
   isha_jamat: boolean;
 
-  daily_score: number;
+  quran_recitation: boolean;
+  hadith_reading: boolean;
+  nafl_prayer: boolean;
+
+  daily_points: number; // 0..45
+  daily_score: number; // 0..100 percentage
   note: string;
   updated_at?: string;
 }
@@ -92,6 +121,7 @@ export interface WaqtProgressStat {
 
 export interface MonthlyProgressAnalytics {
   month: string; // YYYY-MM
+  monthlyAveragePoints: number;
   monthlyAveragePercent: number;
   fullDaysCount: number; // days with 5/5 waqt completed
   currentFajrStreak: number;
@@ -101,10 +131,12 @@ export interface MonthlyProgressAnalytics {
   days: Array<{
     date: string;
     completedCount: number; // 0..5
+    points: number; // 0..45
     score: number; // 0..100
     fajrDone: boolean;
   }>;
   waqtStats: WaqtProgressStat[];
+  categoryStats: CategoryProgressStat[];
 }
 
 export interface PrayerMeta {
@@ -155,33 +187,56 @@ export const PRAYER_METADATA: PrayerMeta[] = [
   },
 ];
 
+export interface ExtraAmalMeta {
+  key: ExtraAmalKey;
+  labelBn: string;
+  hintBn: string;
+  points: number;
+}
+
+export const EXTRA_AMAL_METADATA: ExtraAmalMeta[] = [
+  {
+    key: "quran_recitation",
+    labelBn: "কুরআন তিলাওয়াত",
+    hintBn: "প্রতিদিন অর্থসহ বা তিলাওয়াত করা",
+    points: 2,
+  },
+  {
+    key: "hadith_reading",
+    labelBn: "হাদীস পাঠ",
+    hintBn: "কমপক্ষে একটি হাদীস ও শিক্ষা পড়া",
+    points: 2,
+  },
+  {
+    key: "nafl_prayer",
+    labelBn: "নফল নামাজ",
+    hintBn: "তাহাজ্জুদ, ইশরাক, চাশত বা আওয়াবীন",
+    points: 1,
+  },
+];
+
 export const PRAYER_STATUS_LABELS: Record<
   PrayerStatus,
-  { labelBn: string; points: number; pillClass: string }
+  { labelBn: string; pillClass: string }
 > = {
   pending: {
     labelBn: "বাকি",
-    points: 0,
     pillClass: "bg-stone-100 text-stone-600 border-stone-200",
   },
   ontime: {
     labelBn: "সময়মতো",
-    points: 14,
     pillClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
   },
   late: {
     labelBn: "দেরিতে",
-    points: 9,
     pillClass: "bg-amber-50 text-amber-800 border-amber-200",
   },
   qaza: {
     labelBn: "কাজা",
-    points: 5,
     pillClass: "bg-orange-50 text-orange-800 border-orange-200",
   },
   excused: {
     labelBn: "ওজর",
-    points: 12,
     pillClass: "bg-sky-50 text-sky-800 border-sky-200",
   },
 };
@@ -204,6 +259,10 @@ export function createEmptyPrayerLog(dateStr: string): DailyPrayerLog {
     isha_status: "pending",
     isha_sunnah: false,
     isha_jamat: false,
+    quran_recitation: false,
+    hadith_reading: false,
+    nafl_prayer: false,
+    daily_points: 0,
     daily_score: 0,
     note: "",
   };

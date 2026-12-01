@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useState } from "react";
 import {
+  BookHeart,
   BookOpen,
   Check,
   ChevronDown,
@@ -12,6 +13,7 @@ import {
   Landmark,
   Moon,
   PencilLine,
+  ScrollText,
   Sparkles,
   Sun,
   Sunrise,
@@ -19,14 +21,21 @@ import {
   X,
 } from "lucide-react";
 import {
+  calculateExtraAmalsPoints,
+  calculateSalahPoints,
+  calculateWaqtPoints,
   getJamatField,
   getStatusField,
   getSunnahField,
+  getWaqtMaxPoints,
   isPrayerDone,
   toBanglaNumber,
 } from "@/lib/scoring";
 import {
   DailyPrayerLog,
+  EXTRA_AMAL_METADATA,
+  EXTRA_AMALS_MAX_POINTS,
+  ExtraAmalKey,
   Gender,
   PRAYER_METADATA,
   PRAYER_STATUS_LABELS,
@@ -34,6 +43,12 @@ import {
   PrayerStatus,
 } from "@/types/amal";
 import { FAZR_AMAL } from "@/data/fazrAmal";
+
+const EXTRA_AMAL_ICONS: Record<ExtraAmalKey, typeof BookOpen> = {
+  quran_recitation: BookOpen,
+  hadith_reading: ScrollText,
+  nafl_prayer: Sparkles,
+};
 
 const PRAYER_ICONS: Record<PrayerName, typeof Sunrise> = {
   fajr: Sunrise,
@@ -91,6 +106,15 @@ export const PrayerCardList = memo(function PrayerCardList({
   const completedCount = PRAYER_METADATA.filter((meta) =>
     isPrayerDone(log[getStatusField(meta.key)])
   ).length;
+  const salahPoints = calculateSalahPoints(log, gender);
+  const extraPoints = calculateExtraAmalsPoints(log);
+
+  function toggleExtraAmal(key: ExtraAmalKey) {
+    onChangeLog({
+      ...log,
+      [key]: !log[key],
+    });
+  }
 
   const statusChoices: PrayerStatus[] =
     gender === "female"
@@ -169,6 +193,9 @@ export const PrayerCardList = memo(function PrayerCardList({
                 সেভ ব্যর্থ
               </span>
             )}
+            <span className="rounded-full bg-[#e7f3ec] px-2.5 py-1 text-[11px] font-bold text-[#0e5b3a]">
+              {toBanglaNumber(salahPoints)}/৪০ পয়েন্ট
+            </span>
             <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#0e5b3a]/25 bg-[#faf8f3] text-xs font-bold text-[#0e5b3a] sm:h-10 sm:w-10">
               {toBanglaNumber(completedCount)}/৫
             </span>
@@ -186,6 +213,8 @@ export const PrayerCardList = memo(function PrayerCardList({
             const isExpanded = expandedPrayer === meta.key;
             const statusMeta = PRAYER_STATUS_LABELS[status];
             const subDoneCount = (sunnah ? 1 : 0) + (jamat ? 1 : 0);
+            const waqtPoints = calculateWaqtPoints(meta.key, log, gender);
+            const waqtMaxPoints = getWaqtMaxPoints(meta.key);
 
             return (
               <div
@@ -226,6 +255,16 @@ export const PrayerCardList = memo(function PrayerCardList({
                             ক্যাম্পেইন
                           </span>
                         )}
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            waqtPoints > 0
+                              ? "bg-[#e7f3ec] text-[#0e5b3a]"
+                              : "bg-stone-100 text-[#667068]"
+                          }`}
+                        >
+                          {toBanglaNumber(waqtPoints)}/
+                          {toBanglaNumber(waqtMaxPoints)} পয়েন্ট
+                        </span>
                         {done && (
                           <span
                             className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusMeta.pillClass}`}
@@ -316,10 +355,16 @@ export const PrayerCardList = memo(function PrayerCardList({
                         >
                           <Check className="h-3.5 w-3.5" strokeWidth={3} />
                         </span>
-                        <div>
-                          <p className="text-sm font-semibold text-[#1a241d]">
-                            সুন্নত
-                          </p>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-semibold text-[#1a241d]">
+                              সুন্নত
+                            </p>
+                            <span className="rounded-full bg-[#e7f3ec] px-2 py-0.5 text-[10px] font-semibold text-[#0e5b3a]">
+                              +{toBanglaNumber(meta.key === "fajr" ? 5 : 2)}{" "}
+                              পয়েন্ট
+                            </span>
+                          </div>
                           <p className="text-xs text-[#667068]">
                             {meta.sunnahHintBn}
                           </p>
@@ -340,13 +385,25 @@ export const PrayerCardList = memo(function PrayerCardList({
                         >
                           <Check className="h-3.5 w-3.5" strokeWidth={3} />
                         </span>
-                        <div>
-                          <p className="text-sm font-semibold text-[#1a241d]">
-                            জামাতের সাথে আদায়
-                          </p>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-semibold text-[#1a241d]">
+                              জামাতের সাথে আদায়
+                            </p>
+                            {gender === "male" ? (
+                              <span className="rounded-full bg-[#e7f3ec] px-2 py-0.5 text-[10px] font-semibold text-[#0e5b3a]">
+                                +{toBanglaNumber(meta.key === "fajr" ? 5 : 1)}{" "}
+                                পয়েন্ট
+                              </span>
+                            ) : (
+                              <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-[#667068]">
+                                ঐচ্ছিক
+                              </span>
+                            )}
+                          </div>
                           <p className="text-xs text-[#667068]">
                             {gender === "female"
-                              ? "সময়মতো বা পরিবারের সাথে জামাতে"
+                              ? "সময়মতো আদায়েই পূর্ণ পয়েন্ট (পরিবারের সাথে জামাত ঐচ্ছিক)"
                               : "মসজিদে তাকবীরে উলার সাথে জামাতে"}
                           </p>
                         </div>
@@ -374,6 +431,95 @@ export const PrayerCardList = memo(function PrayerCardList({
                   </div>
                 )}
               </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Extra Daily Activities Card (Quran, Hadith, Nafl = 5 pts) */}
+      <div className="mb-card p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
+              <BookHeart className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold text-[#1a241d]">
+                অন্যান্য আমল
+              </h2>
+              <p className="text-xs text-[#667068]">
+                দৈনিক তিলাওয়াত, হাদীস ও নফল (সর্বোচ্চ{" "}
+                {toBanglaNumber(EXTRA_AMALS_MAX_POINTS)} পয়েন্ট)
+              </p>
+            </div>
+          </div>
+
+          <span className="shrink-0 rounded-full bg-[#e7f3ec] px-2.5 py-1 text-[11px] font-bold text-[#0e5b3a]">
+            {toBanglaNumber(extraPoints)}/
+            {toBanglaNumber(EXTRA_AMALS_MAX_POINTS)} পয়েন্ট
+          </span>
+        </div>
+
+        <div className="mt-4 space-y-2.5">
+          {EXTRA_AMAL_METADATA.map((item) => {
+            const Icon = EXTRA_AMAL_ICONS[item.key];
+            const checked = Boolean(log[item.key]);
+            const earned = checked ? item.points : 0;
+
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => toggleExtraAmal(item.key)}
+                aria-pressed={checked}
+                className={`flex w-full items-center justify-between gap-2.5 rounded-2xl border p-3 text-left transition-colors active:scale-[0.99] sm:gap-3 sm:p-3.5 ${
+                  checked
+                    ? "border-[#bfe0cc] bg-[#f4faf6]"
+                    : "border-[#ebe6da] bg-white hover:border-[#0e5b3a]/35"
+                }`}
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                      checked
+                        ? "bg-[#0e5b3a] text-white"
+                        : "bg-[#e7f3ec] text-[#0e5b3a]"
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-sm font-bold text-[#1a241d] sm:text-base">
+                        {item.labelBn}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          checked
+                            ? "bg-[#e7f3ec] text-[#0e5b3a]"
+                            : "bg-stone-100 text-[#667068]"
+                        }`}
+                      >
+                        {toBanglaNumber(earned)}/{toBanglaNumber(item.points)}{" "}
+                        পয়েন্ট
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-[#667068]">
+                      {item.hintBn}
+                    </p>
+                  </div>
+                </div>
+
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                    checked
+                      ? "border-[#0e5b3a] bg-[#0e5b3a] text-white shadow-sm"
+                      : "border-[#d8d2c5] bg-white text-transparent"
+                  }`}
+                >
+                  <Check className="h-4 w-4" strokeWidth={3} />
+                </span>
+              </button>
             );
           })}
         </div>

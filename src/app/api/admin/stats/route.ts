@@ -6,16 +6,23 @@ import {
   verifyAdminSession,
 } from "@/lib/supabase/admin";
 import {
+  calculateDailyPoints,
   countCompletedWaqts,
   getJamatField,
   getLocalDateString,
   getStatusField,
+  isDayLogged,
   isPrayerDone,
+  pointsToPercent,
 } from "@/lib/scoring";
 import {
   AdminOverviewResponse,
   AdminUserStat,
+  CategoryProgressStat,
   DailyPrayerLog,
+  EXTRA_AMAL_METADATA,
+  ExtraAmalKey,
+  Gender,
   PRAYER_METADATA,
   PrayerName,
   PrayerStatus,
@@ -67,6 +74,7 @@ export async function GET(request: NextRequest) {
       femaleCount: 0,
       activeTodayCount: 0,
       fajrDoneTodayCount: 0,
+      averageMonthPoints: 0,
       averageMonthScore: 0,
       totalMonthFullDays: 0,
       orgWaqtStats: PRAYER_METADATA.map((m) => ({
@@ -77,6 +85,14 @@ export async function GET(request: NextRequest) {
         jamatDays: 0,
         completionPercent: 0,
         jamatPercent: 0,
+      })),
+      orgExtraStats: EXTRA_AMAL_METADATA.map((m) => ({
+        key: m.key,
+        labelBn: m.labelBn,
+        subtitleBn: `প্রতিদিন ${m.points} পয়েন্ট`,
+        completedDays: 0,
+        totalDays: 0,
+        percent: 0,
       })),
       users: [],
     };
@@ -157,8 +173,15 @@ export async function GET(request: NextRequest) {
   let activeTodayCount = 0;
   let fajrDoneTodayCount = 0;
   let totalMonthFullDays = 0;
+  let totalPointsSum = 0;
   let totalScoreSum = 0;
   let usersWithLogs = 0;
+
+  const orgExtraTotals: Record<ExtraAmalKey, number> = {
+    quran_recitation: 0,
+    hadith_reading: 0,
+    nafl_prayer: 0,
+  };
 
   const orgWaqtTotals: Record<
     PrayerName,
@@ -173,15 +196,23 @@ export async function GET(request: NextRequest) {
   let orgTotalLoggedDays = 0;
 
   const users: AdminUserStat[] = profiles.map((p) => {
-    if (p.gender === "female") femaleCount += 1;
+    const gender: Gender = p.gender === "female" ? "female" : "male";
+    if (gender === "female") femaleCount += 1;
     else maleCount += 1;
 
     const uLogs = logsByUser.get(p.id) ?? [];
     let todayRow: DailyPrayerLog | undefined;
     let monthLoggedDays = 0;
     let monthFullDays = 0;
+    let pointsSum = 0;
     let scoreSum = 0;
     let monthJamatCount = 0;
+
+    const monthExtraCounts: Record<ExtraAmalKey, number> = {
+      quran_recitation: 0,
+      hadith_reading: 0,
+      nafl_prayer: 0,
+    };
 
     const waqtCompletedCounts: Record<PrayerName, number> = {
       fajr: 0,
@@ -203,12 +234,27 @@ export async function GET(request: NextRequest) {
         todayRow = row;
       }
       const completed = countCompletedWaqts(row);
-      if (completed > 0) {
+      const pts = calculateDailyPoints(row, gender);
+      const pct = pointsToPercent(pts);
+      if (isDayLogged(row)) {
         monthLoggedDays += 1;
-        scoreSum += row.daily_score;
+        pointsSum += pts;
+        scoreSum += pct;
       }
       if (completed === 5) {
         monthFullDays += 1;
+      }
+      if (row.quran_recitation) {
+        monthExtraCounts.quran_recitation += 1;
+        orgExtraTotals.quran_recitation += 1;
+      }
+      if (row.hadith_reading) {
+        monthExtraCounts.hadith_reading += 1;
+        orgExtraTotals.hadith_reading += 1;
+      }
+      if (row.nafl_prayer) {
+        monthExtraCounts.nafl_prayer += 1;
+        orgExtraTotals.nafl_prayer += 1;
       }
       for (const meta of PRAYER_METADATA) {
         const status = row[getStatusField(meta.key)] as PrayerStatus;
@@ -226,6 +272,8 @@ export async function GET(request: NextRequest) {
     }
 
     const todayCompletedCount = todayRow ? countCompletedWaqts(todayRow) : 0;
+    const todayPoints = todayRow ? calculateDailyPoints(todayRow, gender) : 0;
+    const todayScore = pointsToPercent(todayPoints);
     const todayStatuses: Record<PrayerName, PrayerStatus> = {
       fajr: todayRow?.fajr_status ?? "pending",
       dhuhr: todayRow?.dhuhr_status ?? "pending",
@@ -233,15 +281,25 @@ export async function GET(request: NextRequest) {
       maghrib: todayRow?.maghrib_status ?? "pending",
       isha: todayRow?.isha_status ?? "pending",
     };
+    const todayExtras: Record<ExtraAmalKey, boolean> = {
+      quran_recitation: Boolean(todayRow?.quran_recitation),
+      hadith_reading: Boolean(todayRow?.hadith_reading),
+      nafl_prayer: Boolean(todayRow?.nafl_prayer),
+    };
 
-    if (todayCompletedCount > 0) activeTodayCount += 1;
+    if (todayRow && isDayLogged(todayRow)) activeTodayCount += 1;
     if (isPrayerDone(todayStatuses.fajr)) fajrDoneTodayCount += 1;
 
+    const monthAveragePoints =
+      monthLoggedDays > 0
+        ? Math.round((pointsSum / monthLoggedDays) * 10) / 10
+        : 0;
     const monthAverageScore =
       monthLoggedDays > 0 ? Math.round(scoreSum / monthLoggedDays) : 0;
 
     if (monthLoggedDays > 0) {
       usersWithLogs += 1;
+      totalPointsSum += monthAveragePoints;
       totalScoreSum += monthAverageScore;
       orgTotalLoggedDays += monthLoggedDays;
     }
@@ -275,12 +333,16 @@ export async function GET(request: NextRequest) {
       fajr_goal_days: p.fajr_goal_days ?? 40,
       joined_at: p.created_at ?? "",
       todayCompletedCount,
-      todayScore: todayRow?.daily_score ?? 0,
+      todayPoints,
+      todayScore,
       todayStatuses,
+      todayExtras,
       monthLoggedDays,
       monthFullDays,
+      monthAveragePoints,
       monthAverageScore,
       monthJamatCount,
+      monthExtraCounts,
       currentFajrStreak,
       bestFajrStreak,
       waqtCompletedCounts,
@@ -320,6 +382,23 @@ export async function GET(request: NextRequest) {
     };
   });
 
+  const orgExtraStats: CategoryProgressStat[] = EXTRA_AMAL_METADATA.map(
+    (meta) => {
+      const completedDays = orgExtraTotals[meta.key];
+      return {
+        key: meta.key,
+        labelBn: meta.labelBn,
+        subtitleBn: `প্রতিদিন ${meta.points} পয়েন্ট`,
+        completedDays,
+        totalDays: orgTotalLoggedDays,
+        percent:
+          orgTotalLoggedDays > 0
+            ? Math.round((completedDays / orgDenominator) * 100)
+            : 0,
+      };
+    }
+  );
+
   const payload: AdminOverviewResponse = {
     month,
     todayStr,
@@ -328,10 +407,15 @@ export async function GET(request: NextRequest) {
     femaleCount,
     activeTodayCount,
     fajrDoneTodayCount,
+    averageMonthPoints:
+      usersWithLogs > 0
+        ? Math.round((totalPointsSum / usersWithLogs) * 10) / 10
+        : 0,
     averageMonthScore:
       usersWithLogs > 0 ? Math.round(totalScoreSum / usersWithLogs) : 0,
     totalMonthFullDays,
     orgWaqtStats,
+    orgExtraStats,
     users,
   };
 

@@ -2,15 +2,24 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
-  calculatePrayerScore,
+  calculateDailyPoints,
+  calculateSalahPoints,
+  calculateWaqtPoints,
   countCompletedWaqts,
   getLocalDateString,
   getStatusField,
   getJamatField,
+  isDayLogged,
   isPrayerDone,
+  pointsToPercent,
 } from "@/lib/scoring";
 import {
+  CategoryProgressStat,
   DailyPrayerLog,
+  EXTRA_AMAL_METADATA,
+  ExtraAmalKey,
+  FAJR_MAX_POINTS,
+  Gender,
   MonthlyProgressAnalytics,
   PRAYER_METADATA,
   PrayerName,
@@ -20,9 +29,11 @@ import {
 
 export interface AnalyticsDayDetail {
   date: string;
+  points: number;
   score: number;
   completedCount: number;
   statuses: Record<PrayerName, PrayerStatus>;
+  extras: Record<ExtraAmalKey, boolean>;
 }
 
 export interface AnalyticsApiResponse extends MonthlyProgressAnalytics {
@@ -77,8 +88,40 @@ export async function GET(request: NextRequest) {
     jamatPercent: 0,
   }));
 
+  const emptyCategoryStats: CategoryProgressStat[] = [
+    {
+      key: "salah",
+      labelBn: "৫ ওয়াক্ত নামাজ",
+      subtitleBn: "মোট ৪০ পয়েন্টের মধ্যে",
+      averagePoints: 0,
+      maxPoints: 40,
+      completedDays: 0,
+      totalDays: 0,
+      percent: 0,
+    },
+    {
+      key: "fajr",
+      labelBn: "ফজর (ক্যাম্পেইন)",
+      subtitleBn: "মোট ২০ পয়েন্টের মধ্যে",
+      averagePoints: 0,
+      maxPoints: FAJR_MAX_POINTS,
+      completedDays: 0,
+      totalDays: 0,
+      percent: 0,
+    },
+    ...EXTRA_AMAL_METADATA.map((meta) => ({
+      key: meta.key,
+      labelBn: meta.labelBn,
+      subtitleBn: `প্রতিদিন ${meta.points} পয়েন্ট`,
+      completedDays: 0,
+      totalDays: 0,
+      percent: 0,
+    })),
+  ];
+
   const emptyResponse: AnalyticsApiResponse = {
     month: monthMatch,
+    monthlyAveragePoints: 0,
     monthlyAveragePercent: 0,
     fullDaysCount: 0,
     currentFajrStreak: 0,
@@ -88,10 +131,12 @@ export async function GET(request: NextRequest) {
     days: allDatesInMonth.map((date) => ({
       date,
       completedCount: 0,
+      points: 0,
       score: 0,
       fajrDone: false,
     })),
     waqtStats: emptyWaqtStats,
+    categoryStats: emptyCategoryStats,
     todayStr,
     fajrCompletedInWindow: 0,
     dayDetails: {},
@@ -121,10 +166,12 @@ export async function GET(request: NextRequest) {
   // profile is read before the log queries.
   const profileRes = await supabase
     .from("profiles")
-    .select("fajr_goal_days")
+    .select("gender, fajr_goal_days")
     .eq("id", user.id)
     .maybeSingle();
 
+  const gender: Gender =
+    profileRes.data?.gender === "female" ? "female" : "male";
   const rawGoalDays = Number(profileRes.data?.fajr_goal_days);
   const fajrGoalDays =
     Number.isFinite(rawGoalDays) && rawGoalDays >= 1 && rawGoalDays <= 365
@@ -158,27 +205,47 @@ export async function GET(request: NextRequest) {
   }
 
   const dayDetails: Record<string, AnalyticsDayDetail> = {};
+  let pointsSum = 0;
   let scoreSum = 0;
+  let salahPointsSum = 0;
+  let fajrPointsSum = 0;
+  let fajrCompletedDays = 0;
   let fullDaysCount = 0;
   let loggedDaysCount = 0;
+  const extraCounts: Record<ExtraAmalKey, number> = {
+    quran_recitation: 0,
+    hadith_reading: 0,
+    nafl_prayer: 0,
+  };
 
   const days = allDatesInMonth.map((date) => {
     const row = logByDate.get(date);
     if (!row) {
-      return { date, completedCount: 0, score: 0, fajrDone: false };
+      return { date, completedCount: 0, points: 0, score: 0, fajrDone: false };
     }
     const completedCount = countCompletedWaqts(row);
-    // Recompute instead of trusting a stored score that may predate scoring fixes.
-    const score = calculatePrayerScore(row);
-    if (completedCount > 0) {
+    // Recompute dynamically using the 45-point scale so older logs stay consistent.
+    const points = calculateDailyPoints(row, gender);
+    const score = pointsToPercent(points);
+    const logged = isDayLogged(row);
+
+    if (logged) {
       loggedDaysCount += 1;
+      pointsSum += points;
       scoreSum += score;
+      salahPointsSum += calculateSalahPoints(row, gender);
+      fajrPointsSum += calculateWaqtPoints("fajr", row, gender);
+      if (isPrayerDone(row.fajr_status)) fajrCompletedDays += 1;
+      if (row.quran_recitation) extraCounts.quran_recitation += 1;
+      if (row.hadith_reading) extraCounts.hadith_reading += 1;
+      if (row.nafl_prayer) extraCounts.nafl_prayer += 1;
     }
     if (completedCount === 5) {
       fullDaysCount += 1;
     }
     dayDetails[date] = {
       date,
+      points,
       score,
       completedCount,
       statuses: {
@@ -188,10 +255,16 @@ export async function GET(request: NextRequest) {
         maghrib: row.maghrib_status,
         isha: row.isha_status,
       },
+      extras: {
+        quran_recitation: Boolean(row.quran_recitation),
+        hadith_reading: Boolean(row.hadith_reading),
+        nafl_prayer: Boolean(row.nafl_prayer),
+      },
     };
     return {
       date,
       completedCount,
+      points,
       score,
       fajrDone: isPrayerDone(row.fajr_status),
     };
@@ -207,8 +280,57 @@ export async function GET(request: NextRequest) {
       : allDatesInMonth.length;
 
   const divisorForWaqt = Math.max(1, loggedDaysCount || elapsedDays);
+  const monthlyAveragePoints =
+    loggedDaysCount > 0 ? Math.round((pointsSum / loggedDaysCount) * 10) / 10 : 0;
   const monthlyAveragePercent =
     loggedDaysCount > 0 ? Math.round(scoreSum / loggedDaysCount) : 0;
+
+  const avgSalahPoints =
+    loggedDaysCount > 0
+      ? Math.round((salahPointsSum / loggedDaysCount) * 10) / 10
+      : 0;
+  const avgFajrPoints =
+    loggedDaysCount > 0
+      ? Math.round((fajrPointsSum / loggedDaysCount) * 10) / 10
+      : 0;
+
+  const categoryStats: CategoryProgressStat[] = [
+    {
+      key: "salah",
+      labelBn: "৫ ওয়াক্ত নামাজ",
+      subtitleBn: "গড় পয়েন্ট (সর্বোচ্চ ৪০)",
+      averagePoints: avgSalahPoints,
+      maxPoints: 40,
+      completedDays: fullDaysCount,
+      totalDays: loggedDaysCount,
+      percent: loggedDaysCount > 0 ? Math.round((avgSalahPoints / 40) * 100) : 0,
+    },
+    {
+      key: "fajr",
+      labelBn: "ফজর (ক্যাম্পেইন)",
+      subtitleBn: "গড় পয়েন্ট (সর্বোচ্চ ২০)",
+      averagePoints: avgFajrPoints,
+      maxPoints: FAJR_MAX_POINTS,
+      completedDays: fajrCompletedDays,
+      totalDays: loggedDaysCount,
+      percent:
+        loggedDaysCount > 0
+          ? Math.round((avgFajrPoints / FAJR_MAX_POINTS) * 100)
+          : 0,
+    },
+    ...EXTRA_AMAL_METADATA.map((meta) => {
+      const doneDays = extraCounts[meta.key];
+      return {
+        key: meta.key,
+        labelBn: meta.labelBn,
+        subtitleBn: `প্রতিদিন ${meta.points} পয়েন্ট`,
+        completedDays: doneDays,
+        totalDays: loggedDaysCount,
+        percent:
+          loggedDaysCount > 0 ? Math.round((doneDays / divisorForWaqt) * 100) : 0,
+      };
+    }),
+  ];
 
   const waqtStats: WaqtProgressStat[] = PRAYER_METADATA.map((meta) => {
     let completedDays = 0;
@@ -272,6 +394,7 @@ export async function GET(request: NextRequest) {
 
   const responsePayload: AnalyticsApiResponse = {
     month: monthMatch,
+    monthlyAveragePoints,
     monthlyAveragePercent,
     fullDaysCount,
     currentFajrStreak,
@@ -280,6 +403,7 @@ export async function GET(request: NextRequest) {
     fajrGoalDays,
     days,
     waqtStats,
+    categoryStats,
     todayStr,
     fajrCompletedInWindow,
     dayDetails,

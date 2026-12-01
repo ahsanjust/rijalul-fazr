@@ -2,16 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
-  calculatePrayerScore,
+  calculateDailyPoints,
   countCompletedWaqts,
   getLocalDateString,
   getSevenDayStrip,
+  normalizePrayerLog,
+  pointsToPercent,
 } from "@/lib/scoring";
 import {
   createEmptyPrayerLog,
   DailyPrayerLog,
   Gender,
-  PRAYER_METADATA,
   PrayerStatus,
 } from "@/types/amal";
 
@@ -94,13 +95,18 @@ export async function GET(request: NextRequest) {
     weekCounts[row.log_date] = countCompletedWaqts(row);
   }
 
-  const log: DailyPrayerLog =
-    (logRes.data as DailyPrayerLog | null) ?? createEmptyPrayerLog(dateStr);
+  const gender: Gender =
+    profileRes.data?.gender === "female" ? "female" : "male";
+  const log: DailyPrayerLog = normalizePrayerLog(
+    logRes.data as Partial<DailyPrayerLog> | null,
+    dateStr,
+    gender
+  );
 
   return NextResponse.json({
     todayStr,
     log,
-    gender: (profileRes.data?.gender === "female" ? "female" : "male") as Gender,
+    gender,
     fajrGoalDays: profileRes.data?.fajr_goal_days ?? 40,
     weekCounts,
   });
@@ -142,6 +148,14 @@ export async function POST(request: NextRequest) {
       ? body.log_date
       : getLocalDateString();
 
+  const { data: profileRow } = await supabase
+    .from("profiles")
+    .select("gender")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const gender: Gender = profileRow?.gender === "female" ? "female" : "male";
+
   const normalized: DailyPrayerLog = {
     log_date: logDate,
     fajr_status: normalizeStatus(body.fajr_status),
@@ -159,18 +173,17 @@ export async function POST(request: NextRequest) {
     isha_status: normalizeStatus(body.isha_status),
     isha_sunnah: Boolean(body.isha_sunnah),
     isha_jamat: Boolean(body.isha_jamat),
+    quran_recitation: Boolean(body.quran_recitation),
+    hadith_reading: Boolean(body.hadith_reading),
+    nafl_prayer: Boolean(body.nafl_prayer),
+    daily_points: 0,
     daily_score: 0,
     note: typeof body.note === "string" ? body.note.slice(0, 500) : "",
   };
 
-  // Enforce sunnah/jamat clear only? Keep user's explicit toggles, compute score server-side
-  for (const meta of PRAYER_METADATA) {
-    const statusKey = `${meta.key}_status` as const;
-    if (normalized[statusKey] === "pending") {
-      // Allow pending to keep score clean
-    }
-  }
-  normalized.daily_score = calculatePrayerScore(normalized);
+  const dailyPoints = calculateDailyPoints(normalized, gender);
+  normalized.daily_points = dailyPoints;
+  normalized.daily_score = pointsToPercent(dailyPoints);
 
   const { data, error } = await supabase
     .from("prayer_logs")

@@ -46,6 +46,14 @@ create table if not exists public.prayer_logs (
   isha_sunnah boolean not null default false,
   isha_jamat boolean not null default false,
 
+  -- Extra / Other Daily Activities (5 pts max: 2 + 2 + 1)
+  quran_recitation boolean not null default false,
+  hadith_reading boolean not null default false,
+  nafl_prayer boolean not null default false,
+  nafl_details jsonb not null default '{}'::jsonb,
+  witr_done boolean not null default false,
+
+  daily_points integer not null default 0 check (daily_points >= 0 and daily_points <= 45),
   daily_score integer not null default 0 check (daily_score >= 0 and daily_score <= 100),
   note text not null default '',
   created_at timestamptz not null default now(),
@@ -53,6 +61,15 @@ create table if not exists public.prayer_logs (
 
   unique (user_id, log_date)
 );
+
+-- Safe migration if prayer_logs table already existed before 45-point scoring & extra amals
+alter table public.prayer_logs
+  add column if not exists quran_recitation boolean not null default false,
+  add column if not exists hadith_reading boolean not null default false,
+  add column if not exists nafl_prayer boolean not null default false,
+  add column if not exists nafl_details jsonb not null default '{}'::jsonb,
+  add column if not exists witr_done boolean not null default false,
+  add column if not exists daily_points integer not null default 0 check (daily_points >= 0 and daily_points <= 45);
 
 create index if not exists idx_prayer_logs_user_date
   on public.prayer_logs (user_id, log_date desc);

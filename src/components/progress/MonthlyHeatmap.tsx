@@ -6,7 +6,12 @@ import {
   getHeatmapClassByCount,
   toBanglaNumber,
 } from "@/lib/scoring";
-import { PRAYER_METADATA, PRAYER_STATUS_LABELS } from "@/types/amal";
+import {
+  EXTRA_AMAL_METADATA,
+  MAX_DAILY_POINTS,
+  PRAYER_METADATA,
+  PRAYER_STATUS_LABELS,
+} from "@/types/amal";
 import type { AnalyticsDayDetail } from "@/app/api/analytics/route";
 
 interface MonthlyHeatmapProps {
@@ -125,29 +130,49 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
             </span>
             <span className="text-[#0e5b3a]">
               {activeDetail
-                ? `${toBanglaNumber(activeDetail.completedCount)}/৫ ওয়াক্ত (${toBanglaNumber(activeDetail.score)}%)`
+                ? `${toBanglaNumber(activeDetail.points)}/${toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্ট (${toBanglaNumber(activeDetail.score)}%) · ${toBanglaNumber(activeDetail.completedCount)}/৫ ওয়াক্ত`
                 : "কোনো হিসাব রাখা হয়নি"}
             </span>
           </div>
 
           {activeDetail && (
-            <div className="mt-2.5 grid grid-cols-5 gap-1 sm:gap-1.5">
-              {PRAYER_METADATA.map((meta) => {
-                const status = activeDetail.statuses[meta.key];
-                const info = PRAYER_STATUS_LABELS[status];
-                return (
-                  <div
-                    key={meta.key}
-                    className={`rounded-lg border px-1 py-1.5 text-center text-[10px] font-medium sm:rounded-xl sm:text-[11px] ${info.pillClass}`}
-                  >
-                    <p className="truncate font-bold">{meta.labelBn}</p>
-                    <p className="mt-0.5 truncate text-[9px] sm:text-[10px]">
-                      {info.labelBn}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
+            <>
+              <div className="mt-2.5 grid grid-cols-5 gap-1 sm:gap-1.5">
+                {PRAYER_METADATA.map((meta) => {
+                  const status = activeDetail.statuses[meta.key];
+                  const info = PRAYER_STATUS_LABELS[status];
+                  return (
+                    <div
+                      key={meta.key}
+                      className={`rounded-lg border px-1 py-1.5 text-center text-[10px] font-medium sm:rounded-xl sm:text-[11px] ${info.pillClass}`}
+                    >
+                      <p className="truncate font-bold">{meta.labelBn}</p>
+                      <p className="mt-0.5 truncate text-[9px] sm:text-[10px]">
+                        {info.labelBn}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {EXTRA_AMAL_METADATA.map((item) => {
+                  const done = Boolean(activeDetail.extras?.[item.key]);
+                  return (
+                    <span
+                      key={item.key}
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                        done
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                          : "border-stone-200 bg-white text-stone-500"
+                      }`}
+                    >
+                      {item.labelBn} {done ? "✓" : "✕"}
+                    </span>
+                  );
+                })}
+              </div>
+            </>
           )}
         </div>
       )}

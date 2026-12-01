@@ -7,14 +7,29 @@ import {
   getSevenDayStrip,
   toBanglaNumber,
 } from "@/lib/scoring";
+import { MAX_DAILY_POINTS } from "@/types/amal";
 
 interface TodayHeaderProps {
   todayStr: string;
   selectedDate: string;
   onSelectDate: (date: string) => void;
   completedCount: number;
+  dailyPoints: number;
   dailyScore: number;
   weekCounts: Record<string, number>;
+}
+
+function getMotivationLine(points: number): string {
+  if (points >= MAX_DAILY_POINTS) {
+    return "আলহামদুলিল্লাহ! আজকের পূর্ণ ৪৫ পয়েন্ট অর্জিত হয়েছে";
+  }
+  if (points >= 30) {
+    return "মাশাআল্লাহ, দারুণ অগ্রগতি — বাকি আমলগুলো পূর্ণ করুন";
+  }
+  if (points > 0) {
+    return "ভালো শুরু, বারাকাল্লাহু ফীকুম";
+  }
+  return "বিসমিল্লাহ — আজকের ৫ ওয়াক্ত ও আমলের হিসাব";
 }
 
 export const TodayHeader = memo(function TodayHeader({
@@ -22,6 +37,7 @@ export const TodayHeader = memo(function TodayHeader({
   selectedDate,
   onSelectDate,
   completedCount,
+  dailyPoints,
   dailyScore,
   weekCounts,
 }: TodayHeaderProps) {
@@ -40,6 +56,7 @@ export const TodayHeader = memo(function TodayHeader({
   const radius = 28;
   const circumference = 2 * Math.PI * radius;
   const clampedScore = Math.max(0, Math.min(100, dailyScore));
+  const clampedPoints = Math.max(0, Math.min(MAX_DAILY_POINTS, dailyPoints));
   const strokeDashoffset =
     circumference - (clampedScore / 100) * circumference;
 
@@ -47,9 +64,14 @@ export const TodayHeader = memo(function TodayHeader({
     <header className="islamic-pattern-bg rounded-b-[2rem] px-4 pt-5 pb-4 text-white shadow-sm sm:px-5 sm:pt-6 sm:pb-5">
       <div className="flex items-start justify-between gap-3 sm:gap-4">
         <div className="min-w-0 flex-1">
-          <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-emerald-50">
-            রিজালুল-ফজর · JUST IKSS
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-emerald-50">
+              রিজালুল-ফজর · JUST IKSS
+            </span>
+            <span className="inline-flex items-center rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-50">
+              {toBanglaNumber(completedCount)}/৫ ওয়াক্ত
+            </span>
+          </div>
           <h1 className="mt-2 text-xl font-bold leading-tight sm:text-2xl">
             {dateHeader.isToday ? "আজ, " : ""}
             {dateHeader.weekdayBn}
@@ -63,14 +85,14 @@ export const TodayHeader = memo(function TodayHeader({
             </p>
           ) : null}
           <p className="mt-2 text-xs text-emerald-100/90">
-            বিসমিল্লাহ — আজকের ৫ ওয়াক্ত নামাজের হিসাব
+            {getMotivationLine(clampedPoints)}
           </p>
         </div>
 
         {/* Circular Progress Ring matching Muslim Bangla Today screen */}
-        <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/10 sm:h-20 sm:w-20">
+        <div className="relative flex h-[74px] w-[74px] shrink-0 items-center justify-center rounded-full bg-white/10 sm:h-[84px] sm:w-[84px]">
           <svg
-            className="h-16 w-16 -rotate-90 sm:h-20 sm:w-20"
+            className="h-[74px] w-[74px] -rotate-90 sm:h-[84px] sm:w-[84px]"
             viewBox="0 0 72 72"
           >
             <circle
@@ -95,11 +117,11 @@ export const TodayHeader = memo(function TodayHeader({
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="text-base font-bold leading-none">
+            <span className="text-[15px] font-bold leading-none sm:text-base">
               {toBanglaNumber(clampedScore)}%
             </span>
-            <span className="mt-1 text-[11px] text-emerald-100">
-              {toBanglaNumber(completedCount)}/৫
+            <span className="mt-1 text-[10px] font-semibold text-emerald-100 sm:text-[11px]">
+              {toBanglaNumber(clampedPoints)}/{toBanglaNumber(MAX_DAILY_POINTS)}
             </span>
           </div>
         </div>

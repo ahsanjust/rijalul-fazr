@@ -2,7 +2,10 @@ import { memo } from "react";
 import { CalendarCheck2, Flame, Target, Trophy } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
 
+import { MAX_DAILY_POINTS } from "@/types/amal";
+
 interface StatsGridProps {
+  monthlyAveragePoints: number;
   monthlyAveragePercent: number;
   fullDaysCount: number;
   currentFajrStreak: number;
@@ -12,6 +15,7 @@ interface StatsGridProps {
 }
 
 export const StatsGrid = memo(function StatsGrid({
+  monthlyAveragePoints,
   monthlyAveragePercent,
   fullDaysCount,
   currentFajrStreak,
@@ -26,9 +30,11 @@ export const StatsGrid = memo(function StatsGrid({
           <Target className="h-5 w-5" />
         </div>
         <p className="mt-3 text-xl font-bold text-[#1a241d] sm:text-2xl">
-          {toBanglaNumber(monthlyAveragePercent)}%
+          {toBanglaNumber(monthlyAveragePoints)}/{toBanglaNumber(MAX_DAILY_POINTS)}
         </p>
-        <p className="mt-0.5 text-xs font-medium text-[#667068]">মাসিক গড়</p>
+        <p className="mt-0.5 text-xs font-medium text-[#667068]">
+          মাসিক গড় পয়েন্ট ({toBanglaNumber(monthlyAveragePercent)}%)
+        </p>
       </div>
 
       <div className="mb-card p-3.5 sm:p-4">

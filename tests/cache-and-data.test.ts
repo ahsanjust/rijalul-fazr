@@ -8,7 +8,7 @@ import {
   setCache,
 } from "@/lib/clientCache";
 import { FAZR_AMAL } from "@/data/fazrAmal";
-import { calculatePrayerScore } from "@/lib/scoring";
+import { calculateDailyPoints, calculatePrayerScore } from "@/lib/scoring";
 import { createEmptyPrayerLog, type PrayerName } from "@/types/amal";
 
 const WAQTS: PrayerName[] = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
@@ -157,14 +157,16 @@ test("the adhkar collection covers the requested four amals", () => {
   assert.ok(threeQuls?.repeatBn?.includes("৩"));
 });
 
-test("excused (ওজর) waqt scores 12 points each", () => {
+test("excused (ওজর) waqts score 15 for Fajr and 3 each for other waqts (27/45 = 60%)", () => {
   const log = createEmptyPrayerLog("2026-12-01");
   for (const waqt of WAQTS) log[`${waqt}_status`] = "excused";
-  assert.equal(calculatePrayerScore(log), 60);
+  assert.equal(calculateDailyPoints(log, "female"), 27);
+  assert.equal(calculatePrayerScore(log, "female"), 60);
 
   const single = createEmptyPrayerLog("2026-12-01");
   single.fajr_status = "excused";
-  assert.equal(calculatePrayerScore(single), 12);
+  assert.equal(calculateDailyPoints(single, "female"), 15);
+  assert.equal(calculatePrayerScore(single, "female"), 33);
 });
 
 test("pending waqt ignores sunnah and jamat bonuses", () => {
@@ -172,17 +174,19 @@ test("pending waqt ignores sunnah and jamat bonuses", () => {
   log.fajr_status = "pending";
   log.fajr_sunnah = true;
   log.fajr_jamat = true;
+  assert.equal(calculateDailyPoints(log), 0);
   assert.equal(calculatePrayerScore(log), 0);
 });
 
-test("qaza scores 5 and still earns sunnah/jamat bonuses", () => {
+test("qaza Fajr scores 5 fard points + 5 sunnah bonus (10/45 = 22%)", () => {
   const plain = createEmptyPrayerLog("2026-12-01");
   plain.fajr_status = "qaza";
-  assert.equal(calculatePrayerScore(plain), 5);
+  assert.equal(calculateDailyPoints(plain, "male"), 5);
 
   const withExtras = createEmptyPrayerLog("2026-12-01");
   withExtras.fajr_status = "qaza";
   withExtras.fajr_sunnah = true;
   withExtras.fajr_jamat = true;
-  assert.equal(calculatePrayerScore(withExtras), 11);
+  assert.equal(calculateDailyPoints(withExtras, "male"), 10);
+  assert.equal(calculatePrayerScore(withExtras, "male"), 22);
 });

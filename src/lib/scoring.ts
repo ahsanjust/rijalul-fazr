@@ -1,5 +1,45 @@
-import { PRAYER_METADATA, PRAYER_STATUS_LABELS } from "@/types/amal";
-import type { DailyPrayerLog, PrayerName, PrayerStatus } from "@/types/amal";
+import {
+  EXTRA_AMAL_METADATA,
+  EXTRA_AMALS_MAX_POINTS,
+  FAJR_MAX_POINTS,
+  MAX_DAILY_POINTS,
+  OTHER_WAQT_MAX_POINTS,
+  PRAYER_METADATA,
+  createEmptyPrayerLog,
+} from "@/types/amal";
+import type {
+  DailyPrayerLog,
+  Gender,
+  PrayerName,
+  PrayerStatus,
+} from "@/types/amal";
+
+interface WaqtPointsRule {
+  sunnah: number;
+  ontimeJamat: number;
+  ontimeSolo: number;
+  late: number;
+  qaza: number;
+  excused: number;
+}
+
+const FAJR_POINTS_RULE: WaqtPointsRule = {
+  sunnah: 5,
+  ontimeJamat: 15,
+  ontimeSolo: 10,
+  late: 7,
+  qaza: 5,
+  excused: 15,
+};
+
+const OTHER_WAQT_POINTS_RULE: WaqtPointsRule = {
+  sunnah: 2,
+  ontimeJamat: 3,
+  ontimeSolo: 2,
+  late: 2,
+  qaza: 1,
+  excused: 3,
+};
 
 export function isPrayerDone(status: PrayerStatus): boolean {
   return status !== "pending";
@@ -18,6 +58,73 @@ export function getJamatField(prayer: PrayerName) {
 }
 
 /**
+ * Returns the maximum achievable daily points for a single waqt
+ * (Fajr = 20, Dhuhr/Asr/Maghrib/Isha = 5 each).
+ */
+export function getWaqtMaxPoints(prayer: PrayerName): number {
+  return prayer === "fajr" ? FAJR_MAX_POINTS : OTHER_WAQT_MAX_POINTS;
+}
+
+/**
+ * Computes points earned for a single waqt based on the Rijalul-Fazr 45-point scale:
+ * - Fajr: Sunnah 5 + Fard (15 jamat / 10 solo / 7 late / 5 qaza / 15 excused) = max 20
+ * - Others: Sunnah 2 + Fard (3 jamat / 2 solo / 2 late / 1 qaza / 3 excused) = max 5
+ * Female members receive full ontime fard points without requiring congregation (jamat).
+ */
+export function calculateWaqtPoints(
+  prayer: PrayerName,
+  log: Partial<DailyPrayerLog>,
+  gender: Gender = "male"
+): number {
+  const status = (log[getStatusField(prayer)] ?? "pending") as PrayerStatus;
+  if (!isPrayerDone(status)) return 0;
+
+  const rule = prayer === "fajr" ? FAJR_POINTS_RULE : OTHER_WAQT_POINTS_RULE;
+  const sunnah = Boolean(log[getSunnahField(prayer)]);
+  const jamat = Boolean(log[getJamatField(prayer)]);
+
+  let fardPoints = 0;
+  if (status === "ontime") {
+    fardPoints =
+      gender === "female" || jamat ? rule.ontimeJamat : rule.ontimeSolo;
+  } else if (status === "late") {
+    fardPoints = rule.late;
+  } else if (status === "qaza") {
+    fardPoints = rule.qaza;
+  } else if (status === "excused") {
+    fardPoints = rule.excused;
+  }
+
+  return fardPoints + (sunnah ? rule.sunnah : 0);
+}
+
+/**
+ * Computes points earned from daily extra activities (max 5):
+ * Quran recitation (2) + Hadith reading (2) + Nafl prayer (1).
+ */
+export function calculateExtraAmalsPoints(log: Partial<DailyPrayerLog>): number {
+  let total = 0;
+  for (const meta of EXTRA_AMAL_METADATA) {
+    if (log[meta.key]) total += meta.points;
+  }
+  return Math.min(EXTRA_AMALS_MAX_POINTS, total);
+}
+
+/**
+ * Computes combined 5-waqt prayer points (max 40: Fajr 20 + 4 other waqts * 5).
+ */
+export function calculateSalahPoints(
+  log: Partial<DailyPrayerLog>,
+  gender: Gender = "male"
+): number {
+  let total = 0;
+  for (const meta of PRAYER_METADATA) {
+    total += calculateWaqtPoints(meta.key, log, gender);
+  }
+  return total;
+}
+
+/**
  * Counts how many of the 5 waqt prayers are marked (anything other than 'pending').
  */
 export function countCompletedWaqts(log: Partial<DailyPrayerLog>): number {
@@ -30,23 +137,66 @@ export function countCompletedWaqts(log: Partial<DailyPrayerLog>): number {
 }
 
 /**
- * Computes a 0-100 daily score across the 5 waqts:
- * Up to 14 pts per fard + 3 pts for jamat + 3 pts for sunnah = 20 pts per waqt * 5 = 100.
+ * Computes total daily campaign points out of 45 (40 for 5-waqt salah + 5 extra amals).
  */
-export function calculatePrayerScore(log: Partial<DailyPrayerLog>): number {
-  let total = 0;
-  for (const meta of PRAYER_METADATA) {
-    const status = (log[getStatusField(meta.key)] ?? "pending") as PrayerStatus;
-    const sunnah = Boolean(log[getSunnahField(meta.key)]);
-    const jamat = Boolean(log[getJamatField(meta.key)]);
+export function calculateDailyPoints(
+  log: Partial<DailyPrayerLog>,
+  gender: Gender = "male"
+): number {
+  return Math.min(
+    MAX_DAILY_POINTS,
+    calculateSalahPoints(log, gender) + calculateExtraAmalsPoints(log)
+  );
+}
 
-    total += PRAYER_STATUS_LABELS[status]?.points ?? 0;
-    if (isPrayerDone(status)) {
-      if (jamat) total += 3;
-      if (sunnah) total += 3;
-    }
-  }
-  return Math.min(100, total);
+/**
+ * Converts a 0..45 point score into a 0..100 percentage.
+ */
+export function pointsToPercent(points: number): number {
+  return Math.min(
+    100,
+    Math.max(0, Math.round((points / MAX_DAILY_POINTS) * 100))
+  );
+}
+
+/**
+ * Returns true if the user recorded at least one waqt prayer or extra amal on the day.
+ */
+export function isDayLogged(log: Partial<DailyPrayerLog>): boolean {
+  return countCompletedWaqts(log) > 0 || calculateExtraAmalsPoints(log) > 0;
+}
+
+/**
+ * Computes a 0-100 percentage score derived from the 45-point Rijalul-Fazr rubric.
+ */
+export function calculatePrayerScore(
+  log: Partial<DailyPrayerLog>,
+  gender: Gender = "male"
+): number {
+  return pointsToPercent(calculateDailyPoints(log, gender));
+}
+
+/**
+ * Hydrates a partial/legacy prayer log record with safe defaults for newly added fields.
+ */
+export function normalizePrayerLog(
+  raw: Partial<DailyPrayerLog> | null | undefined,
+  fallbackDate: string,
+  gender: Gender = "male"
+): DailyPrayerLog {
+  const base = createEmptyPrayerLog(raw?.log_date || fallbackDate);
+  const merged: DailyPrayerLog = {
+    ...base,
+    ...(raw ?? {}),
+    quran_recitation: Boolean(raw?.quran_recitation),
+    hadith_reading: Boolean(raw?.hadith_reading),
+    nafl_prayer: Boolean(raw?.nafl_prayer),
+    note: typeof raw?.note === "string" ? raw.note : "",
+  };
+  const points = calculateDailyPoints(merged, gender);
+  merged.daily_points = points;
+  merged.daily_score = pointsToPercent(points);
+  return merged;
 }
 
 /**

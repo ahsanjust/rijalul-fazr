@@ -23,6 +23,8 @@ import {
 import {
   AdminOverviewResponse,
   AdminUserStat,
+  EXTRA_AMAL_METADATA,
+  MAX_DAILY_POINTS,
   PRAYER_METADATA,
   PRAYER_STATUS_LABELS,
 } from "@/types/amal";
@@ -116,9 +118,8 @@ export function AdminDashboardView() {
       })
       .sort((a, b) => {
         if (sortBy === "streak") return b.currentFajrStreak - a.currentFajrStreak;
-        if (sortBy === "today")
-          return b.todayCompletedCount - a.todayCompletedCount;
-        return b.monthAverageScore - a.monthAverageScore;
+        if (sortBy === "today") return b.todayPoints - a.todayPoints;
+        return b.monthAveragePoints - a.monthAveragePoints;
       });
   }, [data, search, filter, sortBy]);
 
@@ -128,11 +129,16 @@ export function AdminDashboardView() {
       "Name",
       "Gender",
       "GoalDays",
-      "TodayCompleted",
-      "TodayScore",
-      "MonthAvgScore",
+      "TodayCompletedWaqts",
+      "TodayPoints45",
+      "TodayScorePct",
+      "MonthAvgPoints45",
+      "MonthAvgScorePct",
       "MonthLoggedDays",
       "MonthFullDays",
+      "QuranDays",
+      "HadithDays",
+      "NaflDays",
       "CurrentFajrStreak",
       "BestFajrStreak",
       "MonthJamatCount",
@@ -142,10 +148,15 @@ export function AdminDashboardView() {
       u.gender,
       u.fajr_goal_days,
       u.todayCompletedCount,
+      u.todayPoints,
       u.todayScore,
+      u.monthAveragePoints,
       u.monthAverageScore,
       u.monthLoggedDays,
       u.monthFullDays,
+      u.monthExtraCounts?.quran_recitation ?? 0,
+      u.monthExtraCounts?.hadith_reading ?? 0,
+      u.monthExtraCounts?.nafl_prayer ?? 0,
       u.currentFajrStreak,
       u.bestFajrStreak,
       u.monthJamatCount,
@@ -279,10 +290,11 @@ export function AdminDashboardView() {
                   <Target className="h-5 w-5" />
                 </div>
                 <p className="mt-3 text-xl font-bold text-[#1a241d] sm:text-2xl">
-                  {toBanglaNumber(data.averageMonthScore)}%
+                  {toBanglaNumber(data.averageMonthPoints ?? 0)}/
+                  {toBanglaNumber(MAX_DAILY_POINTS)}
                 </p>
                 <p className="mt-0.5 text-xs text-[#667068]">
-                  সবার মাসিক গড় স্কোর
+                  সবার মাসিক গড় পয়েন্ট ({toBanglaNumber(data.averageMonthScore)}%)
                 </p>
               </div>
 
@@ -338,6 +350,40 @@ export function AdminDashboardView() {
                   </div>
                 ))}
               </div>
+
+              {data.orgExtraStats && data.orgExtraStats.length > 0 && (
+                <div className="mt-4 border-t border-[#ebe6da] pt-4">
+                  <p className="text-xs font-bold text-[#1a241d]">
+                    অন্যান্য আমলের মাসিক হার (কুরআন, হাদীস ও নফল)
+                  </p>
+                  <div className="mt-2.5 grid gap-2.5 sm:grid-cols-3">
+                    {data.orgExtraStats.map((ex) => (
+                      <div
+                        key={ex.key}
+                        className="rounded-2xl border border-[#ebe6da] bg-[#faf8f3] p-3"
+                      >
+                        <div className="flex items-center justify-between text-xs font-bold text-[#1a241d]">
+                          <span>{ex.labelBn}</span>
+                          <span className="text-[#0e5b3a]">
+                            {toBanglaNumber(ex.percent)}%
+                          </span>
+                        </div>
+                        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#ebe6da]">
+                          <div
+                            className="h-full rounded-full bg-[#0e5b3a]"
+                            style={{
+                              width: `${Math.min(100, ex.percent)}%`,
+                            }}
+                          />
+                        </div>
+                        <p className="mt-1.5 text-[11px] text-[#667068]">
+                          {toBanglaNumber(ex.completedDays)} দিন আদায়
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* All Users List & Search/Filters */}
@@ -370,9 +416,9 @@ export function AdminDashboardView() {
                     onChange={(e) => setSortBy(e.target.value as SortMode)}
                     className="rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs font-semibold text-[#1a241d] outline-none focus:border-[#0e5b3a]"
                   >
-                    <option value="score">বেশি স্কোর</option>
+                    <option value="score">বেশি পয়েন্ট</option>
                     <option value="streak">ফজর স্ট্রিক</option>
-                    <option value="today">আজকের নামাজ</option>
+                    <option value="today">আজকের পয়েন্ট</option>
                   </select>
                 </div>
               </div>
@@ -433,10 +479,19 @@ export function AdminDashboardView() {
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-[#667068]">
                           <span>
+                            আজ:{" "}
+                            <strong className="text-[#0e5b3a]">
+                              {toBanglaNumber(u.todayPoints ?? 0)}/
+                              {toBanglaNumber(MAX_DAILY_POINTS)}
+                            </strong>
+                          </span>
+                          <span>
                             মাসিক গড়:{" "}
                             <strong className="text-[#1a241d]">
-                              {toBanglaNumber(u.monthAverageScore)}%
-                            </strong>
+                              {toBanglaNumber(u.monthAveragePoints ?? 0)}/
+                              {toBanglaNumber(MAX_DAILY_POINTS)}
+                            </strong>{" "}
+                            ({toBanglaNumber(u.monthAverageScore)}%)
                           </span>
                           <span className="inline-flex items-center gap-0.5">
                             <Flame className="h-3 w-3 text-orange-500" />
@@ -523,9 +578,12 @@ export function AdminDashboardView() {
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-[#faf8f3] p-2.5">
                 <p className="text-base font-bold text-[#0e5b3a]">
-                  {toBanglaNumber(selectedUser.monthAverageScore)}%
+                  {toBanglaNumber(selectedUser.monthAveragePoints ?? 0)}/
+                  {toBanglaNumber(MAX_DAILY_POINTS)}
                 </p>
-                <p className="text-[11px] text-[#667068]">মাসিক গড়</p>
+                <p className="text-[11px] text-[#667068]">
+                  মাসিক গড় ({toBanglaNumber(selectedUser.monthAverageScore)}%)
+                </p>
               </div>
               <div className="rounded-xl bg-[#faf8f3] p-2.5">
                 <p className="text-base font-bold text-[#1a241d]">
@@ -540,6 +598,25 @@ export function AdminDashboardView() {
                 <p className="text-[11px] text-[#667068]">মোট জামাত</p>
               </div>
             </div>
+
+            {selectedUser.monthExtraCounts && (
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                {EXTRA_AMAL_METADATA.map((item) => (
+                  <div
+                    key={item.key}
+                    className="rounded-xl border border-[#ebe6da] bg-[#faf8f3] p-2"
+                  >
+                    <p className="text-sm font-bold text-[#0e5b3a]">
+                      {toBanglaNumber(selectedUser.monthExtraCounts[item.key])}{" "}
+                      দিন
+                    </p>
+                    <p className="mt-0.5 truncate text-[10px] text-[#667068]">
+                      {item.labelBn}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="mt-4 space-y-2">
               <p className="text-xs font-bold text-[#1a241d]">

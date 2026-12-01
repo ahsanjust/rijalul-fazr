@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { calculatePrayerScore, countCompletedWaqts } from "@/lib/scoring";
+import {
+  calculateDailyPoints,
+  countCompletedWaqts,
+  pointsToPercent,
+} from "@/lib/scoring";
 import { createEmptyPrayerLog, DailyPrayerLog, Gender } from "@/types/amal";
 import { TodayHeader } from "@/components/today/TodayHeader";
 import { PrayerCardList } from "@/components/today/PrayerCardList";
@@ -194,10 +198,12 @@ export default function DashboardTodayPage() {
 
   const handleChangeLog = useCallback(
     (updated: DailyPrayerLog) => {
-      const nextScore = calculatePrayerScore(updated);
+      const nextPoints = calculateDailyPoints(updated, gender);
+      const nextScore = pointsToPercent(nextPoints);
       const nextCompleted = countCompletedWaqts(updated);
       const optimistic: DailyPrayerLog = {
         ...updated,
+        daily_points: nextPoints,
         daily_score: nextScore,
       };
 
@@ -230,11 +236,12 @@ export default function DashboardTodayPage() {
         flushPendingSave();
       }, SAVE_DEBOUNCE_MS);
     },
-    [flushPendingSave]
+    [flushPendingSave, gender]
   );
 
   const completedCount = countCompletedWaqts(log);
-  const dailyScore = calculatePrayerScore(log);
+  const dailyPoints = calculateDailyPoints(log, gender);
+  const dailyScore = pointsToPercent(dailyPoints);
 
   return (
     <div>
@@ -243,6 +250,7 @@ export default function DashboardTodayPage() {
         selectedDate={selectedDate}
         onSelectDate={handleSelectDate}
         completedCount={completedCount}
+        dailyPoints={dailyPoints}
         dailyScore={dailyScore}
         weekCounts={weekCounts}
       />
