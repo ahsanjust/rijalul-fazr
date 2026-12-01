@@ -46,6 +46,7 @@ import { ADHKAR_SETS, type AdhkarSetKey } from "@/data/adhkarSets";
 import { SURAH_COLLECTION, type SurahKey } from "@/data/surahs";
 import { AmalReaderModal } from "@/components/today/AmalReaderModal";
 import { SurahReaderModal } from "@/components/today/SurahReaderModal";
+import { CustomAmalCard } from "@/components/today/CustomAmalCard";
 
 type SectionFilter = "all" | "salah" | "extras" | "azkar";
 
@@ -87,6 +88,7 @@ const PRAYER_ICONS: Record<PrayerName, typeof Sunrise> = {
 };
 
 interface PrayerCardListProps {
+  userId: string;
   log: DailyPrayerLog;
   gender: Gender;
   savingState: "idle" | "saving" | "saved" | "error";
@@ -94,6 +96,7 @@ interface PrayerCardListProps {
 }
 
 export const PrayerCardList = memo(function PrayerCardList({
+  userId,
   log,
   gender,
   savingState,
@@ -750,6 +753,11 @@ export const PrayerCardList = memo(function PrayerCardList({
             />
           </div>
         </div>
+      )}
+
+      {/* User's Personal Custom Amals Card */}
+      {showExtras && (
+        <CustomAmalCard userId={userId} dateStr={log.log_date} />
       )}
 
       {/* Daily reflection note */}

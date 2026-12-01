@@ -9,12 +9,14 @@ import { StatsGrid } from "@/components/progress/StatsGrid";
 import { MonthlyHeatmap } from "@/components/progress/MonthlyHeatmap";
 import { WaqtProgressList } from "@/components/progress/WaqtProgressList";
 import { CategoryBreakdownCard } from "@/components/progress/CategoryBreakdownCard";
+import { LeaderboardCard } from "@/components/progress/LeaderboardCard";
 import {
   getCache,
   hasCache,
   setCache,
 } from "@/lib/clientCache";
 import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
+import type { LeaderboardResponse } from "@/lib/leaderboard";
 
 const LAST_MONTH_KEY = "analytics:last";
 
@@ -37,6 +39,13 @@ export default function ProgressPage() {
 
   const [month, setMonth] = useState(boot.month);
   const [data, setData] = useState<AnalyticsApiResponse | null>(boot.data);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardResponse | null>(
+    () =>
+      boot.month
+        ? getCache<LeaderboardResponse>(`leaderboard:${boot.month}`)?.data ??
+          null
+        : null
+  );
   const [loading, setLoading] = useState(!boot.data);
 
   const prefetchedRef = useRef<Set<string>>(new Set());
@@ -64,9 +73,12 @@ export default function ProgressPage() {
     async function load() {
       try {
         const query = month ? `?month=${month}` : "";
-        const res = await fetch(`/api/analytics${query}`, {
-          cache: "no-store",
-        });
+        const [res, lbRes] = await Promise.all([
+          fetch(`/api/analytics${query}`, { cache: "no-store" }),
+          fetch(`/api/leaderboard${query}`, { cache: "no-store" }).catch(
+            () => null
+          ),
+        ]);
         if (!res.ok) return;
 
         const json = (await res.json()) as AnalyticsApiResponse;
@@ -76,6 +88,14 @@ export default function ProgressPage() {
         setCache(LAST_MONTH_KEY, json.month);
         setData(json);
         if (!month) setMonth(json.month);
+
+        if (lbRes && lbRes.ok) {
+          const lbJson = (await lbRes.json()) as LeaderboardResponse;
+          if (active) {
+            setCache(`leaderboard:${lbJson.month}`, lbJson);
+            setLeaderboard(lbJson);
+          }
+        }
 
         // Warm the previous month so "<" navigation is instant.
         void prefetchMonth(shiftMonth(json.month, -1));
@@ -92,7 +112,9 @@ export default function ProgressPage() {
 
   const goToMonth = useCallback((next: string) => {
     const cached = getCache<AnalyticsApiResponse>(`analytics:${next}`)?.data;
+    const cachedLb = getCache<LeaderboardResponse>(`leaderboard:${next}`)?.data;
     setMonth(next);
+    if (cachedLb) setLeaderboard(cachedLb);
     if (cached) {
       setData(cached);
       setLoading(false);
@@ -208,6 +230,8 @@ export default function ProgressPage() {
               )}
             </div>
           </div>
+
+          <LeaderboardCard leaderboard={leaderboard} />
         </>
       )}
     </div>

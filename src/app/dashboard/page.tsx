@@ -16,6 +16,7 @@ import {
 } from "@/lib/clientCache";
 
 interface DailyApiResponse {
+  userId?: string;
   todayStr?: string;
   log: DailyPrayerLog;
   gender: Gender;
@@ -38,6 +39,9 @@ export default function DashboardTodayPage() {
 
   const [todayStr, setTodayStr] = useState(boot.date);
   const [selectedDate, setSelectedDate] = useState(boot.date);
+  const [userId, setUserId] = useState(
+    () => boot.cached?.userId ?? "local"
+  );
   const [log, setLog] = useState<DailyPrayerLog>(
     () => boot.cached?.log ?? createEmptyPrayerLog("")
   );
@@ -162,6 +166,7 @@ export default function DashboardTodayPage() {
 
         setLog(json.log);
         setGender(json.gender);
+        if (json.userId) setUserId(json.userId);
         setWeekCounts(json.weekCounts ?? {});
       } finally {
         if (active) setLoading(false);
@@ -261,6 +266,7 @@ export default function DashboardTodayPage() {
         </div>
       ) : (
         <PrayerCardList
+          userId={userId}
           log={log}
           gender={gender}
           savingState={savingState}

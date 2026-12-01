@@ -22,6 +22,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { getCache, invalidatePrefix, setCache } from "@/lib/clientCache";
 import { toBanglaNumber } from "@/lib/scoring";
+import { PersonalAmalsAndBackup } from "@/components/me/PersonalAmalsAndBackup";
 import type { Gender, UserProfile } from "@/types/amal";
 
 const GOAL_PRESETS = [30, 40, 60, 90];
@@ -102,7 +103,7 @@ function setThemePreference(preference: ThemePreference): void {
 
 type LoadedProfile = Pick<
   UserProfile,
-  "full_name" | "gender" | "fajr_goal_days" | "role"
+  "id" | "full_name" | "gender" | "fajr_goal_days" | "role"
 >;
 
 interface ProfileApiResponse {
@@ -114,6 +115,7 @@ const PROFILE_CACHE_KEY = "profile";
 
 function toLoadedProfile(profile: UserProfile): LoadedProfile {
   return {
+    id: profile.id ?? "local",
     full_name: profile.full_name ?? "",
     gender: profile.gender === "female" ? "female" : "male",
     fajr_goal_days: Number(profile.fajr_goal_days) || 40,
@@ -514,6 +516,9 @@ export function ProfileView() {
               </button>
             </form>
           </section>
+
+          {/* Personal Custom Amals & Backup */}
+          <PersonalAmalsAndBackup userId={savedProfile?.id ?? "local"} />
 
           {/* Appearance */}
           <section className="mb-card p-5">
