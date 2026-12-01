@@ -8,7 +8,6 @@ import {
   Sunrise,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { isEmailInAdminList } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { toBanglaNumber } from "@/lib/scoring";
 
@@ -29,7 +28,7 @@ const FEATURES = [
     icon: ShieldCheck,
     title: "আপনার অ্যাকাউন্টে নিরাপদ সংরক্ষণ",
     description:
-      "সব হিসাব আপনার Supabase অ্যাকাউন্টে সেভ থাকে—যেকোনো ডিভাইস থেকে লগইন করে দেখুন।",
+      "আপনার সব হিসাব নিরাপদে সংরক্ষিত থাকে—যেকোনো ডিভাইস থেকে লগইন করে দেখতে পারবেন।",
   },
 ];
 
@@ -54,16 +53,12 @@ async function HomeCta() {
           } = await supabase.auth.getUser();
           signedIn = Boolean(user);
           if (user) {
-            if (isEmailInAdminList(user.email)) {
-              isAdmin = true;
-            } else {
-              const { data: profile } = await supabase
-                .from("profiles")
-                .select("role")
-                .eq("id", user.id)
-                .maybeSingle();
-              isAdmin = profile?.role === "admin";
-            }
+            const { data: profile } = await supabase
+              .from("profiles")
+              .select("role")
+              .eq("id", user.id)
+              .maybeSingle();
+            isAdmin = profile?.role === "admin";
           }
         }
       }

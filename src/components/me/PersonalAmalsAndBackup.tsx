@@ -110,7 +110,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
         csv,
         "text/csv;charset=utf-8;"
       );
-      setBackupMsg("মাসিক CSV রিপোর্ট ডাউনলোড হয়েছে।");
+      setBackupMsg("মাসিক রিপোর্ট ডাউনলোড হয়েছে।");
     } catch (error) {
       setBackupMsg(
         error instanceof Error ? error.message : "ডাউনলোড ব্যর্থ হয়েছে।"
@@ -236,8 +236,8 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
           রিপোর্ট ও ব্যাকআপ
         </h2>
         <p className="mt-1 text-xs text-[#667068]">
-          আপনার চলতি মাসের নামাজের রিপোর্ট CSV এবং ব্যক্তিগত আমল JSON হিসেবে
-          সংরক্ষণ করুন।
+          আপনার চলতি মাসের নামাজের রিপোর্ট ডাউনলোড করুন এবং ব্যক্তিগত আমলের
+          তালিকা সংরক্ষণ বা পুনরুদ্ধার করুন।
         </p>
 
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
@@ -248,7 +248,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
             className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#d8ebdf] bg-[#e7f3ec] px-3 py-2 text-xs font-semibold text-[#0e5b3a] transition-colors hover:bg-[#d7ecdf] disabled:opacity-60"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
-            {exportingCsv ? "তৈরি হচ্ছে..." : "মাসিক CSV"}
+            {exportingCsv ? "তৈরি হচ্ছে..." : "মাসিক রিপোর্ট"}
           </button>
 
           <button
@@ -257,7 +257,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
             className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs font-semibold text-[#1a241d] transition-colors hover:border-[#0e5b3a]/40"
           >
             <Download className="h-3.5 w-3.5" />
-            আমল ব্যাকআপ
+            তালিকা সংরক্ষণ
           </button>
 
           <button
@@ -266,7 +266,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
             className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs font-semibold text-[#1a241d] transition-colors hover:border-[#0e5b3a]/40"
           >
             <Upload className="h-3.5 w-3.5" />
-            রিস্টোর (JSON)
+            পুনরুদ্ধার করুন
           </button>
         </div>
 

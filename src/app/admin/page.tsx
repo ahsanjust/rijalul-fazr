@@ -42,14 +42,8 @@ async function AdminGate() {
             বর্তমানে সাধারণ সদস্য হিসেবে আছে।
           </p>
 
-          <div className="mt-4 rounded-xl border border-[#ebe6da] bg-[#faf8f3] p-3 text-left text-[11px] text-[#667068]">
-            <p className="font-semibold text-[#1a241d]">
-              অ্যাডমিন অ্যাক্সেস দিতে (Supabase SQL Editor-এ চালান):
-            </p>
-            <code className="mt-1.5 block overflow-x-auto rounded bg-white p-2 font-mono text-[10px] text-[#0e5b3a]">
-              update public.profiles set role = &apos;admin&apos; where id =
-              &apos;{user.id}&apos;;
-            </code>
+          <div className="mt-4 rounded-xl border border-[#ebe6da] bg-[#faf8f3] p-3 text-left text-xs leading-relaxed text-[#667068]">
+            অ্যাডমিন অনুমতির প্রয়োজন হলে <strong className="text-[#1a241d]">JUST IKSS</strong>-এর দায়িত্বশীল অ্যাডমিনের সাথে যোগাযোগ করুন।
           </div>
 
           <Link

@@ -44,10 +44,6 @@ export async function verifyAdminSession(): Promise<{
     return { user: null, isAdmin: false };
   }
 
-  if (isEmailInAdminList(user.email)) {
-    return { user, isAdmin: true };
-  }
-
   const { data: profile } = await supabase
     .from("profiles")
     .select("role")

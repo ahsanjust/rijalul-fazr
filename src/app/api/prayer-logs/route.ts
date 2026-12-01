@@ -117,7 +117,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
-      { error: "Supabase is not configured" },
+      { error: "সেবাটি এই মুহূর্তে চালু নেই। কিছুক্ষণ পর আবার চেষ্টা করুন।" },
       { status: 503 }
     );
   }
@@ -125,7 +125,7 @@ export async function POST(request: NextRequest) {
   const supabase = await createClient();
   if (!supabase) {
     return NextResponse.json(
-      { error: "Supabase client unavailable" },
+      { error: "সংরক্ষণ সেবা সাময়িকভাবে অনুপলব্ধ।" },
       { status: 503 }
     );
   }

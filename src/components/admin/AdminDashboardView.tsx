@@ -268,7 +268,7 @@ export function AdminDashboardView() {
                   className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/25"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  CSV ডাউনলোড
+                  রিপোর্ট ডাউনলোড
                 </button>
               )}
 
@@ -475,7 +475,7 @@ export function AdminDashboardView() {
                     সদস্যদের পূর্ণ তালিকা ({toBanglaNumber(filteredUsers.length)})
                   </h2>
                   <p className="text-xs text-[#667068]">
-                    যেকোনো সদস্যে ক্লিক করলে পূর্ণ তথ্য, প্রতিদিনের লগ ও এডিট অপশন খুলবে
+                    যেকোনো সদস্যে ক্লিক করলে পূর্ণ তথ্য, প্রতিদিনের হিসাব ও এডিট অপশন খুলবে
                   </p>
                 </div>
 
@@ -561,7 +561,7 @@ export function AdminDashboardView() {
                               {u.gender === "female" ? "মহিলা" : "পুরুষ"}
                             </span>
                             <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-medium text-[#667068]">
-                              {u.authProvider === "google" ? "Google" : "Email"}
+                              {u.authProvider === "google" ? "গুগল" : "ইমেইল"}
                             </span>
                           </div>
 
@@ -596,7 +596,7 @@ export function AdminDashboardView() {
                               <Flame className="h-3 w-3 text-orange-500" />
                               ফজর {toBanglaNumber(u.currentFajrStreak)} দিন
                             </span>
-                            <span>শেষ লগ: {lastActiveBn}</span>
+                            <span>সর্বশেষ হিসাব: {lastActiveBn}</span>
                           </div>
                         </div>
 

@@ -176,7 +176,7 @@ export function AdminUserDetailModal({
                 {user.gender === "female" ? "মহিলা" : "পুরুষ"}
               </span>
               <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-[#667068]">
-                {user.authProvider === "google" ? "Google" : "Email"}
+                {user.authProvider === "google" ? "গুগল" : "ইমেইল"}
               </span>
             </div>
             {user.email && (
@@ -208,7 +208,7 @@ export function AdminUserDetailModal({
               { id: "overview", label: "পরিসংখ্যান" },
               {
                 id: "logs",
-                label: `দৈনিক লগ (${toBanglaNumber(user.recentLogs?.length ?? 0)})`,
+                label: `দৈনিক হিসাব (${toBanglaNumber(user.recentLogs?.length ?? 0)})`,
               },
               { id: "manage", label: "এডিট ও নিয়ন্ত্রণ" },
             ] as const
@@ -339,7 +339,7 @@ export function AdminUserDetailModal({
             <div className="space-y-2.5">
               {!user.recentLogs || user.recentLogs.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-[#e8e3d7] bg-[#faf8f3] p-6 text-center text-xs text-[#667068]">
-                  এই মাসে এখনো কোনো দৈনিক লগ পাওয়া যায়নি।
+                  এই মাসে এখনো কোনো দৈনিক হিসাব পাওয়া যায়নি।
                 </div>
               ) : (
                 user.recentLogs.map((day) => {
@@ -470,7 +470,7 @@ export function AdminUserDetailModal({
 
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-[#667068]">
-                    অ্যাকাউন্ট ভূমিকা (Role)
+                    অ্যাকাউন্টের ধরন
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -499,7 +499,7 @@ export function AdminUserDetailModal({
                   </div>
                   {editRole === "admin" && (
                     <p className="mt-1 text-[10px] text-amber-700">
-                      অ্যাডমিন রোলে দিলে এই একাউন্টটি সদস্যের নামাজ লিস্ট থেকে সরে সরাসরি অ্যাডমিন কনসোলে যাবে।
+                      অ্যাডমিন হিসেবে নির্ধারণ করলে এই একাউন্টটি সদস্যের নামাজ তালিকা থেকে সরে সরাসরি অ্যাডমিন প্যানেলে যাবে।
                     </p>
                   )}
                 </div>
@@ -536,7 +536,7 @@ export function AdminUserDetailModal({
                   অ্যাকাউন্ট মুছে ফেলুন (সতর্কতা)
                 </p>
                 <p className="mt-1 text-[11px] text-red-700">
-                  এতে এই সদস্যের অ্যাকাউন্ট ও সমস্ত নামাজের লগ স্থায়ীভাবে মুছে
+                  এতে এই সদস্যের অ্যাকাউন্ট ও সমস্ত নামাজের হিসাব স্থায়ীভাবে মুছে
                   যাবে।
                 </p>
 

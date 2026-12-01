@@ -15,7 +15,7 @@ function jsonError(message: string, status: number) {
 export async function GET() {
   const supabase = await createClient();
   if (!supabase) {
-    return jsonError("Supabase কনফিগার করা হয়নি।", 503);
+    return jsonError("সেবাটি সাময়িকভাবে চালু নেই। কিছুক্ষণ পর আবার চেষ্টা করুন।", 503);
   }
 
   const {
@@ -86,7 +86,7 @@ export async function GET() {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   if (!supabase) {
-    return jsonError("Supabase কনফিগার করা হয়নি।", 503);
+    return jsonError("সেবাটি সাময়িকভাবে চালু নেই। কিছুক্ষণ পর আবার চেষ্টা করুন।", 503);
   }
 
   const {

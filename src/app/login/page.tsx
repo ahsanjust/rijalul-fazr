@@ -38,7 +38,7 @@ export default function LoginPage() {
 
     const supabase = createClient();
     if (!supabase) {
-      setErrorMsg("Supabase এনভায়রনমেন্ট সেটআপ করা হয়নি।");
+      setErrorMsg("লগইন সেবা সাময়িকভাবে অনুপলব্ধ। কিছুক্ষণ পর আবার চেষ্টা করুন।");
       return;
     }
 
@@ -68,7 +68,7 @@ export default function LoginPage() {
 
     const supabase = createClient();
     if (!supabase) {
-      setErrorMsg("Supabase এনভায়রনমেন্ট সেটআপ করা হয়নি।");
+      setErrorMsg("লগইন সেবা সাময়িকভাবে অনুপলব্ধ। কিছুক্ষণ পর আবার চেষ্টা করুন।");
       return;
     }
 
@@ -92,6 +92,8 @@ export default function LoginPage() {
             .maybeSingle();
           if (profile?.role === "admin") {
             targetPath = "/admin";
+          } else if (targetPath.startsWith("/admin")) {
+            targetPath = "/dashboard";
           }
         }
         router.push(targetPath);

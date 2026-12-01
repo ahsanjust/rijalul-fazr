@@ -12,7 +12,7 @@ const UUID_REGEX =
 export async function PATCH(request: NextRequest) {
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
-      { error: "Supabase কনফিগার করা হয়নি।" },
+      { error: "সেবাটি এই মুহূর্তে চালু নেই।" },
       { status: 503 }
     );
   }
@@ -110,7 +110,7 @@ export async function PATCH(request: NextRequest) {
   const serviceDb = createServiceAdminClient();
   if (!serviceDb) {
     return NextResponse.json(
-      { error: "সার্ভিস রোল কী কনফিগার করা নেই।" },
+      { error: "প্রশাসনিক সেবা সাময়িকভাবে চালু নেই।" },
       { status: 503 }
     );
   }
@@ -132,7 +132,7 @@ export async function PATCH(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
-      { error: "Supabase কনফিগার করা হয়নি।" },
+      { error: "সেবাটি এই মুহূর্তে চালু নেই।" },
       { status: 503 }
     );
   }
@@ -174,7 +174,7 @@ export async function DELETE(request: NextRequest) {
   const serviceDb = createServiceAdminClient();
   if (!serviceDb) {
     return NextResponse.json(
-      { error: "সার্ভিস রোল কী কনফিগার করা নেই।" },
+      { error: "প্রশাসনিক সেবা সাময়িকভাবে চালু নেই।" },
       { status: 503 }
     );
   }
