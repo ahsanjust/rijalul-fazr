@@ -174,7 +174,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#f5f3ec] pb-12">
-      {/* Muslim Bangla Curved Emerald Header with subtle JUST Central Mosque backdrop */}
+      {/* Muslim Bangla Curved Emerald Header with balanced JUST Central Mosque backdrop */}
       <div className="islamic-pattern-bg relative overflow-hidden rounded-b-[2rem] px-4 pt-8 pb-12 text-center text-white shadow-sm sm:px-5 sm:pt-10 lg:pb-16">
         <Image
           src="/images/ikss/central-mosque-blue-hour.png"
@@ -182,11 +182,11 @@ export default function LoginPage() {
           fill
           priority
           sizes="100vw"
-          className="object-cover object-center opacity-20"
+          className="object-cover object-[center_45%] opacity-55"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#093d27]/82 to-[#0e5b3a]/92"
+          className="absolute inset-0 bg-gradient-to-b from-[#072f1d]/74 via-[#0b472d]/58 to-[#0e5b3a]/78"
         />
 
         <div className="relative z-10 mx-auto max-w-md lg:max-w-3xl">

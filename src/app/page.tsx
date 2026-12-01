@@ -182,18 +182,18 @@ export default function Home() {
     <div className="min-h-screen bg-[#f5f3ec]">
       {/* Atmospheric Mosque Hero */}
       <section className="relative overflow-hidden rounded-b-[2.25rem] bg-[#0c4b30] text-white shadow-md sm:rounded-b-[3rem]">
-        {/* Background JUST Central Mosque photo with directional emerald gradient scrim */}
+        {/* Background JUST Central Mosque photo balanced with directional emerald scrim */}
         <Image
           src="/images/ikss/central-mosque-blue-hour.png"
           alt="যবিপ্রবি কেন্দ্রীয় মসজিদ"
           fill
           priority
           sizes="100vw"
-          className="object-cover object-center opacity-25"
+          className="object-cover object-[center_45%] opacity-75"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#07331f]/90 via-[#0c4a2f]/82 to-[#093d26]/92 lg:bg-gradient-to-r lg:from-[#07331f]/95 lg:via-[#0b472d]/82 lg:to-[#0e5b3a]/68"
+          className="absolute inset-0 bg-gradient-to-b from-[#072f1c]/82 via-[#0b462b]/60 to-[#083822]/78 lg:bg-gradient-to-r lg:from-[#072e1c]/86 lg:via-[#0b462c]/58 lg:to-[#083822]/45"
         />
 
         <div className="relative z-10 mx-auto max-w-5xl px-4 pt-4 pb-16 sm:px-6 sm:pt-5 sm:pb-20">
