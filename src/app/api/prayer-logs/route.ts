@@ -6,6 +6,7 @@ import {
   countCompletedWaqts,
   getLocalDateString,
   getSevenDayStrip,
+  normalizeNaflDetails,
   normalizePrayerLog,
   pointsToPercent,
 } from "@/lib/scoring";
@@ -156,6 +157,9 @@ export async function POST(request: NextRequest) {
 
   const gender: Gender = profileRow?.gender === "female" ? "female" : "male";
 
+  const normalizedNaflDetails = normalizeNaflDetails(body.nafl_details);
+  const hasNaflSub = Object.values(normalizedNaflDetails).some(Boolean);
+
   const normalized: DailyPrayerLog = {
     log_date: logDate,
     fajr_status: normalizeStatus(body.fajr_status),
@@ -175,7 +179,9 @@ export async function POST(request: NextRequest) {
     isha_jamat: Boolean(body.isha_jamat),
     quran_recitation: Boolean(body.quran_recitation),
     hadith_reading: Boolean(body.hadith_reading),
-    nafl_prayer: Boolean(body.nafl_prayer),
+    nafl_prayer: Boolean(body.nafl_prayer) || hasNaflSub,
+    nafl_details: normalizedNaflDetails,
+    witr_done: Boolean(body.witr_done),
     daily_points: 0,
     daily_score: 0,
     note: typeof body.note === "string" ? body.note.slice(0, 500) : "",

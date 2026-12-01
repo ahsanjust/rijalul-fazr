@@ -8,6 +8,8 @@ import {
   setCache,
 } from "@/lib/clientCache";
 import { FAZR_AMAL } from "@/data/fazrAmal";
+import { ADHKAR_SETS } from "@/data/adhkarSets";
+import { SURAH_COLLECTION } from "@/data/surahs";
 import { calculateDailyPoints, calculatePrayerScore } from "@/lib/scoring";
 import { createEmptyPrayerLog, type PrayerName } from "@/types/amal";
 
@@ -189,4 +191,32 @@ test("qaza Fajr scores 5 fard points + 5 sunnah bonus (10/45 = 22%)", () => {
   withExtras.fajr_jamat = true;
   assert.equal(calculateDailyPoints(withExtras, "male"), 10);
   assert.equal(calculatePrayerScore(withExtras, "male"), 22);
+});
+
+test("SURAH_COLLECTION contains complete verified ayahs for Yasin, Waqiah, and Mulk", () => {
+  assert.equal(SURAH_COLLECTION.yasin.ayahs.length, 83);
+  assert.equal(SURAH_COLLECTION.waqiah.ayahs.length, 96);
+  assert.equal(SURAH_COLLECTION.mulk.ayahs.length, 30);
+
+  for (const key of ["yasin", "waqiah", "mulk"] as const) {
+    const surah = SURAH_COLLECTION[key];
+    assert.equal(surah.ayahs.length, surah.totalAyahs);
+    for (const ayah of surah.ayahs) {
+      assert.match(ayah.arabic, /[\u0600-\u06FF]/);
+      assert.ok(ayah.bangla.trim().length > 0);
+    }
+  }
+});
+
+test("ADHKAR_SETS covers fajr, maghrib, and morningEvening collections", () => {
+  for (const key of ["fajr", "maghrib", "morningEvening"] as const) {
+    const set = ADHKAR_SETS[key];
+    assert.ok(set.items.length >= 4);
+    for (const item of set.items) {
+      assert.match(item.arabic, /[\u0600-\u06FF]/);
+      assert.ok(item.pronunciationBn.trim().length > 0);
+      assert.ok(item.translationBn.trim().length > 0);
+      assert.ok(item.sourceBn.trim().length > 0);
+    }
+  }
 });

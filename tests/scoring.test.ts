@@ -12,7 +12,9 @@ import {
   getHeatmapClassByCount,
   getSevenDayStrip,
   getWaqtMaxPoints,
+  hasAnyNaflDone,
   isDayLogged,
+  normalizeNaflDetails,
   normalizePrayerLog,
   pointsToPercent,
   toBanglaNumber,
@@ -135,15 +137,28 @@ test("isDayLogged and normalizePrayerLog handle extra amals and legacy rows", ()
   assert.equal(calculateDailyPoints(onlyExtra), 2);
 
   const hydrated = normalizePrayerLog(
-    { log_date: "2026-12-01", fajr_status: "ontime", fajr_jamat: true },
+    {
+      log_date: "2026-12-01",
+      fajr_status: "ontime",
+      fajr_jamat: true,
+      witr_done: true,
+      nafl_details: { tahajjud: true, unknown_key: true } as never,
+    },
     "2026-12-01",
     "male"
   );
   assert.equal(hydrated.quran_recitation, false);
   assert.equal(hydrated.hadith_reading, false);
-  assert.equal(hydrated.nafl_prayer, false);
-  assert.equal(hydrated.daily_points, 15);
-  assert.equal(hydrated.daily_score, 33);
+  assert.equal(hydrated.nafl_prayer, true);
+  assert.deepEqual(hydrated.nafl_details, { tahajjud: true });
+  assert.equal(hydrated.witr_done, true);
+  assert.equal(hydrated.daily_points, 16);
+  assert.equal(hydrated.daily_score, 36);
+
+  // normalizeNaflDetails ignores non-object payloads & filters non-whitelisted keys
+  assert.deepEqual(normalizeNaflDetails(null), {});
+  assert.deepEqual(normalizeNaflDetails(["tahajjud"]), {});
+  assert.equal(hasAnyNaflDone(hydrated), true);
 });
 
 test("formatBanglaDateHeader formats Bangla weekday, date and today flag", () => {

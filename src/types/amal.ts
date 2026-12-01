@@ -102,12 +102,57 @@ export interface DailyPrayerLog {
   quran_recitation: boolean;
   hadith_reading: boolean;
   nafl_prayer: boolean;
+  nafl_details: NaflDetailsMap;
+  witr_done: boolean;
 
   daily_points: number; // 0..45
   daily_score: number; // 0..100 percentage
   note: string;
   updated_at?: string;
 }
+
+export type NaflDetailKey =
+  | "tahajjud"
+  | "ishraq"
+  | "chasht"
+  | "awwabin"
+  | "tahiyyatul_wudu";
+
+export type NaflDetailsMap = Partial<Record<NaflDetailKey, boolean>>;
+
+export interface NaflSubitemMeta {
+  key: NaflDetailKey;
+  labelBn: string;
+  hintBn: string;
+}
+
+export const NAFL_SUBITEMS: NaflSubitemMeta[] = [
+  {
+    key: "tahajjud",
+    labelBn: "তাহাজ্জুদ",
+    hintBn: "শেষ রাতের কিয়ামুল লাইল (২–৮ রাকাত)",
+  },
+  {
+    key: "ishraq",
+    labelBn: "ইশরাক",
+    hintBn: "সূর্যোদয়ের পর ২–৪ রাকাত",
+  },
+  {
+    key: "chasht",
+    labelBn: "চাশত (দুহা)",
+    hintBn: "বেলা বাড়ার পর ২–৮ রাকাত",
+  },
+  {
+    key: "awwabin",
+    labelBn: "আওয়াবীন",
+    hintBn: "মাগরিবের পর ৬ রাকাত",
+  },
+  {
+    key: "tahiyyatul_wudu",
+    labelBn: "তাহিয়্যাতুল ওযু",
+    hintBn: "ওযুর পর ২ রাকাত নফল",
+  },
+];
 
 export interface WaqtProgressStat {
   key: PrayerName;
@@ -262,6 +307,8 @@ export function createEmptyPrayerLog(dateStr: string): DailyPrayerLog {
     quran_recitation: false,
     hadith_reading: false,
     nafl_prayer: false,
+    nafl_details: {},
+    witr_done: false,
     daily_points: 0,
     daily_score: 0,
     note: "",

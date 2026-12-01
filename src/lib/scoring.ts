@@ -3,6 +3,7 @@ import {
   EXTRA_AMALS_MAX_POINTS,
   FAJR_MAX_POINTS,
   MAX_DAILY_POINTS,
+  NAFL_SUBITEMS,
   OTHER_WAQT_MAX_POINTS,
   PRAYER_METADATA,
   createEmptyPrayerLog,
@@ -10,6 +11,7 @@ import {
 import type {
   DailyPrayerLog,
   Gender,
+  NaflDetailsMap,
   PrayerName,
   PrayerStatus,
 } from "@/types/amal";
@@ -99,13 +101,40 @@ export function calculateWaqtPoints(
 }
 
 /**
+ * Sanitizes a raw nafl_details payload so only whitelisted Nafl keys remain booleans.
+ */
+export function normalizeNaflDetails(raw: unknown): NaflDetailsMap {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const record = raw as Record<string, unknown>;
+  const cleaned: NaflDetailsMap = {};
+  for (const item of NAFL_SUBITEMS) {
+    if (record[item.key] === true) {
+      cleaned[item.key] = true;
+    }
+  }
+  return cleaned;
+}
+
+/**
+ * Returns true when either the parent Nafl prayer toggle or any Nafl sub-item is completed.
+ */
+export function hasAnyNaflDone(log: Partial<DailyPrayerLog>): boolean {
+  if (log.nafl_prayer) return true;
+  const details = log.nafl_details;
+  if (!details) return false;
+  return NAFL_SUBITEMS.some((item) => Boolean(details[item.key]));
+}
+
+/**
  * Computes points earned from daily extra activities (max 5):
  * Quran recitation (2) + Hadith reading (2) + Nafl prayer (1).
  */
 export function calculateExtraAmalsPoints(log: Partial<DailyPrayerLog>): number {
   let total = 0;
   for (const meta of EXTRA_AMAL_METADATA) {
-    if (log[meta.key]) total += meta.points;
+    const done =
+      meta.key === "nafl_prayer" ? hasAnyNaflDone(log) : Boolean(log[meta.key]);
+    if (done) total += meta.points;
   }
   return Math.min(EXTRA_AMALS_MAX_POINTS, total);
 }
@@ -185,12 +214,17 @@ export function normalizePrayerLog(
   gender: Gender = "male"
 ): DailyPrayerLog {
   const base = createEmptyPrayerLog(raw?.log_date || fallbackDate);
+  const naflDetails = normalizeNaflDetails(raw?.nafl_details);
+  const naflPrayer =
+    Boolean(raw?.nafl_prayer) || Object.values(naflDetails).some(Boolean);
   const merged: DailyPrayerLog = {
     ...base,
     ...(raw ?? {}),
     quran_recitation: Boolean(raw?.quran_recitation),
     hadith_reading: Boolean(raw?.hadith_reading),
-    nafl_prayer: Boolean(raw?.nafl_prayer),
+    nafl_prayer: naflPrayer,
+    nafl_details: naflDetails,
+    witr_done: Boolean(raw?.witr_done),
     note: typeof raw?.note === "string" ? raw.note : "",
   };
   const points = calculateDailyPoints(merged, gender);
