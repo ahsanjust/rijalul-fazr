@@ -342,7 +342,7 @@ export default function DashboardTodayPage() {
     (updater: DailyLogUpdater) => {
       const base = latestLogRef.current;
       if (!base.log_date) return;
-      if (todayStr && base.log_date !== todayStr) return;
+      if (todayStr && base.log_date > todayStr) return;
 
       const updated = typeof updater === "function" ? updater(base) : updater;
       if (!updated.log_date) return;
@@ -406,7 +406,7 @@ export default function DashboardTodayPage() {
   const dailyScore = pointsToPercent(dailyPoints);
   const logMatchesSelection =
     Boolean(log.log_date) && (!selectedDate || log.log_date === selectedDate);
-  const isReadOnly = Boolean(todayStr && log.log_date && log.log_date !== todayStr);
+  const isReadOnly = Boolean(todayStr && log.log_date && log.log_date > todayStr);
 
   return (
     <div className="px-4 sm:px-8">

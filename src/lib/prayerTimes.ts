@@ -434,10 +434,10 @@ export function getAmalDateString(now = new Date()): string {
 }
 
 /**
- * Returns true only when `logDate` matches the active Fajr-to-Fajr Amal day.
- * Previous days (and future dates) cannot be modified.
+ * Returns true when `logDate` is a valid Amal day on or before the active
+ * Fajr-to-Fajr Amal day (future dates and pre-2020 dates cannot be modified).
  */
 export function isAmalDateEditable(logDate: string, now = new Date()): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(logDate)) return false;
-  return logDate === getAmalDateString(now);
+  return logDate >= "2020-01-01" && logDate <= getAmalDateString(now);
 }

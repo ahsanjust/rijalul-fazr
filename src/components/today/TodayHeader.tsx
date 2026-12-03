@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { Calendar, RotateCcw } from "lucide-react";
 import {
   formatBanglaDateHeader,
   formatBanglaHijriDate,
@@ -88,6 +88,28 @@ export const TodayHeader = memo(function TodayHeader({
               আজকে ফিরুন
             </button>
           ) : null}
+          <label className="action-pill relative cursor-pointer overflow-hidden">
+            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>তারিখ</span>
+            <input
+              type="date"
+              min="2020-01-01"
+              max={todayStr}
+              value={selectedDate}
+              onChange={(e) => {
+                const nextDate = e.target.value;
+                if (
+                  /^\d{4}-\d{2}-\d{2}$/.test(nextDate) &&
+                  nextDate >= "2020-01-01" &&
+                  nextDate <= todayStr
+                ) {
+                  onSelectDate(nextDate);
+                }
+              }}
+              aria-label="যেকোনো আগের তারিখ নির্বাচন করুন"
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            />
+          </label>
           <button
             type="button"
             onClick={() => setGuideOpen(true)}

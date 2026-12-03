@@ -135,7 +135,7 @@ function toLoadedProfile(profile: UserProfile): LoadedProfile {
     full_name: profile.full_name ?? "",
     gender: profile.gender === "female" ? "female" : "male",
     gender_locked: Boolean(profile.gender_locked),
-    fajr_goal_days: Number(profile.fajr_goal_days) || 40,
+    fajr_goal_days: Number(profile.fajr_goal_days) || DEFAULT_GOAL,
     role: profile.role === "admin" ? "admin" : "member",
   };
 }
@@ -167,7 +167,7 @@ export function ProfileView() {
     boot?.profile.gender === "female" ? "female" : "male"
   );
   const [goalDays, setGoalDays] = useState(
-    () => Number(boot?.profile.fajr_goal_days) || 40
+    () => Number(boot?.profile.fajr_goal_days) || DEFAULT_GOAL
   );
   const [summary, setSummary] = useState<ProfileLifetimeSummary>(
     () => boot?.summary ?? EMPTY_SUMMARY
@@ -195,7 +195,7 @@ export function ProfileView() {
     setEmail(nextEmail);
     setFullName(profile.full_name ?? "");
     setGender(profile.gender === "female" ? "female" : "male");
-    setGoalDays(Number(profile.fajr_goal_days) || 40);
+    setGoalDays(Number(profile.fajr_goal_days) || DEFAULT_GOAL);
     setSummary(nextSummary);
     setCache(PROFILE_CACHE_KEY, { profile, email: nextEmail, summary: nextSummary });
   }, []);
@@ -232,7 +232,7 @@ export function ProfileView() {
         setEmail(nextEmail);
         setFullName(profile.full_name ?? "");
         setGender(profile.gender === "female" ? "female" : "male");
-        setGoalDays(Number(profile.fajr_goal_days) || 40);
+        setGoalDays(Number(profile.fajr_goal_days) || DEFAULT_GOAL);
         setSummary(nextSummary);
         setCache(PROFILE_CACHE_KEY, { profile, email: nextEmail, summary: nextSummary });
       } catch (error) {

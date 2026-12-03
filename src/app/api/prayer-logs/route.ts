@@ -167,15 +167,6 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     );
   }
-  if (rawDate < activeAmalDate) {
-    return NextResponse.json(
-      {
-        error:
-          "পূর্ববর্তী দিনের আমল পরিবর্তন করা যাবে না। প্রতিটি দিন ফজরের ওয়াক্ত থেকে শুরু হয় এবং পরদিন ফজরের আগে শেষ হয়।",
-      },
-      { status: 403 }
-    );
-  }
   if (rawDate < "2020-01-01") {
     return NextResponse.json(
       { error: "তারিখটি গ্রহণযোগ্য সীমার বাইরে।" },

@@ -73,7 +73,8 @@ test("getAmalDateString and isAmalDateEditable roll over at Fajr start time", ()
   assert.equal(getAmalDateString(beforeFajrUtc), "2026-12-01");
   assert.equal(isAmalDateEditable("2026-12-01", beforeFajrUtc), true);
   assert.equal(isAmalDateEditable("2026-12-02", beforeFajrUtc), false);
-  assert.equal(isAmalDateEditable("2026-11-30", beforeFajrUtc), false);
+  assert.equal(isAmalDateEditable("2026-11-30", beforeFajrUtc), true);
+  assert.equal(isAmalDateEditable("2019-12-31", beforeFajrUtc), false);
 
   // Build UTC instant AT Fajr start time on 2026-12-02 (Asia/Dhaka = UTC+6)
   const atFajrUtc = new Date(
@@ -81,5 +82,6 @@ test("getAmalDateString and isAmalDateEditable roll over at Fajr start time", ()
   );
   assert.equal(getAmalDateString(atFajrUtc), "2026-12-02");
   assert.equal(isAmalDateEditable("2026-12-02", atFajrUtc), true);
-  assert.equal(isAmalDateEditable("2026-12-01", atFajrUtc), false);
+  assert.equal(isAmalDateEditable("2026-12-01", atFajrUtc), true);
+  assert.equal(isAmalDateEditable("2026-12-03", atFajrUtc), false);
 });

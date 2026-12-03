@@ -434,7 +434,7 @@ export function AdminUserDetailModal({
                       max={365}
                       value={editGoalDays}
                       onChange={(e) =>
-                        setEditGoalDays(Math.max(1, Number(e.target.value) || 40))
+                        setEditGoalDays(Math.max(1, Number(e.target.value) || 30))
                       }
                       className="rf-input px-3 py-2 text-[14px]"
                     />
