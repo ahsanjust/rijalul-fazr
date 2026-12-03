@@ -67,7 +67,7 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
         <span className="eyebrow-rule" aria-hidden="true" />
         <span>প্রতিদিনের ৫ ওয়াক্ত</span>
       </p>
-      <h2 className="section-title">মাসের চিত্র</h2>
+      <h2 className="section-title">মাসিক আমলের চিত্র</h2>
       <p className="mt-1 text-sm text-muted">
         যেকোনো দিনে ট্যাপ করে সেই দিনের ৫ ওয়াক্তের হিসাব দেখুন
       </p>

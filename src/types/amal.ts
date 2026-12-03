@@ -277,13 +277,13 @@ export const EXTRA_AMAL_METADATA: ExtraAmalMeta[] = [
   {
     key: "quran_recitation",
     labelBn: "কুরআন তিলাওয়াত",
-    hintBn: "প্রতিদিন অর্থসহ বা তিলাওয়াত করা",
+    hintBn: "প্রতিদিন নিয়মিত কুরআন তিলাওয়াত করা (সম্ভব হলে অর্থসহ)",
     points: 2,
   },
   {
     key: "hadith_reading",
     labelBn: "হাদীস পাঠ",
-    hintBn: "কমপক্ষে একটি হাদীস ও শিক্ষা পড়া",
+    hintBn: "কমপক্ষে একটি হাদীস ও তার শিক্ষা পড়া",
     points: 2,
   },
   {

@@ -85,7 +85,7 @@ export const TodayHeader = memo(function TodayHeader({
               className="action-pill"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              আজকে ফিরুন
+              আজকের দিনে ফিরুন
             </button>
           ) : null}
           <label className="action-pill relative cursor-pointer overflow-hidden">

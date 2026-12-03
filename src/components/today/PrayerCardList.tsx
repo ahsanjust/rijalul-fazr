@@ -379,7 +379,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                 </span>
               ) : null}
               {savingState === "saving" && (
-                <span className="text-[12px] text-muted">সেভ হচ্ছে...</span>
+                <span className="text-[12px] text-muted">সংরক্ষণ হচ্ছে...</span>
               )}
               {savingState === "saved" && (
                 <span className="text-[12px] font-semibold text-accent">
@@ -388,14 +388,14 @@ export const PrayerCardList = memo(function PrayerCardList({
               )}
               {savingState === "error" && (
                 <span className="inline-flex items-center gap-2 text-[12px] text-danger">
-                  <span>সেভ ব্যর্থ</span>
+                  <span>সংরক্ষণ ব্যর্থ</span>
                   {onRetrySave && (
                     <button
                       type="button"
                       onClick={onRetrySave}
                       className="action-pill border-danger/40 text-danger"
                     >
-                      আবার সেভ
+                      আবার চেষ্টা করুন
                     </button>
                   )}
                 </span>
@@ -408,7 +408,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                 onClick={() => setAllPrayersExpanded(!allPrayersOpen)}
                 className="action-pill ml-auto hidden shrink-0 lg:inline-flex"
               >
-                {allPrayersOpen ? "সব বন্ধ করুন" : "সব খুলুন"}
+                {allPrayersOpen ? "সংক্ষিপ্ত করুন" : "সব বিস্তারিত দেখুন"}
               </button>
             )}
           </div>
@@ -443,7 +443,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                       type="button"
                       aria-label={
                         done
-                          ? `${meta.labelBn} পূর্ণ করা হয়েছে, আবার বাকি করুন`
+                          ? `${meta.labelBn} আদায় চিহ্নিত আছে, বাতিল করতে ট্যাপ করুন`
                           : `${meta.labelBn} পূর্ণ করুন`
                       }
                       aria-pressed={done}
@@ -740,7 +740,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                       <div className="flex min-w-0 flex-1 items-center gap-2">
                         <button
                           type="button"
-                          aria-label={`${item.labelBn} চিহ্নিত করুন`}
+                          aria-label={`${item.labelBn} সম্পন্ন হিসেবে চিহ্নিত করুন`}
                           onClick={() => toggleExtraAmal(item.key)}
                           aria-pressed={checked}
                           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"

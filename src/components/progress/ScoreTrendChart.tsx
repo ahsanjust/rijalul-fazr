@@ -130,7 +130,7 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
       </div>
 
       {/* Responsive Bar Chart */}
-      <div className="mt-4 overflow-x-auto" tabIndex={0} aria-label="পয়েন্টের চার্ট; পুরো মাসে পাশে সরান">
+      <div className="mt-4 overflow-x-auto" tabIndex={0} aria-label="পয়েন্টের চার্ট; পুরো মাস দেখতে ডানে-বামে স্ক্রল করুন">
       <div className={`pt-2 ${range === "month" ? "min-w-[960px]" : "min-w-0"}`}>
         <div className="relative ml-7 h-28 border-b border-border sm:h-32">
           {/* Mathematically aligned horizontal guide lines (45 = 100%, 30 = 66.7%, 15 = 33.3%) */}

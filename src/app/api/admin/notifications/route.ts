@@ -70,7 +70,7 @@ export async function GET() {
       recipientId,
       recipientName: recipientId
         ? nameById.get(recipientId) ?? "নির্দিষ্ট সদস্য"
-        : "সকল সদস্য (Broadcast)",
+        : "সকল সদস্য",
       title: String(row.title ?? ""),
       message: String(row.message ?? ""),
       kind: VALID_KINDS.has(row.kind as NotificationKind)
@@ -154,7 +154,7 @@ export async function POST(request: NextRequest) {
     return jsonError(error.message, 500);
   }
 
-  let recipientName = "সকল সদস্য (Broadcast)";
+  let recipientName = "সকল সদস্য";
   if (recipientId) {
     const { data: profile } = await adminClient
       .from("profiles")

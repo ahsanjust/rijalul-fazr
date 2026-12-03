@@ -95,7 +95,7 @@ export function DesktopTopNav() {
         <div className="flex items-center gap-4">
           <span className="inline-flex items-center gap-2 text-[12px] font-medium tracking-wider uppercase text-muted">
             <span className="live-dot" aria-hidden="true" />
-            <span>ট্র্যাক সক্রিয়</span>
+            <span>হিসাব সক্রিয়</span>
           </span>
           <NotificationBell variant="nav" />
         </div>

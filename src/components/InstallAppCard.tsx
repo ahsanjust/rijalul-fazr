@@ -54,8 +54,8 @@ const PLATFORM_GUIDE_COPY: Record<
     buttonLabel: "বুকমার্ক ও অ্যাপ তথ্য",
     modalTitle: "এই ব্রাউজার সম্পর্কে তথ্য",
     steps: [
-      "• ডেস্কটপ Firefox সহ কিছু ব্রাউজারে ওয়েবসাইট সরাসরি অ্যাপ হিসেবে ইনস্টল করার বিল্ট-ইন সুবিধা থাকে না—এই ক্ষেত্রে 'Ctrl+D' চেপে বুকমার্ক করে রাখাই সবচেয়ে সহজ।",
-      "• আপনি চাইলে ফোনের Chrome বা Safari ব্রাউজারে, কিংবা কম্পিউটারের Chrome/Edge-এ এই ঠিকানাটি ওপেন করে সরাসরি হোম স্ক্রিন অ্যাপ হিসেবে ইনস্টল করতে পারবেন।",
+      "• ডেস্কটপ Firefox সহ কিছু ব্রাউজারে ওয়েবসাইট সরাসরি অ্যাপ হিসেবে ইনস্টল করার সুবিধা নেই—তাই 'Ctrl+D' চেপে বুকমার্ক করে রাখাই সবচেয়ে সহজ।",
+      "• আপনি চাইলে ফোনের Chrome বা Safari ব্রাউজারে, কিংবা কম্পিউটারের Chrome/Edge-এ এই ঠিকানাটি খুলে সরাসরি হোম স্ক্রিন অ্যাপ হিসেবে ইনস্টল করতে পারবেন।",
     ],
   },
 };
@@ -113,7 +113,7 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard() {
           {installState === "standalone" ? (
             <div className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-accent-line bg-surface-2 px-3 py-2 text-[13px] font-semibold text-accent">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              অ্যাপ হিসেবে ইনস্টল আছে ✓
+              অ্যাপ ইনস্টল করা আছে ✓
             </div>
           ) : installState === "prompt" ? (
             <button

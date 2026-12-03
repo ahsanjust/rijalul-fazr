@@ -161,7 +161,7 @@ export default function LoginPage() {
           router.refresh();
         } else {
           setInfoMsg(
-            "অ্যাকাউন্ট তৈরি হয়েছে! আপনার ইমেইল ইনবক্সে যাচাইকরণ লিংক পাঠানো হলে তা নিশ্চিত করে লগইন করুন।"
+            "অ্যাকাউন্ট তৈরি হয়েছে! আপনার ইমেইলে পাঠানো যাচাইকরণ লিংকে ক্লিক করে অ্যাকাউন্ট নিশ্চিত করুন, এরপর লগইন করুন।"
           );
         }
       }
@@ -200,7 +200,7 @@ export default function LoginPage() {
               <span>JUST IKSS · ব্যক্তিগত হিসাব</span>
             </p>
             <h1 className="page-title mt-1">
-              {mode === "signup" ? "অ্যাকাউন্ট খুলুন" : mode === "reset" ? "পাসওয়ার্ড সেট করুন" : "আবার স্বাগতম"}
+              {mode === "signup" ? "অ্যাকাউন্ট খুলুন" : mode === "reset" ? "পাসওয়ার্ড সেট করুন" : "স্বাগতম"}
             </h1>
             <p className="mt-2 text-base text-muted">
               আপনার নামাজ ও আমলের হিসাব ব্যক্তিগত অ্যাকাউন্টে সংরক্ষণ করুন।
@@ -234,7 +234,7 @@ export default function LoginPage() {
               />
             </svg>
             <span>
-              {googleLoading ? "Google-এ যাচ্ছে..." : "Google দিয়ে দ্রুত প্রবেশ করুন"}
+              {googleLoading ? "গুগল লগইনে সংযোগ হচ্ছে..." : "Google দিয়ে দ্রুত প্রবেশ করুন"}
             </span>
           </button>
 
@@ -278,7 +278,7 @@ export default function LoginPage() {
 
                 <div>
                   <fieldset>
-                    <legend className="mb-1.5 block text-sm font-medium text-text">আপনি কে?</legend>
+                    <legend className="mb-1.5 block text-sm font-medium text-text">লিঙ্গ</legend>
                     <div className="grid grid-cols-2 gap-3">
                       {([{ value: "male", label: "পুরুষ" }, { value: "female", label: "মহিলা" }] as const).map((option) => (
                         <label key={option.value} className="control-option">

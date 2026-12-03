@@ -57,7 +57,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
     }
     const ok = addCustomAmal(userId, newTitle);
     if (!ok) {
-      setFormMsg("সর্বোচ্চ ১৫টি অনন্য আমল যোগ করা যাবে।");
+      setFormMsg("সর্বোচ্চ ১৫টি ভিন্ন ভিন্ন আমল যোগ করা যাবে।");
       return;
     }
     setNewTitle("");
@@ -144,8 +144,8 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
         );
         setBackupMsg(
           added > 0
-            ? `${toBanglaNumber(added)}টি নতুন ব্যক্তিগত আমল রিস্টোর হয়েছে।`
-            : "নতুন কোনো আমল যোগ করার ছিল না।"
+            ? `${toBanglaNumber(added)}টি নতুন ব্যক্তিগত আমল পুনরুদ্ধার হয়েছে।`
+            : "যোগ করার মতো নতুন কোনো আমল পাওয়া যায়নি।"
         );
       } catch (err) {
         setBackupMsg(
@@ -167,7 +167,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
             <div>
               <h2 className="section-title">আমার যোগ করা আমল</h2>
               <p className="text-[13px] text-muted">
-                নিজের পছন্দের আমল যোগ করুন — আজ ট্যাবে চেকলিস্ট হিসেবে দেখাবে
+                নিজের পছন্দের আমল যোগ করুন — ‘আজ’ ট্যাবে চেকলিস্ট হিসেবে দেখাবে
               </p>
             </div>
           </div>

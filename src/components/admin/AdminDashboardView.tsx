@@ -482,7 +482,7 @@ export function AdminDashboardView() {
                     { id: "all", label: "সবাই" },
                     { id: "active_today", label: "আজ সক্রিয়" },
                     { id: "inactive_today", label: "আজ নিষ্ক্রিয়" },
-                    { id: "fajr_done", label: "আজ ফজর করেছে" },
+                    { id: "fajr_done", label: "আজ ফজর আদায়" },
                     { id: "fajr_pending", label: "আজ ফজর বাকি" },
                     { id: "male", label: "পুরুষ" },
                     { id: "female", label: "মহিলা" },

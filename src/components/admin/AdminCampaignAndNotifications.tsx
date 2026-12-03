@@ -255,7 +255,7 @@ export function AdminCampaignAndNotifications({
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               ডাটাবেজে <code>campaign_settings</code> টেবিল এখনো তৈরি হয়নি।{" "}
-              <code>supabase/schema.sql</code> রান করলে সেটিংস স্থায়ীভাবে সেভ হবে।
+              <code>supabase/schema.sql</code> রান করলে সেটিংস স্থায়ীভাবে সংরক্ষিত হবে।
             </span>
           </div>
         )}
@@ -379,7 +379,7 @@ export function AdminCampaignAndNotifications({
             ) : (
               <Megaphone className="h-4 w-4" aria-hidden="true" />
             )}
-            {savingCampaign ? "সংরক্ষণ হচ্ছে..." : "ক্যাম্পেইন আপডেট ও ঘোষণা করুন"}
+            {savingCampaign ? "সংরক্ষণ হচ্ছে..." : "ক্যাম্পেইন সংরক্ষণ ও ঘোষণা করুন"}
           </button>
         </form>
       </div>
@@ -393,7 +393,7 @@ export function AdminCampaignAndNotifications({
             </span>
             <div>
               <h2 className="text-sm font-semibold text-text">
-                নোটিফিকেশন পাঠান (ওয়ান-ওয়ে)
+                নোটিফিকেশন পাঠান
               </h2>
               <p className="text-[13px] text-muted">
                 একজন নির্দিষ্ট সদস্যকে অথবা একসাথে সবাইকে বিজ্ঞপ্তি পাঠান
@@ -402,7 +402,7 @@ export function AdminCampaignAndNotifications({
           </div>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface-2 px-2.5 py-1 text-[12px] font-semibold tabular-nums text-muted">
             <Users className="h-3 w-3" aria-hidden="true" />
-            {toBanglaNumber(sentList.length)}টি পাঠানো
+            প্রেরিত: {toBanglaNumber(sentList.length)}টি
           </span>
         </div>
 
@@ -431,7 +431,7 @@ export function AdminCampaignAndNotifications({
                 onChange={(e) => setRecipientId(e.target.value)}
                 className="rf-input px-3 py-2 text-[14px]"
               >
-                <option value="">সকল সদস্য (Broadcast)</option>
+                <option value="">সকল সদস্য</option>
                 {users
                   .filter((u) => u.role !== "admin")
                   .map((u) => (
@@ -533,7 +533,7 @@ export function AdminCampaignAndNotifications({
         {sentList.length > 0 && (
           <div className="mt-4 border-t border-border pt-3">
             <p className="mb-2 text-[12px] font-semibold text-muted">
-              সাম্প্রতিক পাঠানো বিজ্ঞপ্তি
+              সম্প্রতি পাঠানো বিজ্ঞপ্তি
             </p>
             <div className="max-h-40 space-y-2 overflow-y-auto pr-1">
               {sentList.slice(0, 6).map((item) => (

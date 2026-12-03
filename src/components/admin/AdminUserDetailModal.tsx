@@ -472,7 +472,7 @@ export function AdminUserDetailModal({
                   </div>
                   {editRole === "admin" && (
                     <p className="mt-1 text-[12px] text-warning">
-                      অ্যাডমিন হিসেবে নির্ধারণ করলে এই একাউন্টটি সদস্যের নামাজ তালিকা থেকে সরে সরাসরি অ্যাডমিন প্যানেলে যাবে।
+                      অ্যাডমিন হিসেবে নির্ধারণ করলে এই অ্যাকাউন্টটি সদস্যের নামাজ তালিকা থেকে সরে সরাসরি অ্যাডমিন প্যানেলে যাবে।
                     </p>
                   )}
                 </div>
@@ -602,7 +602,7 @@ export function AdminUserDetailModal({
             >
               <div className="flex items-center gap-2 text-sm font-semibold text-text">
                 <BellPlus className="h-4 w-4 text-accent" aria-hidden="true" />
-                {user.full_name}-কে ব্যক্তিগত নোটিফিকেশন পাঠান (ওয়ান-ওয়ে)
+                {user.full_name}-কে ব্যক্তিগত নোটিফিকেশন পাঠান
               </div>
 
               <div>

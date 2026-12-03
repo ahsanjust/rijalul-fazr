@@ -178,7 +178,7 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
                 className="button button-secondary"
               >
                 <CheckCheck className="h-4 w-4" aria-hidden="true" />
-                সব পঠিত
+                সবগুলো পঠিত করুন
               </button>
             )}
           </div>

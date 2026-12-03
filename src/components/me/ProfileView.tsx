@@ -370,7 +370,7 @@ export function ProfileView() {
           <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
             <div className="space-y-4">
               <section className="surface p-5 sm:p-6">
-                <h2 className="section-title">চেহারা</h2>
+                <h2 className="section-title">থিম</h2>
                 <p className="mt-1 text-sm text-muted">
                   লাইট, ডার্ক অথবা ফোনের সেটিং অনুযায়ী থিম বেছে নিন।
                 </p>
@@ -402,7 +402,7 @@ export function ProfileView() {
                 <h2 className="section-title">নেভিগেশন</h2>
                 <Link href="/" className="button button-secondary mt-3 w-full">
                   <Home className="h-4 w-4" aria-hidden="true" />
-                  মূল পাতায় (হোম পেজ) ফিরে যান
+                  হোমপেজে ফিরে যান
                 </Link>
               </section>
             </div>
@@ -432,7 +432,7 @@ export function ProfileView() {
               {[
                 ["হিসাবের দিন", `${toBanglaNumber(summary.totalLoggedDays)} দিন`],
                 ["মোট পয়েন্ট", `${toBanglaNumber(summary.totalPoints)} পয়েন্ট`],
-                ["সর্বোচ্চ ফজর", `টানা ${toBanglaNumber(summary.bestFajrStreak)} দিন`],
+                ["সর্বোচ্চ ফজর স্ট্রিক", `টানা ${toBanglaNumber(summary.bestFajrStreak)} দিন`],
                 ["ফজর লক্ষ্য", `${toBanglaNumber(savedProfile?.fajr_goal_days ?? goalDays)} দিন`],
               ].map(([label, value]) => (
                 <div key={label}>
@@ -534,7 +534,7 @@ export function ProfileView() {
                       badge.unlocked ? "font-semibold text-accent" : "text-text-3"
                     }`}
                   >
-                    {badge.unlocked ? "অর্জিত" : "লক"}
+                    {badge.unlocked ? "অর্জিত" : "বাকি"}
                   </span>
                 </div>
               ))}
@@ -653,7 +653,7 @@ export function ProfileView() {
                         ? "লিঙ্গ একবার পরিবর্তনের পর স্থায়ীভাবে লক করা হয়েছে। প্রয়োজনে অ্যাডমিনের সাথে যোগাযোগ করুন।"
                         : gender !== savedProfile?.gender
                           ? "সতর্কতা: সংরক্ষণ করলে লিঙ্গ স্থায়ীভাবে লক হয়ে যাবে এবং পরবর্তীতে আর পরিবর্তন করা যাবে না।"
-                          : "পুরুষ নির্বাচনে প্রতিটি ওয়াক্তে জামাতে আদায়ের ঘর দেখাবে; মহিলা নির্বাচনে ওজর অপশন পাওয়া যাবে।"}
+                          : "‘পুরুষ’ নির্বাচন করলে প্রতিটি ওয়াক্তে জামাতে আদায়ের অপশন দেখাবে; ‘মহিলা’ নির্বাচন করলে ওজর অপশন পাওয়া যাবে।"}
                     </p>
                   </div>
 
@@ -714,7 +714,7 @@ export function ProfileView() {
 
               {/* Appearance */}
               <section className="surface p-5 sm:p-6">
-                <h2 className="section-title">চেহারা</h2>
+                <h2 className="section-title">থিম</h2>
                 <p className="mt-1 text-sm text-muted">
                   লাইট, ডার্ক অথবা ফোনের সেটিং অনুযায়ী থিম বেছে নিন।
                 </p>
@@ -757,7 +757,7 @@ export function ProfileView() {
                   className="button button-secondary mt-4 w-full"
                 >
                   <Home className="h-4 w-4" aria-hidden="true" />
-                  মূল পাতায় (হোম পেজ) ফিরে যান
+                  হোমপেজে ফিরে যান
                 </Link>
 
                 <button
@@ -784,7 +784,7 @@ export function ProfileView() {
             </p>
             <div className="mt-1.5 flex flex-wrap items-center justify-center gap-3">
               <Link href="/" className="font-semibold text-accent hover:underline">
-                মূল পাতা (হোম পেজ) →
+                হোমপেজ →
               </Link>
               <span aria-hidden="true" className="text-border-strong">
                 ·

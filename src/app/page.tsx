@@ -172,7 +172,7 @@ async function HomeContent() {
               ৫ ওয়াক্ত, ৪৫ পয়েন্ট, একটি সহজ অভ্যাস।
             </h2>
             <p className="mt-3 text-base text-muted">
-              যা করেছেন তা চিহ্নিত করুন। পয়েন্টের হিসাব ও নিয়ম সবসময় আপনার সামনে থাকে।
+              প্রতিদিনের আমল সহজেই চিহ্নিত করুন; পয়েন্ট ও নিয়মাবলি সবসময় আপনার হাতের নাগালেই থাকবে।
             </p>
           </div>
 
@@ -187,8 +187,8 @@ async function HomeContent() {
                 text: "কুরআন, হাদীস, নফল ও সকাল-সন্ধ্যার জিকির। নিজের আমল যুক্ত করার সুযোগও আছে।",
               },
               {
-                title: "গোপনীয় অগ্রগতি",
-                text: "দিন, মাস ও ফজর ক্যাম্পেইনের অগ্রগতি আপনার অ্যাকাউন্টে। প্রয়োজনে ব্যাকআপ রাখুন।",
+                title: "ব্যক্তিগত অগ্রগতি",
+                text: "প্রতিদিনের, মাসিক ও ক্যাম্পেইনের পূর্ণ হিসাব আপনার অ্যাকাউন্টে সংরক্ষিত থাকে।",
               },
             ].map((item, index) => (
               <div key={item.title} className="border-t-2 border-accent pt-4">
@@ -215,7 +215,7 @@ async function HomeContent() {
               <div className="mt-5 flex flex-wrap gap-2.5 text-xs font-semibold">
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-muted px-3 py-2">
                   <BookOpen className="h-4 w-4 text-accent" aria-hidden="true" />
-                  সূরা ইয়াসিন, ওয়াকিয়া ও মুলক পাঠক
+                  সূরা ইয়াসিন, ওয়াকিয়া ও মুলক পাঠের ব্যবস্থা
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-muted px-3 py-2">
                   <MapPin className="h-4 w-4 text-accent" aria-hidden="true" />
