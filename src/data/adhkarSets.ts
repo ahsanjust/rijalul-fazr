@@ -93,6 +93,7 @@ export const ADHKAR_SETS: Record<AdhkarSetKey, AdhkarCollectionMeta> = {
     key: "fajr",
     titleBn: "ফজরের পরের আমল",
     subtitleBn: "সকালের মাসনূন জিকির ও দুআ",
+    pdfUrl: MORNING_EVENING_DUA_PDF_URL,
     items: FAZR_AMAL,
   },
   maghrib: {

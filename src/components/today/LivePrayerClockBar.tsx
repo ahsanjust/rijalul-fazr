@@ -2,12 +2,14 @@
 
 import { memo, useEffect, useState } from "react";
 import { ChevronDown, MapPin } from "lucide-react";
+import { SmoothCollapse } from "@/components/ui";
 import { toBanglaNumber } from "@/lib/scoring";
 import { ActivePrayerInfo, getActivePrayerInfo } from "@/lib/prayerTimes";
 import { PRAYER_METADATA } from "@/types/amal";
 
 export const LivePrayerClockBar = memo(function LivePrayerClockBar() {
   const [prayerInfo, setPrayerInfo] = useState<ActivePrayerInfo | null>(null);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
 
   useEffect(() => {
     const refresh = () => setPrayerInfo(getActivePrayerInfo(new Date()));
@@ -36,8 +38,14 @@ export const LivePrayerClockBar = memo(function LivePrayerClockBar() {
       aria-label="যশোরের লাইভ ওয়াক্ত সময়সূচি"
     >
       {/* Mobile compact single-bar collapsible: keeps prayers visible above the fold */}
-      <details className="group border-b border-border pb-2.5 lg:hidden">
-        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-[13px]">
+      <div className="border-b border-border pb-2.5 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setScheduleOpen((prev) => !prev)}
+          aria-expanded={scheduleOpen}
+          aria-controls="mobile-waqt-schedule"
+          className="flex min-h-10 w-full items-center justify-between gap-2 text-left text-[13px]"
+        >
           <span className="flex min-w-0 items-center gap-2">
             <span className="live-dot" aria-hidden="true" />
             <span className="truncate font-semibold text-text">
@@ -59,11 +67,13 @@ export const LivePrayerClockBar = memo(function LivePrayerClockBar() {
               {prayerInfo.countdownHmsBn}
             </span>
             <ChevronDown
-              className="h-4 w-4 text-muted transition-transform duration-200 group-open:rotate-180"
+              className={`h-4 w-4 text-muted transition-transform duration-300 ${
+                scheduleOpen ? "rotate-180 text-accent" : ""
+              }`}
               aria-hidden="true"
             />
           </span>
-        </summary>
+        </button>
 
         <div
           className="progress-track mt-1.5"
@@ -79,38 +89,42 @@ export const LivePrayerClockBar = memo(function LivePrayerClockBar() {
           />
         </div>
 
-        <div className="mt-2.5 space-y-2 border-t border-border/60 pt-2.5">
-          <div className="flex items-center justify-between text-[12px] text-text-3">
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <MapPin className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-              যশোর · {prayerInfo.currentClockBn}
-            </span>
-            <span>{prayerInfo.countdownTitleBn}</span>
+        <SmoothCollapse open={scheduleOpen} id="mobile-waqt-schedule">
+          <div className="pt-2.5">
+            <div className="space-y-2 border-t border-border/60 pt-2.5">
+              <div className="flex items-center justify-between text-[12px] text-text-3">
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
+                  <MapPin className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                  যশোর · {prayerInfo.currentClockBn}
+                </span>
+                <span>{prayerInfo.countdownTitleBn}</span>
+              </div>
+              <dl className="grid grid-cols-5 gap-1.5">
+                {PRAYER_METADATA.map((meta) => {
+                  const active =
+                    prayerInfo.currentKey === meta.key ||
+                    prayerInfo.nextKey === meta.key;
+                  return (
+                    <div
+                      key={meta.key}
+                      className={`rounded-lg border px-1.5 py-1.5 text-center ${
+                        active
+                          ? "border-accent-line bg-accent-soft text-accent"
+                          : "border-border bg-surface-2 text-muted"
+                      }`}
+                    >
+                      <dt className="text-[11px] font-medium">{meta.labelBn}</dt>
+                      <dd className="mt-0.5 text-[12px] font-semibold tabular-nums">
+                        {prayerInfo.formattedTimes[meta.key]}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </div>
           </div>
-          <dl className="grid grid-cols-5 gap-1.5">
-            {PRAYER_METADATA.map((meta) => {
-              const active =
-                prayerInfo.currentKey === meta.key ||
-                prayerInfo.nextKey === meta.key;
-              return (
-                <div
-                  key={meta.key}
-                  className={`rounded-lg border px-1.5 py-1.5 text-center ${
-                    active
-                      ? "border-accent-line bg-accent-soft text-accent"
-                      : "border-border bg-surface-2 text-muted"
-                  }`}
-                >
-                  <dt className="text-[11px] font-medium">{meta.labelBn}</dt>
-                  <dd className="mt-0.5 text-[12px] font-semibold tabular-nums">
-                    {prayerInfo.formattedTimes[meta.key]}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        </div>
-      </details>
+        </SmoothCollapse>
+      </div>
 
       {/* Desktop full rail readout */}
       <div className="hidden lg:block">
@@ -162,35 +176,47 @@ export const LivePrayerClockBar = memo(function LivePrayerClockBar() {
           />
         </div>
 
-        <details className="group mt-1 border-t border-border/70 pt-1">
-          <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between text-[13px] font-medium text-muted transition-colors hover:text-text">
+        <div className="mt-1 border-t border-border/70 pt-1">
+          <button
+            type="button"
+            onClick={() => setScheduleOpen((prev) => !prev)}
+            aria-expanded={scheduleOpen}
+            aria-controls="desktop-waqt-schedule"
+            className="flex min-h-9 w-full items-center justify-between text-left text-[13px] font-medium text-muted transition-colors hover:text-text"
+          >
             <span>ওয়াক্তের পূর্ণ সময়সূচি</span>
             <ChevronDown
-              className="h-4 w-4 transition-transform duration-200 group-open:rotate-180"
+              className={`h-4 w-4 transition-transform duration-300 ${
+                scheduleOpen ? "rotate-180 text-accent" : ""
+              }`}
               aria-hidden="true"
             />
-          </summary>
-          <dl className="mt-1 space-y-1.5 border-t border-border/60 pt-2">
-            {PRAYER_METADATA.map((meta) => {
-              const active =
-                prayerInfo.currentKey === meta.key ||
-                prayerInfo.nextKey === meta.key;
-              return (
-                <div
-                  key={meta.key}
-                  className={`flex items-center justify-between py-0.5 text-[13px] ${
-                    active ? "font-semibold text-accent" : "text-muted"
-                  }`}
-                >
-                  <dt>{meta.labelBn}</dt>
-                  <dd className="tabular-nums">
-                    {prayerInfo.formattedTimes[meta.key]}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        </details>
+          </button>
+          <SmoothCollapse open={scheduleOpen} id="desktop-waqt-schedule">
+            <div className="pt-1">
+              <dl className="space-y-1.5 border-t border-border/60 pt-2">
+                {PRAYER_METADATA.map((meta) => {
+                  const active =
+                    prayerInfo.currentKey === meta.key ||
+                    prayerInfo.nextKey === meta.key;
+                  return (
+                    <div
+                      key={meta.key}
+                      className={`flex items-center justify-between py-0.5 text-[13px] ${
+                        active ? "font-semibold text-accent" : "text-muted"
+                      }`}
+                    >
+                      <dt>{meta.labelBn}</dt>
+                      <dd className="tabular-nums">
+                        {prayerInfo.formattedTimes[meta.key]}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </div>
+          </SmoothCollapse>
+        </div>
       </div>
     </section>
   );

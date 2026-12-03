@@ -54,7 +54,8 @@ function addDays(dateStr: string, delta: number): string {
 /**
  * Computes privacy-safe Rijalul-Fazr campaign rankings sorted by total monthly
  * points (with Fajr streak & daily average as tie-breakers).
- * Female members' real names are masked for other participants to preserve privacy.
+ * All other participants' real names are masked with neutral anonymous labels
+ * so only the signed-in user sees their own identity and rank.
  */
 export function buildLeaderboard(params: {
   month: string;
@@ -168,17 +169,14 @@ export function buildLeaderboard(params: {
     return a.userId.localeCompare(b.userId);
   });
 
-  let anonymousSisterCounter = 0;
   let myRank: number | null = null;
   let myEntry: LeaderboardEntry | null = null;
 
   const ranked: LeaderboardEntry[] = candidates.map((c, idx) => {
     const rank = idx + 1;
-    let displayName = c.fullName;
-    if (!c.isSelf && c.gender === "female") {
-      anonymousSisterCounter += 1;
-      displayName = `বোন #${toBanglaNumber(anonymousSisterCounter)}`;
-    }
+    const displayName = c.isSelf
+      ? c.fullName
+      : `সদস্য #${toBanglaNumber(rank)}`;
 
     const entry: LeaderboardEntry = {
       rank,

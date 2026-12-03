@@ -190,3 +190,31 @@ export function DialogShell({
     </dialog>
   );
 }
+
+/**
+ * Shared smooth collapse container using CSS grid rows + inner glide + inert
+ * gating so closed controls are unreachable by keyboard or screen readers.
+ */
+export function SmoothCollapse({
+  open,
+  id,
+  children,
+  className = "",
+}: {
+  open: boolean;
+  id?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      id={id}
+      aria-hidden={!open}
+      inert={!open || undefined}
+      data-open={open ? "true" : "false"}
+      className={`accordion-grid ${className}`.trim()}
+    >
+      <div className="accordion-inner">{children}</div>
+    </div>
+  );
+}

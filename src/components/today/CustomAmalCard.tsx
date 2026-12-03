@@ -1,8 +1,17 @@
 "use client";
 
-import { FormEvent, memo, useCallback, useState, useSyncExternalStore } from "react";
+import {
+  FormEvent,
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import { Check, Plus, Settings2, X } from "lucide-react";
+import { SmoothCollapse } from "@/components/ui";
 import {
   addCustomAmal,
   CustomAmalCheckMap,
@@ -32,6 +41,15 @@ export const CustomAmalCard = memo(function CustomAmalCard({
   const [composerOpen, setComposerOpen] = useState(false);
   const [draftTitle, setDraftTitle] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!composerOpen) return;
+    const timer = setTimeout(() => {
+      inputRef.current?.focus({ preventScroll: true });
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [composerOpen]);
 
   const getItemsSnapshot = useCallback(() => readCustomAmals(userId), [userId]);
   const getChecksSnapshot = useCallback(
@@ -118,40 +136,41 @@ export const CustomAmalCard = memo(function CustomAmalCard({
         </div>
       </div>
 
-      {composerOpen && (
-        <form
-          id="custom-amal-composer"
-          onSubmit={handleAddSubmit}
-          className="milestone-callout mt-4"
-        >
-          <div className="flex gap-2">
-            <label htmlFor="custom-amal-new" className="sr-only">
-              নতুন আমলের নাম
-            </label>
-            <input
-              id="custom-amal-new"
-              type="text"
-              value={draftTitle}
-              onChange={(e) => {
-                setDraftTitle(e.target.value);
-                if (formError) setFormError(null);
-              }}
-              maxLength={60}
-              placeholder="যেমন: ১০০ বার দরূদ শরীফ, ইস্তিগফার"
-              className="rf-input min-w-0 flex-1 px-3 py-2 text-sm"
-              autoFocus
-            />
-            <button type="submit" className="button button-primary shrink-0 px-4 text-sm">
-              যোগ
-            </button>
-          </div>
-          {formError && (
-            <p role="alert" className="mt-1.5 text-[13px] font-medium text-danger">
-              {formError}
-            </p>
-          )}
-        </form>
-      )}
+      <SmoothCollapse open={composerOpen} id="custom-amal-composer">
+        <div className="pt-4">
+          <form
+            onSubmit={handleAddSubmit}
+            className="milestone-callout"
+          >
+            <div className="flex gap-2">
+              <label htmlFor="custom-amal-new" className="sr-only">
+                নতুন আমলের নাম
+              </label>
+              <input
+                ref={inputRef}
+                id="custom-amal-new"
+                type="text"
+                value={draftTitle}
+                onChange={(e) => {
+                  setDraftTitle(e.target.value);
+                  if (formError) setFormError(null);
+                }}
+                maxLength={60}
+                placeholder="যেমন: ১০০ বার দরূদ শরীফ, ইস্তিগফার"
+                className="rf-input min-w-0 flex-1 px-3 py-2 text-sm"
+              />
+              <button type="submit" className="button button-primary shrink-0 px-4 text-sm">
+                যোগ
+              </button>
+            </div>
+            {formError && (
+              <p role="alert" className="mt-1.5 text-[13px] font-medium text-danger">
+                {formError}
+              </p>
+            )}
+          </form>
+        </div>
+      </SmoothCollapse>
 
       {items.length === 0 ? (
         <p className="mt-4 text-sm text-muted">

@@ -162,7 +162,7 @@ export const LeaderboardCard = memo(function LeaderboardCard({
 
       <p className="mt-4 flex items-center gap-1.5 text-[13px] text-muted">
         <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-        বোনদের ব্যক্তিগত প্রাইভেসি রক্ষায় অন্যদের কাছে বোনদের নাম গোপন রাখা হয়েছে।
+        প্রাইভেসি রক্ষায় লিডারবোর্ডে অন্য সবার আসল নাম গোপন রাখা হয়েছে।
       </p>
     </section>
   );

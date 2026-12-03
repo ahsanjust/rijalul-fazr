@@ -580,24 +580,40 @@ video {
   background: var(--accent-soft);
 }
 
-/* Smooth CSS grid accordion (Waystone 0fr -> 1fr) ------------------------- */
+/* Smooth CSS grid accordion (asymmetric open/close + inner glide) --------- */
 .accordion-grid {
   display: grid;
   grid-template-rows: 0fr;
-  opacity: 0;
+  visibility: hidden;
   transition:
-    grid-template-rows 360ms var(--ease-editorial),
-    opacity 240ms var(--ease-editorial);
+    grid-template-rows 260ms cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0ms linear 260ms;
 }
 
 .accordion-grid[data-open="true"] {
   grid-template-rows: 1fr;
-  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 340ms var(--ease-editorial),
+    visibility 0ms linear 0ms;
 }
 
 .accordion-inner {
   overflow: hidden;
   min-height: 0;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 170ms cubic-bezier(0.4, 0, 1, 1),
+    transform 220ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.accordion-grid[data-open="true"] > .accordion-inner {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 260ms var(--ease-editorial) 45ms,
+    transform 320ms var(--ease-editorial) 20ms;
 }
 
 /* Notices ----------------------------------------------------------------- */
@@ -641,9 +657,26 @@ video {
   color: var(--text);
   box-shadow: var(--shadow-md);
 }
+.dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 220ms var(--ease-editorial),
+    transform 260ms var(--ease-editorial);
+}
 .dialog::backdrop {
   background: rgb(4 6 9 / 72%);
   backdrop-filter: blur(4px);
+  transition: opacity 220ms var(--ease-editorial);
+}
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
 }
 .dialog.dialog-wide {
   width: min(calc(100% - 28px), 800px);

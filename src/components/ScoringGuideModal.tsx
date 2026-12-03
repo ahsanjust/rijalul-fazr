@@ -71,8 +71,8 @@ export function ScoringGuideModal({ onClose }: ScoringGuideModalProps) {
           <p className="leading-relaxed">
             <strong className="text-text">বোনদের ও প্রাইভেসি নিয়ম:</strong>{" "}
             মহিলা সদস্যরা সময়মতো বা শরিয়তসম্মত ওজর অবস্থায় পূর্ণ ফরজ পয়েন্ট
-            (ফজর ১৫, বাকি ৩) পান। লিডারবোর্ডে বোনদের প্রাইভেসি রক্ষায় অন্যদের
-            কাছে আসল নাম গোপন রাখা হয়।
+            (ফজর ১৫, বাকি ৩) পান। প্রাইভেসি রক্ষায় লিডারবোর্ডে অন্য সবার আসল নাম
+            গোপন রাখা হয়।
           </p>
         </div>
       </div>

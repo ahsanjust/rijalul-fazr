@@ -55,7 +55,7 @@ afterEach(() => {
   cleanupMockWindow();
 });
 
-test("buildLeaderboard ranks by total monthly points and masks other sisters' names", () => {
+test("buildLeaderboard ranks by total monthly points and masks every other participant's name", () => {
   const day1 = createEmptyPrayerLog("2026-12-01");
   day1.user_id = "sister-1";
   day1.fajr_status = "ontime";
@@ -95,12 +95,12 @@ test("buildLeaderboard ranks by total monthly points and masks other sisters' na
   assert.equal(resForBrother.topEntries[0].displayName, "আহসান হাবিব");
   assert.equal(resForBrother.topEntries[0].monthTotalPoints, 35);
   assert.equal(resForBrother.topEntries[0].isSelf, true);
-  // Sister name must be masked when viewed by another participant
-  assert.equal(resForBrother.topEntries[1].displayName, "বোন #১");
+  // Every other participant's name must be masked with a gender-neutral label
+  assert.equal(resForBrother.topEntries[1].displayName, "সদস্য #২");
   assert.equal(resForBrother.topEntries[1].monthTotalPoints, 22);
   assert.equal(resForBrother.topEntries[1].isSelf, false);
 
-  // When the sister views the leaderboard, she sees her own name
+  // When the sister views the leaderboard, she sees her own name & rank, and the brother's name is also masked
   const resForSister = buildLeaderboard({
     month: "2026-12",
     todayStr: "2026-12-02",
@@ -115,6 +115,8 @@ test("buildLeaderboard ranks by total monthly points and masks other sisters' na
 
   assert.equal(resForSister.myRank, 2);
   assert.equal(resForSister.myEntry?.displayName, "ফাতিমা");
+  assert.equal(resForSister.topEntries[0].displayName, "সদস্য #১");
+  assert.equal(resForSister.topEntries[0].isSelf, false);
 });
 
 test("customAmals manages additions, removals, backups, and restore cleanly", () => {

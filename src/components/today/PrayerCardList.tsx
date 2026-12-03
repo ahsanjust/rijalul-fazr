@@ -2,6 +2,7 @@
 
 import { memo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Lock } from "lucide-react";
+import { SmoothCollapse } from "@/components/ui";
 import {
   calculateExtraAmalsPoints,
   calculateWaqtPoints,
@@ -208,8 +209,8 @@ export const PrayerCardList = memo(function PrayerCardList({
 
   const statusChoices: PrayerStatus[] =
     gender === "female"
-      ? ["ontime", "late", "qaza", "excused", "pending"]
-      : ["ontime", "late", "qaza", "pending"];
+      ? ["ontime", "late", "qaza", "excused"]
+      : ["ontime", "late", "qaza"];
 
   function updatePrayerStatus(prayer: PrayerName, status: PrayerStatus) {
     if (readOnly) return;
@@ -247,9 +248,7 @@ export const PrayerCardList = memo(function PrayerCardList({
       };
     });
 
-    if (!wasDone) {
-      setExpandedPrayers((prev) => ({ ...prev, [prayer]: true }));
-    }
+    setExpandedPrayers((prev) => ({ ...prev, [prayer]: !wasDone }));
   }
 
   function toggleBooleanField(
@@ -525,15 +524,10 @@ export const PrayerCardList = memo(function PrayerCardList({
                     </h2>
                   </div>
 
-                  {/* Expanded Sub-tree (Waystone 0fr -> 1fr accordion) */}
-                  <div
-                    aria-hidden={!isExpanded}
-                    inert={!isExpanded || undefined}
-                    data-open={isExpanded ? "true" : "false"}
-                    className="accordion-grid"
-                  >
-                    <div className="accordion-inner">
-                      <div className="mt-6 space-y-6 border-t border-border/70 pt-5 pl-6 sm:pl-14">
+                  {/* Expanded Sub-tree (smooth collapse) */}
+                  <SmoothCollapse open={isExpanded}>
+                    <div className="pt-2">
+                      <div className="space-y-6 border-t border-border/70 pt-5 pl-6 sm:pl-14">
                         <fieldset>
                           <legend className="mb-2.5 text-[13px] font-medium uppercase tracking-wider text-text-3">
                             {meta.labelBn} কীভাবে আদায় করেছেন?
@@ -638,8 +632,9 @@ export const PrayerCardList = memo(function PrayerCardList({
                         {meta.key === "fajr" && (
                           <div className="pt-1">
                             <ReaderPromptRow
-                              labelBn="ফজরের পরের বিশেষ জিকির ও দোয়া"
-                              onRead={() => setActiveAdhkarSet("fajr")}
+                              labelBn="ফজরের পরের বিশেষ জিকির ও দোয়া (PDF)"
+                              href={MORNING_EVENING_DUA_PDF_URL}
+                              actionLabelBn="PDF খুলুন ↗"
                             />
                             <ReaderPromptRow
                               labelBn="সূরা ইয়াসিন তিলাওয়াত (৮৩ আয়াত)"
@@ -700,7 +695,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                         )}
                       </div>
                     </div>
-                  </div>
+                  </SmoothCollapse>
                 </article>
               );
             })}
@@ -811,14 +806,9 @@ export const PrayerCardList = memo(function PrayerCardList({
                     </div>
 
                     {isNafl && (
-                      <div
-                        aria-hidden={!naflExpanded}
-                        inert={!naflExpanded || undefined}
-                        data-open={naflExpanded ? "true" : "false"}
-                        className="accordion-grid"
-                      >
-                        <div className="accordion-inner">
-                          <div className="mt-3 space-y-2 border-t border-border/70 pt-3 pl-8">
+                      <SmoothCollapse open={naflExpanded}>
+                        <div className="pt-3">
+                          <div className="space-y-2 border-t border-border/70 pt-3 pl-8">
                             {NAFL_SUBITEMS.map((sub) => {
                               const subChecked = Boolean(
                                 log.nafl_details?.[sub.key]
@@ -851,7 +841,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                             })}
                           </div>
                         </div>
-                      </div>
+                      </SmoothCollapse>
                     )}
                   </div>
                 );
@@ -919,41 +909,34 @@ export const PrayerCardList = memo(function PrayerCardList({
             />
           </button>
 
-          <div
-            aria-hidden={!isNoteOpen}
-            inert={!isNoteOpen || undefined}
-            data-open={isNoteOpen ? "true" : "false"}
-            className="accordion-grid"
-          >
-            <div className="accordion-inner">
-              <div id="daily-note" className="mt-4">
-                <label htmlFor="daily-reflection" className="sr-only">
-                  আজকের নোট
-                </label>
-                <textarea
-                  id="daily-reflection"
-                  value={note}
-                  maxLength={500}
-                  rows={3}
-                  readOnly={readOnly}
-                  disabled={readOnly}
-                  onChange={(event) => {
-                    if (readOnly) return;
-                    const nextNote = event.target.value;
-                    onChangeLog((prev) => ({ ...prev, note: nextNote }));
-                  }}
-                  placeholder="আজকের নামাজ বা আমল নিয়ে কোনো অনুভূতি বা শিক্ষা..."
-                  className="rf-input resize-none p-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-75"
-                />
-                <div className="mt-2 flex items-center justify-between text-[12px] text-text-3">
-                  <span>স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে</span>
-                  <span className="tabular-nums">
-                    {toBanglaNumber(note.length)}/৫০০
-                  </span>
-                </div>
+          <SmoothCollapse open={isNoteOpen}>
+            <div id="daily-note" className="pt-4">
+              <label htmlFor="daily-reflection" className="sr-only">
+                আজকের নোট
+              </label>
+              <textarea
+                id="daily-reflection"
+                value={note}
+                maxLength={500}
+                rows={3}
+                readOnly={readOnly}
+                disabled={readOnly}
+                onChange={(event) => {
+                  if (readOnly) return;
+                  const nextNote = event.target.value;
+                  onChangeLog((prev) => ({ ...prev, note: nextNote }));
+                }}
+                placeholder="আজকের নামাজ বা আমল নিয়ে কোনো অনুভূতি বা শিক্ষা..."
+                className="rf-input resize-none p-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-75"
+              />
+              <div className="mt-2 flex items-center justify-between text-[12px] text-text-3">
+                <span>স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে</span>
+                <span className="tabular-nums">
+                  {toBanglaNumber(note.length)}/৫০০
+                </span>
               </div>
             </div>
-          </div>
+          </SmoothCollapse>
         </section>
 
         {/* Bottom Editorial Footer (Waystone .footer) */}
