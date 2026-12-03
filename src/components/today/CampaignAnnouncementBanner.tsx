@@ -46,34 +46,29 @@ export function CampaignAnnouncementBanner({
   if (!progress && !hasAnnouncement) return null;
 
   return (
-    <section
-      aria-label="ক্যাম্পেইন ঘোষণা"
-      className="notice notice-info"
-    >
+    <section aria-label="ক্যাম্পেইন ঘোষণা" className="milestone-callout">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#e7f3ec] text-[#0e5b3a]">
-            <CalendarClock className="h-4 w-4" />
-          </span>
-          <p className="text-xs font-bold text-[#0e5b3a]">
+        <div className="flex items-center gap-2 text-accent">
+          <CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <p className="text-[13px] font-semibold">
             {title} · {toBanglaNumber(days)} দিন
           </p>
         </div>
 
         {progress && (
-          <span className="rounded-full border border-[#c59b27]/35 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-[#8a6d12]">
+          <span className="text-[12px] font-semibold tabular-nums text-warning">
             {progress.notStarted
-              ? "ক্যাম্পেইন শীঘ্রই শুরু হচ্ছে"
+              ? "শীঘ্রই শুরু"
               : progress.isCompleted
-                ? `${toBanglaNumber(days)} দিনের ক্যাম্পেইন সম্পন্ন`
-                : `দিন ${toBanglaNumber(progress.dayNumber)}/${toBanglaNumber(days)} · বাকি ${toBanglaNumber(progress.remainingDays)} দিন`}
+                ? `${toBanglaNumber(days)} দিন সম্পন্ন`
+                : `দিন ${toBanglaNumber(progress.dayNumber)}/${toBanglaNumber(days)}`}
           </span>
         )}
       </div>
 
       {hasAnnouncement && (
-        <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-[#e8e3d7] bg-white px-3 py-2 text-xs leading-relaxed text-[#1a241d]">
-          <Megaphone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c59b27]" />
+        <div className="mt-2 flex items-start gap-2 text-[13px] leading-relaxed text-text">
+          <Megaphone className="mt-1 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />
           <p>{campaign.announcementText}</p>
         </div>
       )}

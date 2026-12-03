@@ -18,18 +18,22 @@ function Brand() {
     <Link
       href="/"
       aria-label="রিজালুল-ফজর মূল পাতা"
-      className="flex min-h-11 shrink-0 items-center gap-2.5"
+      className="group flex min-h-11 shrink-0 items-center gap-3"
     >
       <Image
         src="/images/ikss/ikss-logo.jpg"
         alt="JUST IKSS"
-        width={36}
-        height={36}
-        className="h-9 w-9 rounded-lg border border-border object-cover"
+        width={40}
+        height={40}
+        className="h-10 w-10 rounded-lg border border-border object-cover transition-transform duration-200 group-hover:scale-[1.03]"
       />
       <span className="leading-tight">
-        <span className="block text-sm font-semibold text-text">রিজালুল-ফজর</span>
-        <span className="block text-xs text-muted">JUST IKSS</span>
+        <span className="block text-[15px] font-semibold tracking-tight text-text">
+          রিজালুল-ফজর
+        </span>
+        <span className="block text-[11px] font-medium tracking-widest uppercase text-text-3">
+          JUST IKSS
+        </span>
       </span>
     </Link>
   );
@@ -37,10 +41,16 @@ function Brand() {
 
 export function MobileHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-surface lg:hidden">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4">
+    <header className="sticky top-0 z-40 border-b border-border bg-canvas lg:hidden">
+      <div className="mx-auto flex h-16 w-full items-center justify-between px-4">
         <Brand />
-        <NotificationBell variant="nav" />
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-muted">
+            <span className="live-dot" aria-hidden="true" />
+            <span>যশোর</span>
+          </span>
+          <NotificationBell variant="nav" />
+        </div>
       </div>
     </header>
   );
@@ -55,23 +65,25 @@ export function DesktopTopNav() {
   }, [router]);
 
   return (
-    <header className="sticky top-0 z-40 hidden border-b border-border bg-surface lg:block">
-      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-8 px-6">
+    <header className="mx-auto hidden max-w-[1360px] px-8 pt-6 lg:block">
+      <div className="flex items-center justify-between gap-6 border-b border-border pb-5">
         <Brand />
-        <nav aria-label="প্রধান নেভিগেশন" className="flex items-center gap-6">
+
+        <nav aria-label="প্রধান নেভিগেশন" className="flex items-center gap-2">
           {NAV_ITEMS.map((item) => {
-            const isActive = item.href === "/dashboard"
-              ? pathname === "/dashboard"
-              : pathname.startsWith(item.href);
+            const isActive =
+              item.href === "/dashboard"
+                ? pathname === "/dashboard"
+                : pathname.startsWith(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center border-b-2 px-1 text-base font-medium ${
+                className={`action-pill ${
                   isActive
-                    ? "border-accent text-accent"
-                    : "border-transparent text-muted hover:text-text"
+                    ? "border-accent-line bg-accent-soft text-accent"
+                    : ""
                 }`}
               >
                 {item.label}
@@ -79,7 +91,14 @@ export function DesktopTopNav() {
             );
           })}
         </nav>
-        <NotificationBell variant="nav" />
+
+        <div className="flex items-center gap-4">
+          <span className="inline-flex items-center gap-2 text-[12px] font-medium tracking-wider uppercase text-muted">
+            <span className="live-dot" aria-hidden="true" />
+            <span>ট্র্যাক সক্রিয়</span>
+          </span>
+          <NotificationBell variant="nav" />
+        </div>
       </div>
     </header>
   );
@@ -96,24 +115,31 @@ export function BottomNav() {
   return (
     <nav
       aria-label="প্রধান নেভিগেশন"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-canvas/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      <div className="mx-auto grid h-[72px] max-w-md grid-cols-3">
+      <div className="mx-auto grid h-[64px] max-w-md grid-cols-3 gap-1.5 px-3 py-1.5">
         {NAV_ITEMS.map((item) => {
-          const isActive = item.href === "/dashboard"
-            ? pathname === "/dashboard"
-            : pathname.startsWith(item.href);
+          const isActive =
+            item.href === "/dashboard"
+              ? pathname === "/dashboard"
+              : pathname.startsWith(item.href);
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              className={`flex min-h-[64px] items-center justify-center gap-1.5 text-sm font-medium ${
-                isActive ? "text-accent" : "text-muted hover:text-text"
+              className={`flex min-h-[48px] items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors ${
+                isActive
+                  ? "bg-accent-soft text-accent"
+                  : "text-muted hover:text-text"
               }`}
             >
-              <Icon className="h-5 w-5" strokeWidth={isActive ? 2.3 : 1.8} aria-hidden="true" />
+              <Icon
+                className="h-4.5 w-4.5"
+                strokeWidth={isActive ? 2.2 : 1.8}
+                aria-hidden="true"
+              />
               <span>{item.label}</span>
             </Link>
           );

@@ -22,7 +22,7 @@ async function DashboardAuthGate({
   return (
     <>
       {!configured && (
-        <div className="mx-auto max-w-5xl px-4 pt-4">
+        <div className="mx-auto max-w-[1360px] px-4 pt-4 sm:px-8">
           <SetupBanner />
         </div>
       )}
@@ -37,22 +37,26 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-canvas pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-10">
-      <DesktopTopNav />
-      <MobileHeader />
-      <main id="main-content" className="mx-auto w-full max-w-lg md:max-w-3xl lg:max-w-6xl">
-        <Suspense
-          fallback={
-            <div className="space-y-4 px-4 pt-6" aria-label="লোড হচ্ছে">
-              <div className="h-28 animate-pulse rounded-lg bg-surface-muted" />
-              <div className="surface h-64 animate-pulse" />
-            </div>
-          }
-        >
-          <DashboardAuthGate>{children}</DashboardAuthGate>
-        </Suspense>
-      </main>
-      <BottomNav />
+    <div className="relative min-h-screen bg-canvas pb-[calc(92px+env(safe-area-inset-bottom))] lg:pb-16">
+      <div className="scroll-progress" aria-hidden="true" />
+      <div className="app-ambient" aria-hidden="true" />
+      <div className="relative z-[1]">
+        <DesktopTopNav />
+        <MobileHeader />
+        <main id="main-content" className="mx-auto w-full max-w-xl md:max-w-3xl lg:max-w-[1360px]">
+          <Suspense
+            fallback={
+              <div className="space-y-4 px-4 pt-8 sm:px-8" aria-label="লোড হচ্ছে">
+                <div className="h-32 animate-pulse rounded-xl bg-surface" />
+                <div className="h-64 animate-pulse border-t border-border" />
+              </div>
+            }
+          >
+            <DashboardAuthGate>{children}</DashboardAuthGate>
+          </Suspense>
+        </main>
+        <BottomNav />
+      </div>
     </div>
   );
 }

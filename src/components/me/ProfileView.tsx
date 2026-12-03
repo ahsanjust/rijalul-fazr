@@ -20,7 +20,6 @@ import {
   LogOut,
   RefreshCw,
   ShieldCheck,
-  Trophy,
   UserRound,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -41,7 +40,7 @@ const THEME_STORAGE_KEY = "rf_theme";
 const THEME_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
   { value: "light", label: "লাইট" },
   { value: "dark", label: "ডার্ক" },
-  { value: "system", label: "ফোন অনুযায়ী" },
+  { value: "system", label: "সিস্টেম" },
 ];
 
 const themeListeners = new Set<() => void>();
@@ -328,43 +327,107 @@ export function ProfileView() {
     goalDays !== savedProfile?.fajr_goal_days;
 
   return (
-    <div className="px-3 pt-4 pb-10 sm:px-4">
-
+    <div className="px-4 pt-6 pb-12 sm:px-8">
       {loading ? (
         <div className="space-y-4">
-          <div className="h-36 animate-pulse rounded-3xl bg-[#e7e3d6]" />
-          <div className="h-56 animate-pulse rounded-2xl bg-white/70" />
+          <div className="h-36 animate-pulse border-b border-border" />
+          <div className="h-56 animate-pulse border-t border-border" />
         </div>
       ) : loadError ? (
-        <div className="mb-card p-5 text-center">
-          <p className="text-sm font-semibold text-[#1a241d]">
-            প্রোফাইল লোড করা যায়নি
-          </p>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#667068]">
-            {loadError}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setLoading(true);
-              void loadProfile();
-            }}
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#0e5b3a] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0b492e]"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            আবার চেষ্টা করুন
-          </button>
+        <div className="space-y-6">
+          <header className="page-header border-b border-border pb-5">
+            <div>
+              <p className="eyebrow">
+                <span className="eyebrow-rule" aria-hidden="true" />
+                <span>আমার অ্যাকাউন্ট</span>
+              </p>
+              <h1 className="page-title">প্রোফাইল</h1>
+            </div>
+          </header>
+
+          <div className="notice notice-warning flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-text">
+                অ্যাকাউন্ট তথ্য লোড করা যায়নি
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted">
+                {loadError}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                void loadProfile();
+              }}
+              className="button button-primary shrink-0"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              আবার চেষ্টা করুন
+            </button>
+          </div>
+
+          <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
+            <div className="space-y-4">
+              <section className="surface p-5 sm:p-6">
+                <h2 className="section-title">চেহারা</h2>
+                <p className="mt-1 text-sm text-muted">
+                  লাইট, ডার্ক অথবা ফোনের সেটিং অনুযায়ী থিম বেছে নিন।
+                </p>
+                <div className="segmented-rail mt-4 grid w-full grid-cols-3">
+                  {THEME_OPTIONS.map((option) => {
+                    const active = themePreference === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setThemePreference(option.value)}
+                        className="segmented-tab"
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <InstallAndGuideCard />
+            </div>
+
+            <div className="space-y-4">
+              <PersonalAmalsAndBackup userId="local" />
+
+              <section className="surface p-5 sm:p-6">
+                <h2 className="section-title">নেভিগেশন</h2>
+                <Link href="/" className="button button-secondary mt-3 w-full">
+                  <Home className="h-4 w-4" aria-hidden="true" />
+                  মূল পাতায় (হোম পেজ) ফিরে যান
+                </Link>
+              </section>
+            </div>
+          </div>
+
+          <footer className="border-t border-border pt-5 pb-2 text-center text-[13px] text-muted">
+            <p className="font-medium text-text">
+              রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society (JUST IKSS)
+            </p>
+          </footer>
         </div>
       ) : (
-        <div className="space-y-4">
-          <header className="page-header">
+        <div className="space-y-8">
+          <header className="page-header border-b border-border pb-6">
             <div>
-              <p className="eyebrow">আমার অ্যাকাউন্ট · {genderLabel}</p>
+              <p className="eyebrow">
+                <span className="eyebrow-rule" aria-hidden="true" />
+                <span>আমার অ্যাকাউন্ট · {genderLabel}</span>
+              </p>
               <h1 className="page-title">{displayName}</h1>
               <p className="page-description">{email || "ইমেইল নেই"}</p>
             </div>
           </header>
-          <section className="surface p-5" aria-label="লাইফটাইম সারসংক্ষেপ">
+
+          <section className="border-b border-border pb-8" aria-label="লাইফটাইম সারসংক্ষেপ">
             <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
               {[
                 ["হিসাবের দিন", `${toBanglaNumber(summary.totalLoggedDays)} দিন`],
@@ -373,35 +436,31 @@ export function ProfileView() {
                 ["ফজর লক্ষ্য", `${toBanglaNumber(savedProfile?.fajr_goal_days ?? goalDays)} দিন`],
               ].map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-sm text-muted">{label}</dt>
-                  <dd className="mt-1 text-lg font-semibold">{value}</dd>
+                  <dt className="text-[12px] uppercase tracking-wider text-text-3">{label}</dt>
+                  <dd className="mt-1 text-xl font-semibold tabular-nums text-text">
+                    {value}
+                  </dd>
                 </div>
               ))}
             </dl>
           </section>
 
           {/* Campaign Milestones & Badges */}
-          <section className="mb-card p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#c59b27]">
-                  <Trophy className="h-4 w-4" />
-                </span>
-                <div>
-                  <h2 className="text-sm font-bold text-[#1a241d]">
-                    অর্জন ও মাইলফলক
-                  </h2>
-                  <p className="text-[11px] text-[#667068]">
-                    রিজালুল-ফজর ক্যাম্পেইনের ধারাবাহিকতার ব্যাজ
-                  </p>
-                </div>
+          <section className="border-b border-border pb-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <div>
+                <p className="eyebrow">
+                  <span className="eyebrow-rule" aria-hidden="true" />
+                  <span>ক্যাম্পেইন ধারাবাহিকতা</span>
+                </p>
+                <h2 className="section-title">অর্জন ও মাইলফলক</h2>
               </div>
-              <span className="rounded-full bg-[#e7f3ec] px-2.5 py-1 text-[11px] font-bold text-[#0e5b3a]">
+              <span className="font-mono text-[13px] tabular-nums text-accent">
                 ৫/৫ পূর্ণ দিন: {toBanglaNumber(summary.totalFullDays)} বার
               </span>
             </div>
 
-            <div className="mt-3.5 grid gap-x-6 sm:grid-cols-2">
+            <div className="mt-5 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 {
                   id: "start",
@@ -444,36 +503,39 @@ export function ProfileView() {
               ].map((badge) => (
                 <div
                   key={badge.id}
-                  className={`border-t border-border px-1 py-3 ${
-                    badge.unlocked ? "text-text" : "text-muted"
+                  data-expanded={badge.unlocked ? "true" : "false"}
+                  className={`hairline-item flex items-center justify-between gap-3 px-3 py-3.5 ${
+                    badge.unlocked ? "text-text" : "text-muted opacity-65"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-1">
+                  <div className="flex min-w-0 items-center gap-3">
                     <span
-                      className={`flex h-7 w-7 items-center justify-center rounded-lg ${
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${
                         badge.unlocked
-                          ? "bg-[#0e5b3a] text-white"
-                          : "bg-[#ebe6da] text-[#667068]"
+                          ? "border-accent bg-accent text-accent-ink"
+                          : "border-border text-text-3"
                       }`}
                     >
                       {badge.unlocked ? (
-                        <Award className="h-4 w-4" />
+                        <Award className="h-4 w-4" aria-hidden="true" />
                       ) : (
-                        <Lock className="h-3.5 w-3.5" />
+                        <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                     </span>
-                    <span
-                      className={`text-[10px] font-bold ${
-                        badge.unlocked ? "text-[#0e5b3a]" : "text-[#667068]"
-                      }`}
-                    >
-                      {badge.unlocked ? "অর্জিত ✓" : "লক"}
-                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-text">
+                        {badge.title}
+                      </p>
+                      <p className="text-[12px] text-text-3">{badge.reqLabel}</p>
+                    </div>
                   </div>
-                  <p className="mt-2 text-xs font-bold text-[#1a241d]">
-                    {badge.title}
-                  </p>
-                  <p className="text-[10px] text-[#667068]">{badge.reqLabel}</p>
+                  <span
+                    className={`shrink-0 text-[12px] uppercase tracking-wider ${
+                      badge.unlocked ? "font-semibold text-accent" : "text-text-3"
+                    }`}
+                  >
+                    {badge.unlocked ? "অর্জিত" : "লক"}
+                  </span>
                 </div>
               ))}
             </div>
@@ -483,164 +545,163 @@ export function ProfileView() {
           {savedProfile?.role === "admin" && (
             <Link
               href="/admin"
-              className="button button-secondary w-full justify-between text-left"
+              className="milestone-callout flex w-full items-center justify-between gap-3 text-left transition-opacity hover:opacity-90"
             >
               <span className="flex min-w-0 items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15">
-                  <ShieldCheck className="h-5 w-5" />
-                </span>
+                <ShieldCheck className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
                 <span className="min-w-0">
-                  <span className="block text-sm font-bold">
-                    অ্যাডমিন ড্যাশবোর্ড খুলুন →
+                  <span className="block text-sm font-semibold text-text">
+                    অ্যাডমিন ড্যাশবোর্ড খুলুন
                   </span>
-                  <span className="mt-0.5 block text-sm text-muted">
+                  <span className="mt-0.5 block text-[13px] text-muted">
                     সব সদস্যের অগ্রগতি ও পরিসংখ্যান দেখুন
                   </span>
                 </span>
               </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-emerald-50/90" />
+              <ArrowRight className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             </Link>
           )}
 
-          <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+          <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
             <div className="space-y-4">
               {/* My Info */}
-              <section className="mb-card p-5">
-            <h2 className="text-sm font-bold text-[#1a241d]">আমার তথ্য</h2>
-            <p className="mt-1 text-xs text-[#667068]">
-              নাম, লিঙ্গ ও ফজর লক্ষ্য এক জায়গা থেকেই ঠিক করে নিন।
-            </p>
+              <section className="surface p-5 sm:p-6">
+                <h2 className="section-title">আমার তথ্য</h2>
+                <p className="mt-1 text-sm text-muted">
+                  নাম, লিঙ্গ ও ফজর লক্ষ্য এক জায়গা থেকেই ঠিক করে নিন।
+                </p>
 
-            <form onSubmit={handleSave} className="mt-4 space-y-5">
-              <div>
-                <label
-                  htmlFor="full-name"
-                  className="mb-1.5 block text-xs font-semibold text-[#1a241d]"
-                >
-                  নাম
-                </label>
-                <div className="relative">
-                  <UserRound className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#667068]" />
-                  <input
-                    id="full-name"
-                    type="text"
-                    value={fullName}
-                    onChange={(event) => {
-                      setFullName(event.target.value);
-                      setSaved(false);
-                    }}
-                    maxLength={80}
-                    placeholder="যেমন: আহসান হাবিব"
-                    className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm transition-colors focus:border-[#0e5b3a] focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <span className="block text-xs font-semibold text-[#1a241d]">
-                    লিঙ্গ
-                  </span>
-                  {savedProfile?.gender_locked ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                      <Lock className="h-2.5 w-2.5" />
-                      পরিবর্তন লকড
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-medium text-[#667068]">
-                      সর্বোচ্চ ১ বার পরিবর্তনযোগ্য
-                    </span>
-                  )}
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {(
-                    [
-                      { value: "male" as Gender, label: "পুরুষ" },
-                      { value: "female" as Gender, label: "মহিলা" },
-                    ] as const
-                  ).map((option) => {
-                    const isLocked = Boolean(savedProfile?.gender_locked);
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        disabled={isLocked}
-                        onClick={() => {
-                          if (isLocked) return;
-                          setGender(option.value);
+                <form onSubmit={handleSave} className="mt-4 space-y-5">
+                  <div>
+                    <label
+                      htmlFor="full-name"
+                      className="mb-1.5 block text-sm font-medium text-text"
+                    >
+                      নাম
+                    </label>
+                    <div className="relative">
+                      <UserRound
+                        className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted"
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="full-name"
+                        type="text"
+                        value={fullName}
+                        onChange={(event) => {
+                          setFullName(event.target.value);
                           setSaved(false);
                         }}
-                        className={`rounded-xl border py-2.5 text-sm font-semibold transition-colors ${
-                          isLocked
-                            ? "cursor-not-allowed opacity-70"
-                            : "active:scale-[0.98]"
-                        } ${
-                          gender === option.value
-                            ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
-                            : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-[#667068]">
-                  {savedProfile?.gender_locked
-                    ? "লিঙ্গ একবার পরিবর্তনের পর স্থায়ীভাবে লক করা হয়েছে। প্রয়োজনে অ্যাডমিনের সাথে যোগাযোগ করুন।"
-                    : gender !== savedProfile?.gender
-                      ? "সতর্কতা: সংরক্ষণ করলে লিঙ্গ স্থায়ীভাবে লক হয়ে যাবে এবং পরবর্তীতে আর পরিবর্তন করা যাবে না।"
-                      : "পুরুষ নির্বাচনে প্রতিটি ওয়াক্তে জামাতে আদায়ের ঘর দেখাবে; মহিলা নির্বাচনে ওজর অপশন পাওয়া যাবে।"}
-                </p>
-              </div>
+                        maxLength={80}
+                        placeholder="যেমন: আহসান হাবিব"
+                        className="rf-input py-2.5 pl-10 pr-4"
+                      />
+                    </div>
+                  </div>
 
-              <div className="rounded-xl border border-[#bfe0cc] bg-[#f4faf6] px-3.5 py-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#1a241d]">
-                    বর্তমান ফজর ক্যাম্পেইন লক্ষ্য
-                  </span>
-                  <span className="rounded-full bg-[#0e5b3a] px-2.5 py-0.5 text-[11px] font-bold text-white">
-                    {toBanglaNumber(savedProfile?.fajr_goal_days ?? goalDays)} দিন
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-[#667068]">
-                  ক্যাম্পেইনের সময়কাল অ্যাডমিন প্যানেল থেকে নির্ধারিত ও ঘোষিত হয়।
-                </p>
-              </div>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span className="block text-sm font-medium text-text">
+                        লিঙ্গ
+                      </span>
+                      {savedProfile?.gender_locked ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-warning/35 bg-warning-bg px-2.5 py-0.5 text-[12px] font-semibold text-warning">
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          পরিবর্তন লকড
+                        </span>
+                      ) : (
+                        <span className="text-[12px] font-medium text-muted">
+                          সর্বোচ্চ ১ বার পরিবর্তনযোগ্য
+                        </span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      {(
+                        [
+                          { value: "male" as Gender, label: "পুরুষ" },
+                          { value: "female" as Gender, label: "মহিলা" },
+                        ] as const
+                      ).map((option) => {
+                        const isLocked = Boolean(savedProfile?.gender_locked);
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            disabled={isLocked}
+                            onClick={() => {
+                              if (isLocked) return;
+                              setGender(option.value);
+                              setSaved(false);
+                            }}
+                            className={`min-h-11 rounded-xl border py-2.5 text-sm font-semibold transition-colors ${
+                              isLocked
+                                ? "cursor-not-allowed opacity-70"
+                                : "active:scale-[0.98]"
+                            } ${
+                              gender === option.value
+                                ? "border-accent bg-accent-soft text-accent"
+                                : "border-border bg-surface-2 text-muted hover:text-text"
+                            }`}
+                          >
+                            {option.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                      {savedProfile?.gender_locked
+                        ? "লিঙ্গ একবার পরিবর্তনের পর স্থায়ীভাবে লক করা হয়েছে। প্রয়োজনে অ্যাডমিনের সাথে যোগাযোগ করুন।"
+                        : gender !== savedProfile?.gender
+                          ? "সতর্কতা: সংরক্ষণ করলে লিঙ্গ স্থায়ীভাবে লক হয়ে যাবে এবং পরবর্তীতে আর পরিবর্তন করা যাবে না।"
+                          : "পুরুষ নির্বাচনে প্রতিটি ওয়াক্তে জামাতে আদায়ের ঘর দেখাবে; মহিলা নির্বাচনে ওজর অপশন পাওয়া যাবে।"}
+                    </p>
+                  </div>
 
-              {saveError && (
-                <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
-                  {saveError}
-                </p>
-              )}
+                  <div className="rounded-xl border border-accent-line bg-accent-soft px-4 py-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-text">
+                        বর্তমান ফজর ক্যাম্পেইন লক্ষ্য
+                      </span>
+                      <span className="rounded-full bg-accent px-3 py-0.5 text-[13px] font-semibold tabular-nums text-accent-ink">
+                        {toBanglaNumber(savedProfile?.fajr_goal_days ?? goalDays)} দিন
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[13px] text-muted">
+                      ক্যাম্পেইনের সময়কাল অ্যাডমিন প্যানেল থেকে নির্ধারিত ও ঘোষিত হয়।
+                    </p>
+                  </div>
 
-              <button
-                type="submit"
-                disabled={saving || !dirty}
-                className={`flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-sm font-semibold shadow-sm transition-colors active:scale-[0.98] ${
-                  saved
-                    ? "bg-[#e7f3ec] text-[#0e5b3a]"
-                    : "bg-[#0e5b3a] text-white hover:bg-[#0b492e]"
-                } disabled:cursor-not-allowed disabled:opacity-60`}
-              >
-                {saving ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    সংরক্ষণ হচ্ছে...
-                  </>
-                ) : saved ? (
-                  <>
-                    <CheckCircle2 className="h-4 w-4" />
-                    সংরক্ষিত ✓
-                  </>
-                ) : (
-                  "সংরক্ষণ করুন"
-                )}
-              </button>
-            </form>
-          </section>
+                  {saveError && (
+                    <p role="alert" className="notice notice-error">
+                      {saveError}
+                    </p>
+                  )}
 
-              {/* Password Setup / Change (supports Google users adding password login) */}
+                  <button
+                    type="submit"
+                    disabled={saving || !dirty}
+                    className={`button w-full ${
+                      saved ? "button-secondary text-accent" : "button-primary"
+                    }`}
+                  >
+                    {saving ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        সংরক্ষণ হচ্ছে...
+                      </>
+                    ) : saved ? (
+                      <>
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        সংরক্ষিত ✓
+                      </>
+                    ) : (
+                      "সংরক্ষণ করুন"
+                    )}
+                  </button>
+                </form>
+              </section>
+
+              {/* Password Setup / Change */}
               <PasswordManagerCard />
             </div>
 
@@ -652,12 +713,12 @@ export function ProfileView() {
               <InstallAndGuideCard />
 
               {/* Appearance */}
-              <section className="mb-card p-5">
-                <h2 className="text-sm font-bold text-[#1a241d]">চেহারা</h2>
-                <p className="mt-1 text-xs text-[#667068]">
-                  লাইট, ডার্ক অথবা ফোনের সেটিং অনুযায়ী থিম বেছে নিন।
+              <section className="surface p-5 sm:p-6">
+                <h2 className="section-title">চেহারা</h2>
+                <p className="mt-1 text-sm text-muted">
+                  লাইট, ডার্ক অথবা ফোনের সেটিং অনুযায়ী থিম বেছে নিন।
                 </p>
-                <div className="mt-3 grid grid-cols-3 gap-1.5 sm:gap-2">
+                <div className="segmented-rail mt-4 grid w-full grid-cols-3">
                   {THEME_OPTIONS.map((option) => {
                     const active = themePreference === option.value;
                     return (
@@ -666,11 +727,7 @@ export function ProfileView() {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setThemePreference(option.value)}
-                        className={`min-h-[42px] rounded-xl border px-1 py-2 text-[11px] font-semibold transition-colors active:scale-[0.98] sm:text-xs ${
-                          active
-                            ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
-                            : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068]"
-                        }`}
+                        className="segmented-tab"
                       >
                         {option.label}
                       </button>
@@ -680,15 +737,16 @@ export function ProfileView() {
               </section>
 
               {/* Account */}
-              <section className="mb-card p-5">
-                <h2 className="text-sm font-bold text-[#1a241d]">অ্যাকাউন্ট</h2>
+              <section className="surface p-5 sm:p-6">
+                <h2 className="section-title">অ্যাকাউন্ট</h2>
 
-                <div className="mt-3 flex items-start gap-3 rounded-2xl border border-[#d8ebdf] bg-[#e7f3ec] p-3.5">
+                <div className="mt-3 flex items-start gap-3 rounded-xl border border-accent-line bg-accent-soft p-3.5">
                   <CloudCheck
-                    className="mt-0.5 h-5 w-5 shrink-0 text-[#0e5b3a]"
+                    className="mt-0.5 h-5 w-5 shrink-0 text-accent"
                     strokeWidth={1.9}
+                    aria-hidden="true"
                   />
-                  <p className="text-[11px] leading-relaxed text-[#1a241d]">
+                  <p className="text-[13px] leading-relaxed text-text">
                     আপনার সব নামাজ ও আমলের হিসাব আপনার অ্যাকাউন্টে নিরাপদে সংরক্ষিত
                     থাকে। যেকোনো ডিভাইস থেকে লগইন করলেই সেগুলো ফিরে পাবেন।
                   </p>
@@ -696,9 +754,9 @@ export function ProfileView() {
 
                 <Link
                   href="/"
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-[#bfe0cc] bg-[#f4faf6] py-3 text-sm font-semibold text-[#0e5b3a] transition-colors hover:bg-[#e7f3ec] active:scale-[0.98]"
+                  className="button button-secondary mt-4 w-full"
                 >
-                  <Home className="h-4 w-4" />
+                  <Home className="h-4 w-4" aria-hidden="true" />
                   মূল পাতায় (হোম পেজ) ফিরে যান
                 </Link>
 
@@ -706,39 +764,36 @@ export function ProfileView() {
                   type="button"
                   onClick={() => void handleLogout()}
                   disabled={loggingOut}
-                  className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 py-3 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="button button-danger mt-2.5 w-full"
                 >
                   {loggingOut ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   ) : (
-                    <LogOut className="h-4 w-4" />
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
                   )}
                   {loggingOut ? "লগআউট হচ্ছে..." : "লগআউট করুন"}
                 </button>
               </section>
             </div>
           </div>
+
           {/* Attribution */}
-          <footer className="pt-1 pb-2 text-center text-[11px] text-[#667068]">
-            <p className="font-medium text-[#1a241d]">
-              রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society (JUST
-              IKSS)
+          <footer className="border-t border-border pt-5 pb-2 text-center text-[13px] text-muted">
+            <p className="font-medium text-text">
+              রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society (JUST IKSS)
             </p>
-            <div className="mt-1 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/"
-                className="font-semibold text-[#0e5b3a] hover:underline"
-              >
+            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-3">
+              <Link href="/" className="font-semibold text-accent hover:underline">
                 মূল পাতা (হোম পেজ) →
               </Link>
-              <span aria-hidden="true" className="text-[#d6d0c4]">
+              <span aria-hidden="true" className="text-border-strong">
                 ·
               </span>
               <a
                 href="https://www.facebook.com/JUST.IKSS"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#0e5b3a] hover:underline"
+                className="text-accent hover:underline"
               >
                 JUST IKSS অফিসিয়াল ফেসবুক পেজ →
               </a>

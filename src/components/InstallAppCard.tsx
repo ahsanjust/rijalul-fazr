@@ -86,13 +86,11 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard() {
 
   return (
     <>
-      <section className="mb-card space-y-3 p-5">
+      <section className="surface space-y-3.5 p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-[#1a241d]">
-              ক্যাম্পেইন গাইড ও অ্যাপ সুবিধা
-            </h2>
-            <p className="mt-0.5 text-xs text-[#667068]">
+            <h2 className="section-title">ক্যাম্পেইন গাইড ও অ্যাপ সুবিধা</h2>
+            <p className="mt-1 text-sm text-muted">
               {installState === "standalone"
                 ? "৪৫-পয়েন্ট সিস্টেম দেখুন—অ্যাপটি বর্তমানে ইনস্টল করা আছে"
                 : supportsDirectInstallSurface
@@ -102,40 +100,40 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard() {
           </div>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => setGuideOpen(true)}
-            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[#d8ebdf] bg-[#e7f3ec] px-3 py-2 text-xs font-semibold text-[#0e5b3a] transition-opacity hover:opacity-90"
+            className="button border-accent-line bg-accent-soft px-3 py-2 text-[13px] font-semibold text-accent hover:opacity-90"
           >
-            <HelpCircle className="h-4 w-4 shrink-0" />
+            <HelpCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             ৪৫ পয়েন্ট নিয়মাবলি দেখুন
           </button>
 
           {installState === "standalone" ? (
-            <div className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[#d8ebdf] bg-[#faf8f3] px-3 py-2 text-xs font-semibold text-[#0e5b3a]">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <div className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-accent-line bg-surface-2 px-3 py-2 text-[13px] font-semibold text-accent">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               অ্যাপ হিসেবে ইনস্টল আছে ✓
             </div>
           ) : installState === "prompt" ? (
             <button
               type="button"
               onClick={() => void handleInstallClick()}
-              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-[#0e5b3a] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0b492e]"
+              className="button button-primary px-3 py-2 text-[13px] font-semibold"
             >
-              <Smartphone className="h-4 w-4 shrink-0" />
+              <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
               অ্যাপ ইনস্টল করুন
             </button>
           ) : (
             <button
               type="button"
               onClick={() => setInstallHelpOpen(true)}
-              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[#ebe6da] bg-[#faf8f3] px-3 py-2 text-xs font-semibold text-[#1a241d] transition-colors hover:bg-[#e7f3ec]"
+              className="button button-secondary px-3 py-2 text-[13px] font-semibold"
             >
               {supportsDirectInstallSurface ? (
-                <Smartphone className="h-4 w-4 shrink-0 text-[#0e5b3a]" />
+                <Smartphone className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
               ) : (
-                <Bookmark className="h-4 w-4 shrink-0 text-[#0e5b3a]" />
+                <Bookmark className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
               )}
               <span>{copy.buttonLabel}</span>
             </button>

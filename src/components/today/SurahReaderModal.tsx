@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Languages, Type } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
+import { formatQuranArabic } from "@/data/fazrAmal";
 import type { SurahData } from "@/data/surahs";
 import { DialogShell } from "@/components/ui";
 
@@ -22,9 +23,12 @@ const ARABIC_FONT_CLASSES: Record<FontScale, string> = {
 export function SurahReaderModal({ surah, onClose }: SurahReaderModalProps) {
   const [showBangla, setShowBangla] = useState(true);
   const [fontScale, setFontScale] = useState<FontScale>("md");
+  const modalTitle = surah.nameBn.startsWith("সূরা")
+    ? surah.nameBn
+    : `সূরা ${surah.nameBn}`;
 
   return (
-    <DialogShell title={`সূরা ${surah.nameBn}`} onClose={onClose} className="dialog-wide">
+    <DialogShell title={modalTitle} onClose={onClose} className="dialog-wide">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm text-muted">{surah.prayerBn}-এর আমল · {toBanglaNumber(surah.totalAyahs)} আয়াত</span>
         <span dir="rtl" lang="ar" className="text-lg text-accent">{surah.arabicName}</span>
@@ -32,23 +36,23 @@ export function SurahReaderModal({ surah, onClose }: SurahReaderModalProps) {
       <p className="mb-4 text-sm text-muted">{surah.virtueBn}</p>
 
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ebe6da] bg-[#faf8f3] px-4 py-2 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-2 px-3.5 py-2">
           <button
             type="button"
             onClick={() => setShowBangla((prev) => !prev)}
             aria-pressed={showBangla}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-semibold transition-colors ${
               showBangla
-                ? "border-[#0e5b3a] bg-[#0e5b3a] text-white"
-                : "border-[#e8e3d7] bg-white text-[#667068]"
+                ? "border-accent bg-accent text-accent-ink"
+                : "border-border bg-surface text-muted hover:text-text"
             }`}
           >
-            <Languages className="h-3.5 w-3.5" />
+            <Languages className="h-3.5 w-3.5" aria-hidden="true" />
             {showBangla ? "অনুবাদ চালু" : "শুধু আরবি"}
           </button>
 
           <div className="flex items-center gap-1">
-            <Type className="mr-1 h-3.5 w-3.5 text-[#667068]" />
+            <Type className="mr-1 h-3.5 w-3.5 text-muted" aria-hidden="true" />
             {(
               [
                 { id: "sm", label: "ছোট" },
@@ -61,10 +65,10 @@ export function SurahReaderModal({ surah, onClose }: SurahReaderModalProps) {
                 type="button"
                 onClick={() => setFontScale(opt.id)}
                 aria-pressed={fontScale === opt.id}
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                className={`min-h-9 rounded-full px-3 py-0.5 text-[13px] font-semibold transition-colors ${
                   fontScale === opt.id
-                    ? "bg-[#e7f3ec] text-[#0e5b3a]"
-                    : "text-[#667068] hover:bg-stone-200/50"
+                    ? "bg-accent-soft text-accent"
+                    : "text-muted hover:bg-surface-muted hover:text-text"
                 }`}
               >
                 {opt.label}
@@ -74,34 +78,34 @@ export function SurahReaderModal({ surah, onClose }: SurahReaderModalProps) {
         </div>
 
         {/* Ayahs List */}
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-5">
+        <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto">
           <p
             dir="rtl"
             lang="ar"
-            className="rounded-2xl border border-[#d8ebdf] bg-[#e7f3ec]/55 py-2.5 text-center text-lg font-medium text-[#0e5b3a]"
+            className="rounded-xl border border-accent-line bg-accent-soft py-3 text-center text-lg font-medium text-accent"
           >
-            بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+            {formatQuranArabic("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ")}
           </p>
 
           {surah.ayahs.map((ayah) => (
             <div
               key={ayah.number}
-              className="rounded-2xl border border-[#ebe6da] bg-white p-3.5 sm:p-4"
+              className="rounded-xl border border-border bg-surface-2 p-4"
             >
-              <div className="flex items-start justify-between gap-2">
-                <span className="inline-flex h-6 min-w-[26px] shrink-0 items-center justify-center rounded-full bg-[#e7f3ec] px-1.5 text-[11px] font-bold text-[#0e5b3a]">
+              <div className="flex items-start justify-between gap-2.5">
+                <span className="inline-flex h-7 min-w-[28px] shrink-0 items-center justify-center rounded-full bg-accent-soft px-2 text-[12px] font-bold tabular-nums text-accent">
                   {toBanglaNumber(ayah.number)}
                 </span>
                 <p
                   dir="rtl"
                   lang="ar"
-                  className={`flex-1 text-right text-[#1a241d] ${ARABIC_FONT_CLASSES[fontScale]}`}
+                  className={`flex-1 text-right text-text ${ARABIC_FONT_CLASSES[fontScale]}`}
                 >
-                  {ayah.arabic}
+                  {formatQuranArabic(ayah.arabic)}
                 </p>
               </div>
               {showBangla && (
-                <p className="mt-2.5 border-t border-[#ebe6da]/70 pt-2 text-xs leading-relaxed text-[#667068] sm:text-[13px]">
+                <p className="mt-3 border-t border-border pt-2.5 text-sm leading-relaxed text-muted">
                   {ayah.bangla}
                 </p>
               )}

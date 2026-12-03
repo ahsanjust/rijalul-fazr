@@ -142,19 +142,40 @@ export default function ProgressPage() {
   const canGoNext = Boolean(month && maxMonth && month < maxMonth);
 
   return (
-    <div className="space-y-4 px-3 pt-6 pb-8 sm:px-4">
-      <header className="page-header">
+    <div className="space-y-8 px-4 pt-5 pb-12 sm:px-8">
+      <header className="page-header pb-2">
         <div>
+          <p className="eyebrow">
+            <span className="eyebrow-rule" aria-hidden="true" />
+            <span>মাসিক বিশ্লেষণ</span>
+          </p>
           <h1 className="page-title">অগ্রগতি</h1>
           <p className="page-description">আপনার নামাজ ও আমলের মাসিক হিসাব</p>
         </div>
-        <div className="page-actions">
-          <button type="button" aria-label="আগের মাস" disabled={!canGoPrev} onClick={() => canGoPrev && goToMonth(shiftMonthString(month, -1))} className="button button-secondary icon-button">
-            <ChevronLeft className="h-5 w-5" />
+        <div className="segmented-rail">
+          <button
+            type="button"
+            aria-label="আগের মাস"
+            disabled={!canGoPrev}
+            onClick={() => canGoPrev && goToMonth(shiftMonthString(month, -1))}
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full text-muted transition-colors hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
-          <span className="min-w-32 text-center text-base font-semibold" aria-live="polite">{month ? formatBanglaMonthYear(month) : "লোড হচ্ছে..."}</span>
-          <button type="button" aria-label="পরের মাস" disabled={!canGoNext} onClick={() => canGoNext && goToMonth(shiftMonthString(month, 1))} className="button button-secondary icon-button">
-            <ChevronRight className="h-5 w-5" />
+          <span
+            className="inline-flex min-w-36 items-center justify-center px-3 text-sm font-semibold text-text tabular-nums"
+            aria-live="polite"
+          >
+            {month ? formatBanglaMonthYear(month) : "লোড হচ্ছে..."}
+          </span>
+          <button
+            type="button"
+            aria-label="পরের মাস"
+            disabled={!canGoNext}
+            onClick={() => canGoNext && goToMonth(shiftMonthString(month, 1))}
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full text-muted transition-colors hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -162,7 +183,14 @@ export default function ProgressPage() {
       {loadError && (
         <InlineNotice tone="error">
           <p>{loadError}</p>
-          <button type="button" className="button button-secondary mt-2" onClick={() => { setLoading(true); setRetryCount((count) => count + 1); }}>
+          <button
+            type="button"
+            className="button button-secondary mt-2"
+            onClick={() => {
+              setLoading(true);
+              setRetryCount((count) => count + 1);
+            }}
+          >
             আবার চেষ্টা করুন
           </button>
         </InlineNotice>
@@ -171,41 +199,31 @@ export default function ProgressPage() {
       {loading || !data ? (
         !loadError ? (
           <div className="space-y-4" aria-label="অগ্রগতি লোড হচ্ছে">
-            <div className="h-24 animate-pulse rounded-lg bg-surface-muted" />
-            <div className="h-96 animate-pulse rounded-lg bg-surface-muted" />
+            <div className="h-28 animate-pulse rounded-2xl bg-surface-muted" />
+            <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" />
           </div>
         ) : null
       ) : (
         <>
           {data.loggedDaysCount === 0 && (
-            <div className="mb-card flex items-start gap-3 p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
-                <CalendarDays className="h-5 w-5" />
+            <div className="surface flex items-start gap-3.5 p-5">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                <CalendarDays className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#1a241d]">
+                <p className="text-base font-semibold text-text">
                   এই মাসে এখনো কোনো নামাজের হিসাব রাখা হয়নি
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#667068]">
+                <p className="mt-1 text-sm leading-relaxed text-muted">
                   আজ থেকে ৫ ওয়াক্তের হিসাব শুরু করুন—প্রতিটি দিন এখানে জমা হতে থাকবে।
                 </p>
-                <Link
-                  href="/dashboard"
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#0e5b3a] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#0b492e] active:scale-[0.98]"
-                >
-                  আজকের নামাজ হিসাব করুন
-                  <ArrowRight className="h-3.5 w-3.5" />
+                <Link href="/dashboard" className="button button-primary mt-3.5 whitespace-nowrap">
+                  আজকের হিসাব শুরু করুন
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
             </div>
           )}
-
-          <FajrCampaignCard
-            currentFajrStreak={data.currentFajrStreak}
-            bestFajrStreak={data.bestFajrStreak}
-            fajrGoalDays={data.fajrGoalDays}
-            fajrCompletedInWindow={data.fajrCompletedInWindow}
-          />
 
           <StatsGrid
             monthlyAveragePoints={data.monthlyAveragePoints ?? 0}
@@ -216,14 +234,7 @@ export default function ProgressPage() {
             loggedDaysCount={data.loggedDaysCount}
           />
 
-          <ScoreTrendChart
-            month={data.month}
-            todayStr={data.todayStr}
-            days={data.days}
-            recentSevenDays={data.recentSevenDays}
-          />
-
-          <div className="grid gap-4 md:gap-5 lg:grid-cols-5 lg:items-stretch">
+          <div className="grid gap-8 lg:grid-cols-5 lg:items-stretch lg:gap-12">
             <div className="lg:col-span-3">
               <MonthlyHeatmap
                 key={data.month}
@@ -241,7 +252,21 @@ export default function ProgressPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 md:gap-5 lg:grid-cols-5 lg:items-start">
+          <ScoreTrendChart
+            month={data.month}
+            todayStr={data.todayStr}
+            days={data.days}
+            recentSevenDays={data.recentSevenDays}
+          />
+
+          <FajrCampaignCard
+            currentFajrStreak={data.currentFajrStreak}
+            bestFajrStreak={data.bestFajrStreak}
+            fajrGoalDays={data.fajrGoalDays}
+            fajrCompletedInWindow={data.fajrCompletedInWindow}
+          />
+
+          <div className="grid gap-8 lg:grid-cols-5 lg:items-start lg:gap-12">
             {data.categoryStats && data.categoryStats.length > 0 && (
               <div
                 className={

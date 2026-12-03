@@ -55,27 +55,25 @@ export const PasswordManagerCard = memo(function PasswordManagerCard() {
   }
 
   return (
-    <section id="password" className="mb-card p-5">
+    <section id="password" className="surface p-5 sm:p-6">
       <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
-          <KeyRound className="h-4 w-4" />
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+          <KeyRound className="h-5 w-5" aria-hidden="true" />
         </span>
         <div>
-          <h2 className="text-sm font-bold text-[#1a241d]">
-            পাসওয়ার্ড সেট বা পরিবর্তন করুন
-          </h2>
-          <p className="mt-0.5 text-xs leading-relaxed text-[#667068]">
+          <h2 className="section-title">পাসওয়ার্ড সেট বা পরিবর্তন করুন</h2>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
             গুগল দিয়ে লগইন করে থাকলে পরবর্তীতে ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ
             করার জন্য এখানে নিজের পাসওয়ার্ড সেট করে নিতে পারেন।
           </p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+      <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
         <div>
           <label
             htmlFor="new-password"
-            className="mb-1 block text-xs font-semibold text-[#1a241d]"
+            className="mb-1.5 block text-sm font-medium text-text"
           >
             নতুন পাসওয়ার্ড
           </label>
@@ -88,18 +86,18 @@ export const PasswordManagerCard = memo(function PasswordManagerCard() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="কমপক্ষে ৬ অক্ষর"
-              className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-3.5 pr-10 text-sm transition-colors focus:border-[#0e5b3a] focus:bg-white"
+              className="rf-input py-2.5 pl-3.5 pr-11"
             />
             <button
               type="button"
               aria-label={showPass ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
               onClick={() => setShowPass((p) => !p)}
-              className="absolute right-1.5 top-1 flex h-9 w-9 items-center justify-center rounded-lg text-[#667068] hover:bg-stone-100"
+              className="absolute right-1.5 top-1 flex h-9 w-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-text"
             >
               {showPass ? (
-                <EyeOff className="h-4 w-4" />
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <Eye className="h-4 w-4" />
+                <Eye className="h-4 w-4" aria-hidden="true" />
               )}
             </button>
           </div>
@@ -108,7 +106,7 @@ export const PasswordManagerCard = memo(function PasswordManagerCard() {
         <div>
           <label
             htmlFor="confirm-password"
-            className="mb-1 block text-xs font-semibold text-[#1a241d]"
+            className="mb-1.5 block text-sm font-medium text-text"
           >
             পাসওয়ার্ড পুনরায় লিখুন
           </label>
@@ -120,19 +118,19 @@ export const PasswordManagerCard = memo(function PasswordManagerCard() {
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="আবার লিখুন"
-            className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3.5 py-2.5 text-sm transition-colors focus:border-[#0e5b3a] focus:bg-white"
+            className="rf-input px-3.5 py-2.5"
           />
         </div>
 
         {errorMsg && (
-          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+          <p role="alert" className="notice notice-error">
             {errorMsg}
           </p>
         )}
 
         {successMsg && (
-          <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-800">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <div role="status" className="notice notice-success flex items-start gap-2">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{successMsg}</span>
           </div>
         )}
@@ -140,9 +138,9 @@ export const PasswordManagerCard = memo(function PasswordManagerCard() {
         <button
           type="submit"
           disabled={saving}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0e5b3a] py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0b492e] disabled:opacity-60"
+          className="button button-primary w-full"
         >
-          {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+          {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {saving ? "সংরক্ষণ হচ্ছে..." : "পাসওয়ার্ড সংরক্ষণ করুন"}
         </button>
       </form>

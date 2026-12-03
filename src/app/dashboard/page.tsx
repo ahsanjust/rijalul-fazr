@@ -9,6 +9,7 @@ import {
 } from "@/lib/scoring";
 import { createEmptyPrayerLog, DailyPrayerLog, Gender } from "@/types/amal";
 import { TodayHeader } from "@/components/today/TodayHeader";
+import { LivePrayerClockBar } from "@/components/today/LivePrayerClockBar";
 import { PrayerCardList } from "@/components/today/PrayerCardList";
 import { CampaignAnnouncementBanner } from "@/components/today/CampaignAnnouncementBanner";
 import {
@@ -408,7 +409,7 @@ export default function DashboardTodayPage() {
   const isReadOnly = Boolean(todayStr && log.log_date && log.log_date !== todayStr);
 
   return (
-    <div>
+    <div className="px-4 sm:px-8">
       <TodayHeader
         todayStr={todayStr}
         selectedDate={selectedDate}
@@ -420,37 +421,30 @@ export default function DashboardTodayPage() {
         userName={userName}
       />
 
-      {todayStr && (
-        <div className="px-3 pt-3 sm:px-4">
-          <CampaignAnnouncementBanner todayStr={todayStr} />
-        </div>
-      )}
-
       {loading ? (
-        <div className="space-y-3 px-4 pt-4">
-          <div className="mb-card h-80 animate-pulse bg-white/70 p-4" />
+        <div className="space-y-4 pt-8">
+          <div className="h-24 animate-pulse border-t border-border" />
+          <div className="h-64 animate-pulse border-t border-border" />
         </div>
       ) : loadError || !logMatchesSelection ? (
-        <div className="px-4 pt-4">
-          <div className="mb-card p-6 text-center">
-            <p role="alert" className="text-sm font-bold text-[#1a241d]">
-              {loadError ?? "তথ্য লোড করা যায়নি"}
-            </p>
-            <p className="mt-1 text-xs text-[#667068]">
-              আপনার পূর্বের সংরক্ষিত হিসাব সুরক্ষিত রাখতে ডাটা পুনরায় লোড করুন।
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setLoading(true);
-                setReloadNonce((n) => n + 1);
-              }}
-              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#0e5b3a] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0b492e]"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              আবার লোড করুন
-            </button>
-          </div>
+        <div className="surface mt-8 p-6 text-center">
+          <p role="alert" className="text-base font-semibold text-text">
+            {loadError ?? "তথ্য লোড করা যায়নি"}
+          </p>
+          <p className="mt-1.5 text-sm text-muted">
+            আপনার পূর্বের সংরক্ষিত হিসাব সুরক্ষিত রাখতে ডাটা পুনরায় লোড করুন।
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setReloadNonce((n) => n + 1);
+            }}
+            className="button button-primary mt-4"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            আবার লোড করুন
+          </button>
         </div>
       ) : (
         <PrayerCardList
@@ -461,6 +455,10 @@ export default function DashboardTodayPage() {
           savingState={savingState}
           onChangeLog={handleChangeLog}
           onRetrySave={handleRetrySave}
+          railClock={<LivePrayerClockBar />}
+          railBanner={
+            todayStr ? <CampaignAnnouncementBanner todayStr={todayStr} /> : null
+          }
         />
       )}
     </div>

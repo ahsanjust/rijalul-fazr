@@ -230,29 +230,29 @@ export function AdminCampaignAndNotifications({
   return (
     <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {/* 1. Campaign Duration & Announcement Control */}
-      <div className="mb-card p-4 sm:p-5">
+      <div className="surface p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#0e5b3a]">
-              <CalendarClock className="h-4.5 w-4.5" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <CalendarClock className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-sm font-bold text-[#1a241d]">
+              <h2 className="text-sm font-semibold text-text">
                 ক্যাম্পেইন সময়কাল ও ঘোষণা
               </h2>
-              <p className="text-[11px] text-[#667068]">
+              <p className="text-[13px] text-muted">
                 চলমান ফজর ক্যাম্পেইন কত দিনের হবে তা এখান থেকে নির্ধারণ করুন
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-[#0e5b3a] px-2.5 py-1 text-[11px] font-bold text-white">
+          <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold tabular-nums text-accent-ink">
             {toBanglaNumber(campaignDays)} দিন
           </span>
         </div>
 
         {!campaignTableReady && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <div className="notice notice-warning mt-3 flex items-start gap-2 text-[13px]">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               ডাটাবেজে <code>campaign_settings</code> টেবিল এখনো তৈরি হয়নি।{" "}
               <code>supabase/schema.sql</code> রান করলে সেটিংস স্থায়ীভাবে সেভ হবে।
@@ -261,7 +261,7 @@ export function AdminCampaignAndNotifications({
         )}
 
         {dayProgress && (
-          <div className="mt-3 rounded-xl border border-[#bfe0cc] bg-[#f4faf6] px-3 py-2 text-xs font-medium text-[#0e5b3a]">
+          <div className="mt-3 rounded-xl border border-accent-line bg-accent-soft px-3 py-2 text-[13px] font-medium text-accent">
             {dayProgress.notStarted
               ? "ক্যাম্পেইন নির্ধারিত তারিখে শুরু হবে।"
               : dayProgress.isCompleted
@@ -272,7 +272,7 @@ export function AdminCampaignAndNotifications({
 
         <form onSubmit={handleSaveCampaign} className="mt-4 space-y-3.5">
           <div>
-            <span className="mb-1.5 block text-xs font-semibold text-[#1a241d]">
+            <span className="mb-1.5 block text-[13px] font-semibold text-text">
               ক্যাম্পেইন সময়কাল (দিন)
             </span>
             <div className="flex flex-wrap items-center gap-2">
@@ -281,10 +281,10 @@ export function AdminCampaignAndNotifications({
                   key={preset}
                   type="button"
                   onClick={() => setCampaignDays(preset)}
-                  className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`min-h-10 rounded-xl border px-3 py-1.5 text-[13px] font-semibold transition-colors ${
                     campaignDays === preset
-                      ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
-                      : "border-[#e8e3d7] bg-[#faf8f3] text-[#667068] hover:text-[#1a241d]"
+                      ? "border-accent-line bg-accent-soft text-accent"
+                      : "border-border bg-surface-2 text-muted hover:text-text"
                   }`}
                 >
                   {toBanglaNumber(preset)} দিন
@@ -297,7 +297,7 @@ export function AdminCampaignAndNotifications({
                 value={campaignDays}
                 onChange={(e) => setCampaignDays(Number(e.target.value) || 30)}
                 aria-label="কাস্টম ক্যাম্পেইন দিন"
-                className="w-20 rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-2.5 py-1.5 text-center text-xs font-bold text-[#1a241d] focus:border-[#0e5b3a] focus:bg-white"
+                className="rf-input w-22 px-2.5 py-1.5 text-center text-[13px] font-semibold tabular-nums"
               />
             </div>
           </div>
@@ -306,7 +306,7 @@ export function AdminCampaignAndNotifications({
             <div>
               <label
                 htmlFor="admin-campaign-title"
-                className="mb-1 block text-xs font-semibold text-[#1a241d]"
+                className="mb-1 block text-[13px] font-semibold text-text"
               >
                 ক্যাম্পেইনের নাম
               </label>
@@ -316,14 +316,14 @@ export function AdminCampaignAndNotifications({
                 maxLength={120}
                 value={campaignTitle}
                 onChange={(e) => setCampaignTitle(e.target.value)}
-                className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a] focus:bg-white"
+                className="rf-input px-3 py-2 text-[14px]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="admin-campaign-start"
-                className="mb-1 block text-xs font-semibold text-[#1a241d]"
+                className="mb-1 block text-[13px] font-semibold text-text"
               >
                 শুরুর তারিখ (ঐচ্ছিক)
               </label>
@@ -332,7 +332,7 @@ export function AdminCampaignAndNotifications({
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a] focus:bg-white"
+                className="rf-input px-3 py-2 text-[14px]"
               />
             </div>
           </div>
@@ -340,7 +340,7 @@ export function AdminCampaignAndNotifications({
           <div>
             <label
               htmlFor="admin-campaign-announcement"
-              className="mb-1 block text-xs font-semibold text-[#1a241d]"
+              className="mb-1 block text-[13px] font-semibold text-text"
             >
               পিনড ব্যানার ঘোষণা (সবার ড্যাশবোর্ডে দেখাবে · ঐচ্ছিক)
             </label>
@@ -351,21 +351,19 @@ export function AdminCampaignAndNotifications({
               value={announcementText}
               onChange={(e) => setAnnouncementText(e.target.value)}
               placeholder="যেমন: ৩০ দিনের রিজালুল-ফজর ক্যাম্পেইন শুরু হয়েছে — প্রতিদিন ফজরের জামাতে অংশ নিন।"
-              className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a] focus:bg-white"
+              className="rf-input px-3 py-2 text-[14px]"
             />
           </div>
 
           {campaignFeedback && (
             <p
               role={campaignFeedback.type === "ok" ? "status" : "alert"}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium ${
-                campaignFeedback.type === "ok"
-                  ? "bg-[#e7f3ec] text-[#0e5b3a]"
-                  : "bg-red-50 text-red-700"
+              className={`notice flex items-center gap-1.5 text-[13px] font-medium ${
+                campaignFeedback.type === "ok" ? "notice-success" : "notice-error"
               }`}
             >
               {campaignFeedback.type === "ok" && (
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               )}
               {campaignFeedback.text}
             </p>
@@ -374,12 +372,12 @@ export function AdminCampaignAndNotifications({
           <button
             type="submit"
             disabled={savingCampaign}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0e5b3a] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0b492e] disabled:opacity-60"
+            className="button button-primary w-full"
           >
             {savingCampaign ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
-              <Megaphone className="h-4 w-4" />
+              <Megaphone className="h-4 w-4" aria-hidden="true" />
             )}
             {savingCampaign ? "সংরক্ষণ হচ্ছে..." : "ক্যাম্পেইন আপডেট ও ঘোষণা করুন"}
           </button>
@@ -387,30 +385,30 @@ export function AdminCampaignAndNotifications({
       </div>
 
       {/* 2. One-way Admin Notification Center */}
-      <div className="mb-card p-4 sm:p-5">
+      <div className="surface p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#c59b27]">
-              <BellPlus className="h-4.5 w-4.5" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-warning-bg text-warning">
+              <BellPlus className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-sm font-bold text-[#1a241d]">
+              <h2 className="text-sm font-semibold text-text">
                 নোটিফিকেশন পাঠান (ওয়ান-ওয়ে)
               </h2>
-              <p className="text-[11px] text-[#667068]">
+              <p className="text-[13px] text-muted">
                 একজন নির্দিষ্ট সদস্যকে অথবা একসাথে সবাইকে বিজ্ঞপ্তি পাঠান
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#faf8f3] px-2.5 py-1 text-[11px] font-semibold text-[#667068]">
-            <Users className="h-3 w-3" />
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface-2 px-2.5 py-1 text-[12px] font-semibold tabular-nums text-muted">
+            <Users className="h-3 w-3" aria-hidden="true" />
             {toBanglaNumber(sentList.length)}টি পাঠানো
           </span>
         </div>
 
         {!notifTableReady && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <div className="notice notice-warning mt-3 flex items-start gap-2 text-[13px]">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               ডাটাবেজে <code>notifications</code> টেবিল এখনো তৈরি হয়নি।{" "}
               <code>supabase/schema.sql</code> রান করলে নোটিফিকেশন চালু হবে।
@@ -423,7 +421,7 @@ export function AdminCampaignAndNotifications({
             <div>
               <label
                 htmlFor="admin-notif-recipient"
-                className="mb-1 block text-xs font-semibold text-[#1a241d]"
+                className="mb-1 block text-[13px] font-semibold text-text"
               >
                 প্রাপক
               </label>
@@ -431,7 +429,7 @@ export function AdminCampaignAndNotifications({
                 id="admin-notif-recipient"
                 value={recipientId}
                 onChange={(e) => setRecipientId(e.target.value)}
-                className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a] focus:bg-white"
+                className="rf-input px-3 py-2 text-[14px]"
               >
                 <option value="">সকল সদস্য (Broadcast)</option>
                 {users
@@ -447,7 +445,7 @@ export function AdminCampaignAndNotifications({
             <div>
               <label
                 htmlFor="admin-notif-kind"
-                className="mb-1 block text-xs font-semibold text-[#1a241d]"
+                className="mb-1 block text-[13px] font-semibold text-text"
               >
                 ধরন
               </label>
@@ -457,7 +455,7 @@ export function AdminCampaignAndNotifications({
                 onChange={(e) =>
                   setNotifKind(e.target.value as NotificationKind)
                 }
-                className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a] focus:bg-white"
+                className="rf-input px-3 py-2 text-[14px]"
               >
                 {KIND_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -471,7 +469,7 @@ export function AdminCampaignAndNotifications({
           <div>
             <label
               htmlFor="admin-notif-title"
-              className="mb-1 block text-xs font-semibold text-[#1a241d]"
+              className="mb-1 block text-[13px] font-semibold text-text"
             >
               শিরোনাম
             </label>
@@ -482,14 +480,14 @@ export function AdminCampaignAndNotifications({
               value={notifTitle}
               onChange={(e) => setNotifTitle(e.target.value)}
               placeholder="যেমন: আজকের ফজরের জামাতে বিশেষ দোয়া"
-              className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a] focus:bg-white"
+              className="rf-input px-3 py-2 text-[14px]"
             />
           </div>
 
           <div>
             <label
               htmlFor="admin-notif-message"
-              className="mb-1 block text-xs font-semibold text-[#1a241d]"
+              className="mb-1 block text-[13px] font-semibold text-text"
             >
               বার্তা
             </label>
@@ -500,21 +498,19 @@ export function AdminCampaignAndNotifications({
               value={notifMessage}
               onChange={(e) => setNotifMessage(e.target.value)}
               placeholder="সদস্যদের উদ্দেশ্যে সংক্ষিপ্ত ও স্পষ্ট বার্তা লিখুন..."
-              className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a] focus:bg-white"
+              className="rf-input px-3 py-2 text-[14px]"
             />
           </div>
 
           {notifFeedback && (
             <p
               role={notifFeedback.type === "ok" ? "status" : "alert"}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium ${
-                notifFeedback.type === "ok"
-                  ? "bg-[#e7f3ec] text-[#0e5b3a]"
-                  : "bg-red-50 text-red-700"
+              className={`notice flex items-center gap-1.5 text-[13px] font-medium ${
+                notifFeedback.type === "ok" ? "notice-success" : "notice-error"
               }`}
             >
               {notifFeedback.type === "ok" && (
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               )}
               {notifFeedback.text}
             </p>
@@ -523,38 +519,38 @@ export function AdminCampaignAndNotifications({
           <button
             type="submit"
             disabled={sendingNotif}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0e5b3a] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0b492e] disabled:opacity-60"
+            className="button button-primary w-full"
           >
             {sendingNotif ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
-              <Send className="h-4 w-4" />
+              <Send className="h-4 w-4" aria-hidden="true" />
             )}
             {sendingNotif ? "পাঠানো হচ্ছে..." : "নোটিফিকেশন পাঠান"}
           </button>
         </form>
 
         {sentList.length > 0 && (
-          <div className="mt-4 border-t border-[#ebe6da] pt-3">
-            <p className="mb-2 text-[11px] font-bold text-[#667068]">
+          <div className="mt-4 border-t border-border pt-3">
+            <p className="mb-2 text-[12px] font-semibold text-muted">
               সাম্প্রতিক পাঠানো বিজ্ঞপ্তি
             </p>
             <div className="max-h-40 space-y-2 overflow-y-auto pr-1">
               {sentList.slice(0, 6).map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-start justify-between gap-2 rounded-xl border border-[#ebe6da] bg-[#faf8f3] px-3 py-2"
+                  className="flex items-start justify-between gap-2 rounded-xl border border-border bg-surface-2 px-3 py-2"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-[#e7f3ec] px-2 py-0.5 text-[10px] font-semibold text-[#0e5b3a]">
+                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[12px] font-semibold text-accent">
                         {item.recipientName}
                       </span>
-                      <span className="truncate text-xs font-bold text-[#1a241d]">
+                      <span className="truncate text-[13px] font-semibold text-text">
                         {item.title}
                       </span>
                     </div>
-                    <p className="mt-0.5 line-clamp-1 text-[11px] text-[#667068]">
+                    <p className="mt-0.5 line-clamp-1 text-[13px] text-muted">
                       {item.message}
                     </p>
                   </div>
@@ -562,9 +558,9 @@ export function AdminCampaignAndNotifications({
                     type="button"
                     aria-label="নোটিফিকেশন মুছুন"
                     onClick={() => void handleDeleteNotification(item.id)}
-                    className="shrink-0 rounded-lg p-1 text-[#667068] hover:bg-red-50 hover:text-red-600"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-danger-bg hover:text-danger"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               ))}

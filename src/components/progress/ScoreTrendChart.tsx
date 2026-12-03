@@ -54,8 +54,13 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
       return visibleDays.find((d) => d.date === activeDate) ?? null;
     }
     const logged = visibleDays.filter((d) => d.points > 0);
-    return logged[logged.length - 1] ?? visibleDays[0] ?? null;
-  }, [activeDate, visibleDays]);
+    return (
+      logged[logged.length - 1] ??
+      visibleDays.find((d) => d.date === todayStr) ??
+      visibleDays[visibleDays.length - 1] ??
+      null
+    );
+  }, [activeDate, todayStr, visibleDays]);
 
   const peakPoints = useMemo(() => {
     let max = 0;
@@ -66,15 +71,18 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
   }, [visibleDays]);
 
   return (
-    <section className="surface section">
+    <section className="border-t border-border pt-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
+          <p className="eyebrow">
+            <span className="eyebrow-rule" aria-hidden="true" />
+            <span>সর্বোচ্চ {toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্ট স্কেল</span>
+          </p>
           <h2 className="section-title">দৈনিক পয়েন্টের ধারা</h2>
-          <p className="section-description">সর্বোচ্চ {toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্টের স্কেলে প্রতিদিনের চিত্র</p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg border border-border bg-surface p-1 text-sm">
+          <div className="segmented-rail text-sm">
             {(
               [
                 { id: "7d", label: "৭ দিন" },
@@ -89,11 +97,7 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
                   setActiveDate(null);
                 }}
                 aria-pressed={range === opt.id}
-                className={`min-h-[44px] rounded-md px-3.5 py-1 font-semibold transition-colors ${
-                  range === opt.id
-                    ? "bg-[#0e5b3a] text-white shadow-xs"
-                    : "text-[#667068] hover:text-[#1a241d]"
-                }`}
+                className="segmented-tab whitespace-nowrap"
               >
                 {opt.label}
               </button>
@@ -103,24 +107,24 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
       </div>
 
       {/* Selected Day Info Pill */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ebe6da] bg-[#faf8f3] px-3 py-2 text-xs">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-border bg-surface-2 px-3.5 py-2.5 text-[13px]">
         {activeDay ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-[#1a241d]">
+            <span className="font-semibold text-text">
               {formatBanglaDateHeader(activeDay.date, todayStr).dateBn}
             </span>
-            <span className="rounded-full bg-[#e7f3ec] px-2 py-0.5 text-[11px] font-bold text-[#0e5b3a]">
+            <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[13px] font-semibold tabular-nums text-accent">
               {toBanglaNumber(activeDay.points)}/{toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্ট (
               {toBanglaNumber(activeDay.score)}%)
             </span>
-            <span className="text-[#667068]">
+            <span className="text-muted tabular-nums">
               {toBanglaNumber(activeDay.completedCount)}/৫ ওয়াক্ত
             </span>
           </div>
         ) : (
-          <span className="text-[#667068]">কোনো তথ্য নেই</span>
+          <span className="text-muted">কোনো তথ্য নেই</span>
         )}
-        <span className="text-[11px] font-semibold text-[#667068]">
+        <span className="shrink-0 text-[12px] font-medium tabular-nums text-muted">
           এই পর্বে সর্বোচ্চ: {toBanglaNumber(peakPoints)}/{toBanglaNumber(MAX_DAILY_POINTS)}
         </span>
       </div>
@@ -128,15 +132,15 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
       {/* Responsive Bar Chart */}
       <div className="mt-4 overflow-x-auto" tabIndex={0} aria-label="পয়েন্টের চার্ট; পুরো মাসে পাশে সরান">
       <div className={`pt-2 ${range === "month" ? "min-w-[960px]" : "min-w-0"}`}>
-        <div className="relative ml-6 h-36 border-b border-[#e8e3d7]">
+        <div className="relative ml-7 h-28 border-b border-border sm:h-32">
           {/* Mathematically aligned horizontal guide lines (45 = 100%, 30 = 66.7%, 15 = 33.3%) */}
           {[45, 30, 15].map((mark) => (
             <div
               key={mark}
-              className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[#e8e3d7]"
+              className="pointer-events-none absolute inset-x-0 border-t border-dashed border-border"
               style={{ bottom: `${(mark / MAX_DAILY_POINTS) * 100}%` }}
             >
-              <span className="absolute -left-6 -top-2 w-5 text-right text-[10px] font-medium text-[#667068]">
+              <span className="absolute -left-7 -top-2.5 w-6 text-right text-[12px] font-medium tabular-nums text-muted">
                 {toBanglaNumber(mark)}
               </span>
             </div>
@@ -167,15 +171,17 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
                   <div
                     className={`w-full max-w-[28px] rounded-t-md transition-all duration-200 ${
                       isFuture
-                        ? "bg-[#efeae0] opacity-45"
+                        ? "bg-surface-muted opacity-45"
                         : day.points === 0
-                          ? "bg-[#efeae0]"
+                          ? isSelected
+                            ? "bg-accent/65"
+                            : "bg-surface-muted"
                           : isPerfect
-                            ? "bg-[#c59b27]"
-                            : "bg-[#0e5b3a] group-hover:bg-[#14744b]"
+                            ? "bg-warning"
+                            : "bg-accent group-hover:opacity-85"
                     } ${
-                      isSelected && !isFuture
-                        ? "ring-2 ring-[#c59b27]/70 ring-offset-1 ring-offset-white"
+                      isSelected && !isFuture && day.points > 0
+                        ? "ring-2 ring-accent ring-offset-2 ring-offset-canvas"
                         : ""
                     }`}
                     style={{ height: heightStyle }}
@@ -187,7 +193,7 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
         </div>
 
         {/* X-Axis Day Numbers */}
-        <div className="ml-6 flex gap-1 pt-1 sm:gap-1.5">
+        <div className="ml-7 flex gap-1 pt-1.5 sm:gap-1.5">
           {visibleDays.map((day, idx) => {
             const isFuture = day.date > todayStr;
             const isSelected = activeDay?.date === day.date;
@@ -200,12 +206,12 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
             return (
               <span
                 key={day.date}
-                className={`min-w-0 flex-1 text-center text-[10px] font-semibold leading-4 ${
+                className={`min-w-0 flex-1 text-center text-[12px] font-medium leading-4 tabular-nums ${
                   isSelected
-                    ? "text-[#0e5b3a]"
+                    ? "font-semibold text-accent"
                     : isFuture
-                      ? "text-[#667068]/50"
-                      : "text-[#667068]"
+                      ? "text-muted/50"
+                      : "text-muted"
                 }`}
               >
                 {showLabel ? formatShortDayBn(day.date) : ""}

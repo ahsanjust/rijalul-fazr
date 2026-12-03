@@ -62,25 +62,29 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
     : null;
 
   return (
-    <section className="mb-card h-full p-4 sm:p-5">
-      <h2 className="text-lg font-bold text-[#1a241d]">মাসের চিত্র</h2>
-      <p className="mt-0.5 text-xs text-[#667068]">
+    <section className="h-full border-t border-border pt-6">
+      <p className="eyebrow">
+        <span className="eyebrow-rule" aria-hidden="true" />
+        <span>প্রতিদিনের ৫ ওয়াক্ত</span>
+      </p>
+      <h2 className="section-title">মাসের চিত্র</h2>
+      <p className="mt-1 text-sm text-muted">
         যেকোনো দিনে ট্যাপ করে সেই দিনের ৫ ওয়াক্তের হিসাব দেখুন
       </p>
 
-      <div className="mt-4 overflow-x-auto pb-1" tabIndex={0} aria-label="মাসের দিন নির্বাচন; ছোট স্ক্রিনে পাশে সরান">
-      <div className="grid min-w-[356px] grid-cols-7 gap-2 text-center sm:min-w-0">
+      <div className="mt-4 max-w-[460px]">
+      <div className="grid grid-cols-7 gap-1.5 text-center sm:gap-2">
         {WEEK_HEADERS.map((label) => (
           <div
             key={label}
-            className="pb-1 text-[10px] font-semibold text-[#667068] sm:text-xs"
+            className="pb-1 text-[12px] font-semibold text-muted"
           >
             {label}
           </div>
         ))}
 
         {Array.from({ length: leadingEmpty }).map((_, idx) => (
-          <div key={`empty-${idx}`} className="h-9 sm:h-10" />
+          <div key={`empty-${idx}`} className="h-11 sm:h-12" />
         ))}
 
         {days.map((item) => {
@@ -95,42 +99,42 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
               type="button"
               onClick={() => setSelectedDate(item.date)}
               aria-pressed={isSelected}
-              aria-label={`${formatBanglaDateHeader(item.date).dateBn}${isToday ? ", আজ" : ""}, ${toBanglaNumber(item.completedCount)}/৫ ওয়াক্ত সম্পন্ন`}
-              className={`relative flex h-11 items-center justify-center rounded-lg border text-base font-semibold transition-colors sm:h-12 ${colorCls} ${
+              aria-label={`${formatBanglaDateHeader(item.date).dateBn}${isToday ? ", আজ" : ""}, ${toBanglaNumber(item.completedCount)}/৫ ওয়াক্ত সম্পন্ন`}
+              className={`relative flex h-11 items-center justify-center rounded-xl border text-[15px] font-semibold tabular-nums transition-all sm:h-12 sm:text-base ${colorCls} ${
                 isSelected
-                  ? "ring-2 ring-[#c59b27] ring-offset-2 ring-offset-white"
+                  ? "ring-2 ring-accent ring-offset-2 ring-offset-canvas"
                   : "hover:opacity-90"
               }`}
             >
               {toBanglaNumber(dayNumber)}
               {isToday && (
-                <span className="absolute bottom-1 h-1 w-1 rounded-full bg-current opacity-70" />
+                <span className="absolute bottom-1 h-1 w-1 rounded-full bg-current opacity-75" />
               )}
             </button>
           );
         })}
       </div>
-      </div>
 
       {/* Legend */}
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-1.5 text-[10px] text-[#667068] sm:text-[11px]">
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-1.5 text-[12px] text-muted">
         <span>কম</span>
-        <span className="h-3.5 w-3.5 rounded border border-stone-200 bg-stone-100" />
+        <span className="h-3.5 w-3.5 rounded border border-border bg-stone-100" />
         <span className="h-3.5 w-3.5 rounded border border-emerald-200 bg-emerald-100" />
         <span className="h-3.5 w-3.5 rounded border border-emerald-400 bg-emerald-300" />
         <span className="h-3.5 w-3.5 rounded border border-emerald-600 bg-emerald-500" />
         <span className="h-3.5 w-3.5 rounded border border-emerald-800 bg-emerald-700" />
         <span>বেশি</span>
       </div>
+      </div>
 
       {/* Selected day detail preview */}
       {selectedHeader && (
-        <div className="mt-4 rounded-2xl border border-[#ebe6da] bg-[#faf8f3] p-3.5">
-          <div className="flex flex-col gap-1 text-xs font-semibold text-[#1a241d] sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 rounded-xl border border-border bg-surface-2 p-4">
+          <div className="flex flex-col gap-1 text-sm font-semibold text-text sm:flex-row sm:items-center sm:justify-between">
             <span>
               {selectedHeader.weekdayBn}, {selectedHeader.dateBn}
             </span>
-            <span className="text-[#0e5b3a]">
+            <span className="tabular-nums text-accent">
               {activeDetail
                 ? `${toBanglaNumber(activeDetail.points)}/${toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্ট (${toBanglaNumber(activeDetail.score)}%) · ${toBanglaNumber(activeDetail.completedCount)}/৫ ওয়াক্ত`
                 : "কোনো হিসাব রাখা হয়নি"}
@@ -139,17 +143,17 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
 
           {activeDetail && (
             <>
-              <div className="mt-2.5 grid grid-cols-5 gap-1 sm:gap-1.5">
+              <div className="mt-3 grid grid-cols-5 gap-1.5">
                 {PRAYER_METADATA.map((meta) => {
                   const status = activeDetail.statuses[meta.key];
                   const info = PRAYER_STATUS_LABELS[status];
                   return (
                     <div
                       key={meta.key}
-                      className={`rounded-lg border px-1 py-1.5 text-center text-[10px] font-medium sm:rounded-xl sm:text-[11px] ${info.pillClass}`}
+                      className={`rounded-xl border px-1 py-2 text-center text-[12px] font-medium ${info.pillClass}`}
                     >
-                      <p className="truncate font-bold">{meta.labelBn}</p>
-                      <p className="mt-0.5 truncate text-[9px] sm:text-[10px]">
+                      <p className="truncate font-semibold">{meta.labelBn}</p>
+                      <p className="mt-0.5 truncate text-[12px]">
                         {info.labelBn}
                       </p>
                     </div>
@@ -157,16 +161,16 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
                 })}
               </div>
 
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {EXTRA_AMAL_METADATA.map((item) => {
                   const done = Boolean(activeDetail.extras?.[item.key]);
                   return (
                     <span
                       key={item.key}
-                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${
                         done
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                          : "border-stone-200 bg-white text-stone-500"
+                          ? "border-accent-line bg-accent-soft text-accent"
+                          : "border-border bg-surface text-muted"
                       }`}
                     >
                       {item.labelBn} {done ? "✓" : "✕"}

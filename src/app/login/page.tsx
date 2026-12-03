@@ -177,12 +177,14 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas pb-12">
-      <header className="border-b border-border bg-surface px-4">
+    <div className="relative min-h-screen bg-canvas pb-12">
+      <div className="app-ambient" aria-hidden="true" />
+      <div className="relative z-[1]">
+      <header className="border-b border-border bg-canvas px-4">
         <div className="mx-auto flex max-w-md items-center justify-between py-3">
           <Link href="/" className="flex min-h-11 items-center gap-3" aria-label="মূল পাতায় ফিরে যান">
-            <Image src="/images/ikss/ikss-logo.jpg" alt="JUST IKSS" width={40} height={40} className="rounded-lg border border-border object-cover" />
-            <span className="font-semibold">রিজালুল-ফজর</span>
+            <Image src="/images/ikss/ikss-logo.jpg" alt="JUST IKSS" width={40} height={40} className="rounded-xl border border-border object-cover" />
+            <span className="font-semibold text-text">রিজালুল-ফজর</span>
           </Link>
           <Link href="/" className="button button-quiet">মূল পাতা</Link>
         </div>
@@ -193,7 +195,11 @@ export default function LoginPage() {
 
         <div className="py-8">
           <div className="mb-6">
-            <h1 className="text-[32px] font-semibold">
+            <p className="eyebrow">
+              <span className="eyebrow-rule" aria-hidden="true" />
+              <span>JUST IKSS · ব্যক্তিগত হিসাব</span>
+            </p>
+            <h1 className="page-title mt-1">
               {mode === "signup" ? "অ্যাকাউন্ট খুলুন" : mode === "reset" ? "পাসওয়ার্ড সেট করুন" : "আবার স্বাগতম"}
             </h1>
             <p className="mt-2 text-base text-muted">
@@ -232,18 +238,18 @@ export default function LoginPage() {
             </span>
           </button>
 
-          <div className="mb-5 flex items-center gap-3 text-[11px] font-medium text-[#667068]">
-            <span className="h-px flex-1 bg-[#e8e3d7]" />
+          <div className="mb-5 flex items-center gap-3 text-[13px] font-medium text-muted">
+            <span className="h-px flex-1 bg-border" />
             <span>অথবা ইমেইল দিয়ে</span>
-            <span className="h-px flex-1 bg-[#e8e3d7]" />
+            <span className="h-px flex-1 bg-border" />
           </div>
 
           {/* Mode Switcher */}
-          <div className="mb-6 grid grid-cols-2 gap-2" aria-label="অ্যাকাউন্ট মোড">
-            <button type="button" onClick={() => switchMode("login")} aria-pressed={mode === "login"} className={`button ${mode === "login" ? "button-primary" : "button-secondary"}`}>
+          <div className="segmented-rail mb-6 grid w-full grid-cols-2" aria-label="অ্যাকাউন্ট মোড">
+            <button type="button" onClick={() => switchMode("login")} aria-pressed={mode === "login"} className="segmented-tab">
               লগইন করুন
             </button>
-            <button type="button" onClick={() => switchMode("signup")} aria-pressed={mode === "signup"} className={`button ${mode === "signup" ? "button-primary" : "button-secondary"}`}>
+            <button type="button" onClick={() => switchMode("signup")} aria-pressed={mode === "signup"} className="segmented-tab">
               নতুন অ্যাকাউন্ট
             </button>
           </div>
@@ -256,7 +262,7 @@ export default function LoginPage() {
                     আপনার নাম
                   </label>
                   <div className="relative">
-                    <UserRound className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#667068]" />
+                    <UserRound className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted" aria-hidden="true" />
                     <input
                       id="full-name"
                       type="text"
@@ -265,7 +271,7 @@ export default function LoginPage() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="যেমন: আহসান হাবিব"
-                      className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm transition-colors focus:border-[#0e5b3a] focus:bg-white"
+                      className="rf-input py-2.5 pl-10 pr-4"
                     />
                   </div>
                 </div>
@@ -291,7 +297,7 @@ export default function LoginPage() {
                 ইমেইল
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#667068]" />
+                <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted" aria-hidden="true" />
                 <input
                   id="email"
                   type="email"
@@ -300,14 +306,14 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm transition-colors focus:border-[#0e5b3a] focus:bg-white"
+                  className="rf-input py-2.5 pl-10 pr-4"
                 />
               </div>
             </div>
 
             {mode !== "reset" && (
               <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <label htmlFor="password" className="block text-sm font-medium text-text">
                     পাসওয়ার্ড
                   </label>
@@ -315,14 +321,14 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => switchMode("reset")}
-                      className="inline-flex min-h-[32px] items-center py-1 text-[11px] font-semibold text-[#0e5b3a] hover:underline"
+                      className="inline-flex min-h-9 items-center py-1 text-[13px] font-semibold text-accent hover:underline"
                     >
                       পাসওয়ার্ড ভুলে গেছেন / সেট করুন?
                     </button>
                   )}
                 </div>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#667068]" />
+                  <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted" aria-hidden="true" />
                   <input
                     id="password"
                     type="password"
@@ -332,21 +338,21 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
-                    className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] py-2.5 pl-10 pr-4 text-sm transition-colors focus:border-[#0e5b3a] focus:bg-white"
+                    className="rf-input py-2.5 pl-10 pr-4"
                   />
                 </div>
               </div>
             )}
 
             {mode === "reset" && (
-              <div className="rounded-xl border border-[#d8ebdf] bg-[#e7f3ec] p-3 text-xs leading-relaxed text-[#1a241d]">
+              <div className="notice notice-info border-accent-line bg-accent-soft text-sm leading-relaxed text-text">
                 <p>
                   আগে গুগল দিয়ে লগইন করে থাকলে বা পাসওয়ার্ড ভুলে গেলে আপনার ইমেইল দিন—আমরা পাসওয়ার্ড সেট করার লিংক পাঠিয়ে দেব।
                 </p>
                 <button
                   type="button"
                   onClick={() => switchMode("login")}
-                  className="mt-1.5 font-semibold text-[#0e5b3a] underline"
+                  className="mt-2 font-semibold text-accent underline"
                 >
                   ← পাসওয়ার্ড দিয়ে লগইনে ফিরুন
                 </button>
@@ -361,7 +367,7 @@ export default function LoginPage() {
 
             {infoMsg && (
               <div role="status" className="notice notice-success flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{infoMsg}</span>
               </div>
             )}
@@ -380,7 +386,7 @@ export default function LoginPage() {
                       ? "পাসওয়ার্ড সেট লিংক পাঠান"
                       : "বিসমিল্লাহ, অ্যাকাউন্ট খুলুন"}
               </span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </form>
           </section>
@@ -390,6 +396,7 @@ export default function LoginPage() {
           রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society
         </p>
       </main>
+      </div>
     </div>
   );
 }

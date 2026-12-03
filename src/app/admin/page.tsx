@@ -10,8 +10,8 @@ import { AdminDashboardView } from "@/components/admin/AdminDashboardView";
 async function AdminGate() {
   if (!isSupabaseConfigured()) {
     return (
-      <div className="min-h-screen bg-[#f5f3ec] px-4 py-8">
-        <div className="mx-auto max-w-2xl space-y-4">
+      <div className="min-h-screen bg-canvas px-4 py-8">
+        <div className="mx-auto max-w-[1120px] space-y-4">
           <SetupBanner />
           <AdminDashboardView />
         </div>
@@ -27,30 +27,31 @@ async function AdminGate() {
 
   if (!isAdmin) {
     return (
-      <main id="main-content" className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12">
-        <div className="mb-card w-full max-w-md p-6 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
-            <ShieldAlert className="h-7 w-7" />
+      <main id="main-content" className="relative flex min-h-screen items-center justify-center bg-canvas px-4 py-12">
+        <div className="app-ambient" aria-hidden="true" />
+        <div className="surface relative z-[1] w-full max-w-md p-6 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-warning-bg text-warning">
+            <ShieldAlert className="h-7 w-7" aria-hidden="true" />
           </div>
-          <h1 className="mt-4 text-xl font-bold text-[#1a241d]">
+          <h1 className="mt-4 text-xl font-semibold text-text">
             অ্যাডমিন অনুমতি প্রয়োজন
           </h1>
-          <p className="mt-2 text-xs leading-relaxed text-[#667068]">
+          <p className="mt-2 text-sm leading-relaxed text-muted">
             এই পাতাটি শুধুমাত্র <strong>JUST IKSS</strong> রিজালুল-ফজর
             অ্যাডমিনদের জন্য সংরক্ষিত। আপনার অ্যাকাউন্ট (
-            <span className="font-mono text-[#1a241d]">{user.email}</span>)
+            <span className="font-mono text-text">{user.email}</span>)
             বর্তমানে সাধারণ সদস্য হিসেবে আছে।
           </p>
 
-          <div className="mt-4 rounded-xl border border-[#ebe6da] bg-[#faf8f3] p-3 text-left text-xs leading-relaxed text-[#667068]">
-            অ্যাডমিন অনুমতির প্রয়োজন হলে <strong className="text-[#1a241d]">JUST IKSS</strong>-এর দায়িত্বশীল অ্যাডমিনের সাথে যোগাযোগ করুন।
+          <div className="mt-4 rounded-xl border border-border bg-surface-2 p-3.5 text-left text-sm leading-relaxed text-muted">
+            অ্যাডমিন অনুমতির প্রয়োজন হলে <strong className="text-text">JUST IKSS</strong>-এর দায়িত্বশীল অ্যাডমিনের সাথে যোগাযোগ করুন।
           </div>
 
           <Link
             href="/dashboard"
-            className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0e5b3a] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0b492e]"
+            className="button button-primary mt-5 w-full"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             ড্যাশবোর্ডে ফিরে যান
           </Link>
         </div>
@@ -65,14 +66,14 @@ export default function AdminPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#f5f3ec] px-4 py-10">
+        <div className="min-h-screen bg-canvas px-4 py-10">
           <div className="mx-auto max-w-4xl space-y-4">
-            <div className="mb-card h-32 animate-pulse bg-white/70" />
+            <div className="surface h-32 animate-pulse" />
             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className="mb-card h-28 animate-pulse bg-white/70"
+                  className="surface h-28 animate-pulse"
                 />
               ))}
             </div>

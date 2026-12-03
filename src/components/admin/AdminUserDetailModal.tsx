@@ -190,10 +190,10 @@ export function AdminUserDetailModal({
                   changeTabWithKeyboard(event, tabs[(index + direction + tabs.length) % tabs.length]);
                 }
               }}
-              className={`min-h-[44px] rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
+              className={`min-h-[44px] rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
                 tab === t.id
-                  ? "border-[#0e5b3a] bg-[#0e5b3a] text-white"
-                  : "border-[#e8e3d7] bg-white text-[#667068] hover:border-[#0e5b3a]/40"
+                  ? "border-accent bg-accent text-accent-ink"
+                  : "border-border bg-surface-2 text-muted hover:border-border-strong hover:text-text"
               }`}
             >
               {t.label}
@@ -206,59 +206,59 @@ export function AdminUserDetailModal({
           {tab === "overview" && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-2.5 text-center sm:grid-cols-4">
-                <div className="rounded-xl bg-[#faf8f3] p-2.5">
-                  <p className="text-base font-bold text-[#0e5b3a]">
+                <div className="rounded-xl border border-border bg-surface-2 p-2.5">
+                  <p className="text-base font-bold tabular-nums text-accent">
                     {toBanglaNumber(user.monthTotalPoints ?? 0)}
                   </p>
-                  <p className="text-[11px] text-[#667068]">মোট মাসিক পয়েন্ট</p>
+                  <p className="text-[12px] text-muted">মোট মাসিক পয়েন্ট</p>
                 </div>
-                <div className="rounded-xl bg-[#faf8f3] p-2.5">
-                  <p className="text-base font-bold text-[#0e5b3a]">
+                <div className="rounded-xl border border-border bg-surface-2 p-2.5">
+                  <p className="text-base font-bold tabular-nums text-accent">
                     {toBanglaNumber(user.monthAveragePoints ?? 0)}/
                     {toBanglaNumber(MAX_DAILY_POINTS)}
                   </p>
-                  <p className="text-[11px] text-[#667068]">
+                  <p className="text-[12px] text-muted">
                     দৈনিক গড় ({toBanglaNumber(user.monthAverageScore)}%)
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#faf8f3] p-2.5">
-                  <p className="text-base font-bold text-[#1a241d]">
+                <div className="rounded-xl border border-border bg-surface-2 p-2.5">
+                  <p className="text-base font-bold tabular-nums text-text">
                     {toBanglaNumber(user.currentFajrStreak)} দিন
                   </p>
-                  <p className="text-[11px] text-[#667068]">
+                  <p className="text-[12px] text-muted">
                     স্ট্রিক (সর্বোচ্চ {toBanglaNumber(user.bestFajrStreak)})
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#faf8f3] p-2.5">
-                  <p className="text-base font-bold text-[#1a241d]">
+                <div className="rounded-xl border border-border bg-surface-2 p-2.5">
+                  <p className="text-base font-bold tabular-nums text-text">
                     {toBanglaNumber(user.monthFullDays)} দিন
                   </p>
-                  <p className="text-[11px] text-[#667068]">
+                  <p className="text-[12px] text-muted">
                     ৫/৫ পূর্ণ (জামাত {toBanglaNumber(user.monthJamatCount)})
                   </p>
                 </div>
               </div>
 
               {user.monthExtraCounts && (
-                <div className="grid grid-cols-4 gap-2 text-center">
+                <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
                   {EXTRA_AMAL_METADATA.map((item) => (
                     <div
                       key={item.key}
-                      className="rounded-xl border border-[#ebe6da] bg-[#faf8f3] p-2"
+                      className="rounded-xl border border-border bg-surface-2 p-2.5"
                     >
-                      <p className="text-sm font-bold text-[#0e5b3a]">
+                      <p className="text-sm font-bold tabular-nums text-accent">
                         {toBanglaNumber(user.monthExtraCounts[item.key])} দিন
                       </p>
-                      <p className="mt-0.5 truncate text-[10px] text-[#667068]">
+                      <p className="mt-0.5 truncate text-[12px] text-muted">
                         {item.labelBn}
                       </p>
                     </div>
                   ))}
-                  <div className="rounded-xl border border-[#ebe6da] bg-[#faf8f3] p-2">
-                    <p className="text-sm font-bold text-[#0e5b3a]">
+                  <div className="rounded-xl border border-border bg-surface-2 p-2.5">
+                    <p className="text-sm font-bold tabular-nums text-accent">
                       {toBanglaNumber(user.monthWitrCount ?? 0)} দিন
                     </p>
-                    <p className="mt-0.5 truncate text-[10px] text-[#667068]">
+                    <p className="mt-0.5 truncate text-[12px] text-muted">
                       বিতর
                     </p>
                   </div>
@@ -266,16 +266,16 @@ export function AdminUserDetailModal({
               )}
 
               {user.todayNote?.trim() && (
-                <div className="rounded-xl border border-[#d8ebdf] bg-[#e7f3ec]/60 p-3">
-                  <p className="text-[11px] font-bold text-[#0e5b3a]">
+                <div className="rounded-xl border border-accent-line bg-accent-soft p-3">
+                  <p className="text-[12px] font-semibold text-accent">
                     আজকের নোট:
                   </p>
-                  <p className="mt-1 text-xs text-[#1a241d]">{user.todayNote}</p>
+                  <p className="mt-1 text-sm text-text">{user.todayNote}</p>
                 </div>
               )}
 
               <div className="space-y-2">
-                <p className="text-xs font-bold text-[#1a241d]">
+                <p className="text-[13px] font-semibold text-text">
                   এই মাসের ওয়াক্তভিত্তিক হিসাব
                 </p>
                 {PRAYER_METADATA.map((meta) => {
@@ -285,18 +285,18 @@ export function AdminUserDetailModal({
                   return (
                     <div
                       key={meta.key}
-                      className="flex flex-col items-start gap-1 rounded-xl border border-[#ebe6da] px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col items-start gap-1 rounded-xl border border-border px-3 py-2.5 text-[13px] sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <span className="font-bold text-[#1a241d]">
+                      <span className="font-semibold text-text">
                         {meta.labelBn}
                       </span>
-                      <div className="flex flex-wrap items-center gap-2 text-[#667068] sm:gap-3">
-                        <span>
+                      <div className="flex flex-wrap items-center gap-2 text-muted sm:gap-3">
+                        <span className="tabular-nums">
                           আদায়: {toBanglaNumber(count)} দিন (জামাত{" "}
                           {toBanglaNumber(jamat)})
                         </span>
                         <span
-                          className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${PRAYER_STATUS_LABELS[todaySt].pillClass}`}
+                          className={`rounded-full border px-2 py-0.5 text-[12px] font-semibold ${PRAYER_STATUS_LABELS[todaySt].pillClass}`}
                         >
                           আজ: {PRAYER_STATUS_LABELS[todaySt].labelBn}
                         </span>
@@ -311,7 +311,7 @@ export function AdminUserDetailModal({
           {tab === "logs" && (
             <div className="space-y-2.5">
               {!user.recentLogs || user.recentLogs.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#e8e3d7] bg-[#faf8f3] p-6 text-center text-xs text-[#667068]">
+                <div className="rounded-2xl border border-dashed border-border bg-surface-2 p-6 text-center text-sm text-muted">
                   এই মাসে এখনো কোনো দৈনিক হিসাব পাওয়া যায়নি।
                 </div>
               ) : (
@@ -320,14 +320,14 @@ export function AdminUserDetailModal({
                   return (
                     <div
                       key={day.date}
-                      className="rounded-2xl border border-[#ebe6da] bg-[#faf8f3]/80 p-3"
+                      className="rounded-2xl border border-border bg-surface-2 p-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 text-xs font-bold text-[#1a241d]">
-                          <CalendarDays className="h-3.5 w-3.5 text-[#0e5b3a]" />
+                        <span className="flex items-center gap-1.5 text-[13px] font-semibold text-text">
+                          <CalendarDays className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                           {header.dateBn} ({header.weekdayBn})
                         </span>
-                        <span className="rounded-full bg-[#e7f3ec] px-2.5 py-0.5 text-[11px] font-bold text-[#0e5b3a]">
+                        <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[12px] font-semibold tabular-nums text-accent">
                           {toBanglaNumber(day.points)}/
                           {toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্ট (
                           {toBanglaNumber(day.score)}%)
@@ -342,10 +342,10 @@ export function AdminUserDetailModal({
                             <span
                               key={meta.key}
                               title={`${meta.labelBn}: ${PRAYER_STATUS_LABELS[st].labelBn}`}
-                              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                              className={`rounded-full border px-2 py-0.5 text-[12px] font-semibold ${
                                 done
                                   ? PRAYER_STATUS_LABELS[st].pillClass
-                                  : "border-stone-200 bg-white text-stone-400"
+                                  : "border-border bg-surface text-text-3"
                               }`}
                             >
                               {meta.labelBn}
@@ -353,29 +353,29 @@ export function AdminUserDetailModal({
                           );
                         })}
                         {day.extras.quran_recitation && (
-                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                          <span className="rounded-full border border-accent-line bg-accent-soft px-2 py-0.5 text-[12px] font-semibold text-accent">
                             কুরআন ✓
                           </span>
                         )}
                         {day.extras.hadith_reading && (
-                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                          <span className="rounded-full border border-accent-line bg-accent-soft px-2 py-0.5 text-[12px] font-semibold text-accent">
                             হাদীস ✓
                           </span>
                         )}
                         {day.extras.nafl_prayer && (
-                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                          <span className="rounded-full border border-accent-line bg-accent-soft px-2 py-0.5 text-[12px] font-semibold text-accent">
                             নফল ✓
                           </span>
                         )}
                         {day.witrDone && (
-                          <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
+                          <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-[12px] font-semibold text-accent">
                             বিতর ✓
                           </span>
                         )}
                       </div>
 
                       {day.note.trim() && (
-                        <p className="mt-2 rounded-lg bg-white px-2.5 py-1.5 text-[11px] text-[#667068]">
+                        <p className="mt-2 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[13px] text-muted">
                           নোট: {day.note}
                         </p>
                       )}
@@ -390,15 +390,15 @@ export function AdminUserDetailModal({
             <div className="space-y-4">
               <form
                 onSubmit={handleSaveUser}
-                className="space-y-3.5 rounded-2xl border border-[#ebe6da] bg-[#faf8f3] p-4"
+                className="space-y-3.5 rounded-2xl border border-border bg-surface-2 p-4"
               >
-                <div className="flex items-center gap-2 text-xs font-bold text-[#1a241d]">
-                  <UserCog className="h-4 w-4 text-[#0e5b3a]" />
+                <div className="flex items-center gap-2 text-sm font-semibold text-text">
+                  <UserCog className="h-4 w-4 text-accent" aria-hidden="true" />
                   সদস্যের প্রোফাইল ও ভূমিকা সম্পাদনা
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#667068]">
+                  <label className="mb-1 block text-[13px] font-semibold text-muted">
                     পূর্ণ নাম
                   </label>
                   <input
@@ -406,26 +406,26 @@ export function AdminUserDetailModal({
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
                     maxLength={80}
-                    className="w-full rounded-xl border border-[#e8e3d7] bg-white px-3 py-2 text-xs text-[#1a241d] focus:border-[#0e5b3a]"
+                    className="rf-input px-3 py-2 text-[14px]"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#667068]">
+                    <label className="mb-1 block text-[13px] font-semibold text-muted">
                       লিঙ্গ
                     </label>
                     <select
                       value={editGender}
                       onChange={(e) => setEditGender(e.target.value as Gender)}
-                      className="w-full rounded-xl border border-[#e8e3d7] bg-white px-3 py-2 text-xs text-[#1a241d] focus:border-[#0e5b3a]"
+                      className="rf-input px-3 py-2 text-[14px]"
                     >
                       <option value="male">পুরুষ</option>
                       <option value="female">মহিলা</option>
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#667068]">
+                    <label className="mb-1 block text-[13px] font-semibold text-muted">
                       ফজর লক্ষ্য (দিন)
                     </label>
                     <input
@@ -436,23 +436,23 @@ export function AdminUserDetailModal({
                       onChange={(e) =>
                         setEditGoalDays(Math.max(1, Number(e.target.value) || 40))
                       }
-                      className="w-full rounded-xl border border-[#e8e3d7] bg-white px-3 py-2 text-xs text-[#1a241d] focus:border-[#0e5b3a]"
+                      className="rf-input px-3 py-2 text-[14px]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#667068]">
+                  <label className="mb-1 block text-[13px] font-semibold text-muted">
                     অ্যাকাউন্টের ধরন
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setEditRole("member")}
-                      className={`rounded-xl border py-2 text-xs font-semibold ${
+                      className={`min-h-10 rounded-xl border py-2 text-[13px] font-semibold transition-colors ${
                         editRole === "member"
-                          ? "border-[#0e5b3a] bg-[#e7f3ec] text-[#0e5b3a]"
-                          : "border-[#e8e3d7] bg-white text-[#667068]"
+                          ? "border-accent-line bg-accent-soft text-accent"
+                          : "border-border bg-surface text-muted"
                       }`}
                     >
                       সাধারণ সদস্য
@@ -460,18 +460,18 @@ export function AdminUserDetailModal({
                     <button
                       type="button"
                       onClick={() => setEditRole("admin")}
-                      className={`inline-flex items-center justify-center gap-1 rounded-xl border py-2 text-xs font-semibold ${
+                      className={`inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border py-2 text-[13px] font-semibold transition-colors ${
                         editRole === "admin"
-                          ? "border-amber-400 bg-amber-50 text-amber-800"
-                          : "border-[#e8e3d7] bg-white text-[#667068]"
+                          ? "border-warning/50 bg-warning-bg text-warning"
+                          : "border-border bg-surface text-muted"
                       }`}
                     >
-                      <ShieldCheck className="h-3.5 w-3.5" />
+                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                       অ্যাডমিন
                     </button>
                   </div>
                   {editRole === "admin" && (
-                    <p className="mt-1 text-[10px] text-amber-700">
+                    <p className="mt-1 text-[12px] text-warning">
                       অ্যাডমিন হিসেবে নির্ধারণ করলে এই একাউন্টটি সদস্যের নামাজ তালিকা থেকে সরে সরাসরি অ্যাডমিন প্যানেলে যাবে।
                     </p>
                   )}
@@ -480,12 +480,12 @@ export function AdminUserDetailModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0e5b3a] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0b492e] disabled:opacity-60"
+                  className="button button-primary w-full"
                 >
                   {saving ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   ) : (
-                    <CheckCircle2 className="h-4 w-4" />
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   )}
                   {saving ? "সংরক্ষণ হচ্ছে..." : "পরিবর্তন সংরক্ষণ করুন"}
                 </button>
@@ -494,10 +494,8 @@ export function AdminUserDetailModal({
               {feedback && (
                 <p
                   role={feedback.type === "ok" ? "status" : "alert"}
-                  className={`rounded-xl border px-3 py-2 text-xs font-medium ${
-                    feedback.type === "ok"
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                      : "border-red-200 bg-red-50 text-red-700"
+                  className={`notice text-[13px] font-medium ${
+                    feedback.type === "ok" ? "notice-success" : "notice-error"
                   }`}
                 >
                   {feedback.text}
@@ -505,11 +503,11 @@ export function AdminUserDetailModal({
               )}
 
               {/* Delete Member Account */}
-              <div className="rounded-2xl border border-red-200 bg-red-50/70 p-4">
-                <p className="text-xs font-bold text-red-800">
+              <div className="rounded-2xl border border-danger/35 bg-danger-bg p-4">
+                <p className="text-sm font-semibold text-danger">
                   অ্যাকাউন্ট মুছে ফেলুন (সতর্কতা)
                 </p>
-                <p className="mt-1 text-[11px] text-red-700">
+                <p className="mt-1 text-[13px] text-danger">
                   এতে এই সদস্যের অ্যাকাউন্ট ও সমস্ত নামাজের হিসাব স্থায়ীভাবে মুছে
                   যাবে।
                 </p>
@@ -518,9 +516,9 @@ export function AdminUserDetailModal({
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(true)}
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-red-300 bg-white px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+                    className="button button-danger mt-3"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     সদস্য মুছুন
                   </button>
                 ) : (
@@ -529,12 +527,12 @@ export function AdminUserDetailModal({
                       type="button"
                       disabled={deleting}
                       onClick={() => void handleDeleteUser()}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                      className="button bg-danger text-white hover:opacity-90 disabled:opacity-60"
                     >
                       {deleting ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                       ) : (
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                       {deleting ? "মুছে ফেলা হচ্ছে..." : "হ্যাঁ, স্থায়ীভাবে মুছুন"}
                     </button>
@@ -542,7 +540,7 @@ export function AdminUserDetailModal({
                       type="button"
                       disabled={deleting}
                       onClick={() => setConfirmDelete(false)}
-                      className="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-[#667068]"
+                      className="button button-secondary"
                     >
                       বাতিল
                     </button>
@@ -600,15 +598,15 @@ export function AdminUserDetailModal({
                   setSendingNotif(false);
                 }
               }}
-              className="space-y-4 rounded-2xl border border-[#e8e3d7] bg-white p-4"
+              className="space-y-4 rounded-2xl border border-border bg-surface-2 p-4"
             >
-              <div className="flex items-center gap-2 text-xs font-bold text-[#1a241d]">
-                <BellPlus className="h-4 w-4 text-[#0e5b3a]" />
+              <div className="flex items-center gap-2 text-sm font-semibold text-text">
+                <BellPlus className="h-4 w-4 text-accent" aria-hidden="true" />
                 {user.full_name}-কে ব্যক্তিগত নোটিফিকেশন পাঠান (ওয়ান-ওয়ে)
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#1a241d]">
+                <label className="mb-1 block text-[13px] font-semibold text-text">
                   ধরন
                 </label>
                 <select
@@ -616,7 +614,7 @@ export function AdminUserDetailModal({
                   onChange={(e) =>
                     setNotifKind(e.target.value as NotificationKind)
                   }
-                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a]"
+                  className="rf-input px-3 py-2 text-[14px]"
                 >
                   <option value="reminder">রিমাইন্ডার</option>
                   <option value="info">সাধারণ ঘোষণা</option>
@@ -626,7 +624,7 @@ export function AdminUserDetailModal({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#1a241d]">
+                <label className="mb-1 block text-[13px] font-semibold text-text">
                   শিরোনাম
                 </label>
                 <input
@@ -635,12 +633,12 @@ export function AdminUserDetailModal({
                   value={notifTitle}
                   onChange={(e) => setNotifTitle(e.target.value)}
                   placeholder="যেমন: ফজরের জামাতে নিয়মিত থাকার অনুরোধ"
-                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a]"
+                  className="rf-input px-3 py-2 text-[14px]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#1a241d]">
+                <label className="mb-1 block text-[13px] font-semibold text-text">
                   বার্তা
                 </label>
                 <textarea
@@ -649,17 +647,15 @@ export function AdminUserDetailModal({
                   value={notifMessage}
                   onChange={(e) => setNotifMessage(e.target.value)}
                   placeholder="সদস্যের উদ্দেশ্যে সংক্ষিপ্ত ও আন্তরিক বার্তা লিখুন..."
-                  className="w-full rounded-xl border border-[#e8e3d7] bg-[#faf8f3] px-3 py-2 text-xs focus:border-[#0e5b3a]"
+                  className="rf-input px-3 py-2 text-[14px]"
                 />
               </div>
 
               {notifStatus && (
                 <p
                   role={notifStatus.type === "ok" ? "status" : "alert"}
-                  className={`rounded-xl px-3 py-2 text-xs font-medium ${
-                    notifStatus.type === "ok"
-                      ? "bg-[#e7f3ec] text-[#0e5b3a]"
-                      : "bg-red-50 text-red-700"
+                  className={`notice text-[13px] font-medium ${
+                    notifStatus.type === "ok" ? "notice-success" : "notice-error"
                   }`}
                 >
                   {notifStatus.text}
@@ -669,12 +665,12 @@ export function AdminUserDetailModal({
               <button
                 type="submit"
                 disabled={sendingNotif}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0e5b3a] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0b492e] disabled:opacity-60"
+                className="button button-primary w-full"
               >
                 {sendingNotif ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Send className="h-4 w-4" />
+                  <Send className="h-4 w-4" aria-hidden="true" />
                 )}
                 {sendingNotif ? "পাঠানো হচ্ছে..." : "নোটিফিকেশন পাঠান"}
               </button>
