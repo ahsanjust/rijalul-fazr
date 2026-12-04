@@ -17,8 +17,14 @@ import {
   invalidatePrefix,
   setCache,
 } from "@/lib/clientCache";
+import { getAmalDateString } from "@/lib/prayerTimes";
+import {
+  readOfflineDailySnapshot,
+  saveOfflineDailySnapshot,
+} from "@/lib/offlineSnapshot";
 import {
   clearPendingLog,
+  listPendingLogs,
   readPendingLog,
   writePendingLog,
 } from "@/lib/pendingLogs";
@@ -35,6 +41,24 @@ interface DailyApiResponse {
 
 const META_KEY = "daily:meta";
 const SAVE_DEBOUNCE_MS = 250;
+
+const LOAD_ERROR_MESSAGE =
+  "আজকের হিসাব লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।";
+
+/** Returns the latest of the given YYYY-MM-DD strings ("" when all are empty). */
+function pickLaterDate(...dates: string[]): string {
+  let latest = "";
+  for (const date of dates) {
+    if (date && date > latest) latest = date;
+  }
+  return latest;
+}
+
+/** Treats a known-offline flag or `navigator.onLine === false` as offline. */
+function isOfflineNow(flaggedOffline: boolean): boolean {
+  if (flaggedOffline) return true;
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
 
 export type DailyLogUpdater =
   | DailyPrayerLog
@@ -69,9 +93,10 @@ export default function DashboardTodayPage() {
   );
   const [loading, setLoading] = useState(!boot.cached);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isOffline, setIsOffline] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [savingState, setSavingState] = useState<
-    "idle" | "saving" | "saved" | "error"
+    "idle" | "saving" | "saved" | "offline" | "error"
   >("idle");
 
   const pendingLogRef = useRef<DailyPrayerLog | null>(null);
@@ -80,10 +105,16 @@ export default function DashboardTodayPage() {
   const userIdRef = useRef(userId);
   const latestLogRef = useRef<DailyPrayerLog>(log);
   const aliveRef = useRef(true);
+  const offlineRef = useRef(false);
 
   useEffect(() => {
     userIdRef.current = userId;
   }, [userId]);
+
+  const updateOffline = useCallback((value: boolean) => {
+    offlineRef.current = value;
+    setIsOffline(value);
+  }, []);
 
   const persistLog = useCallback(
     async (logToSave: DailyPrayerLog, ownerId?: string) => {
@@ -97,7 +128,7 @@ export default function DashboardTodayPage() {
       // Keep a local draft until the server confirms persistence.
       writePendingLog(effectiveUserId, logToSave);
       if (aliveRef.current && latestLogRef.current.log_date === targetDate) {
-        setSavingState("saving");
+        setSavingState(isOfflineNow(offlineRef.current) ? "offline" : "saving");
       }
 
       try {
@@ -124,7 +155,9 @@ export default function DashboardTodayPage() {
             isLatestForDate &&
             latestLogRef.current.log_date === targetDate
           ) {
-            setSavingState("error");
+            setSavingState(
+              isOfflineNow(offlineRef.current) ? "offline" : "error"
+            );
           }
           return;
         }
@@ -168,9 +201,58 @@ export default function DashboardTodayPage() {
           isLatestForDate &&
           latestLogRef.current.log_date === targetDate
         ) {
-          setSavingState("error");
+          setSavingState(
+            isOfflineNow(offlineRef.current) ? "offline" : "error"
+          );
         }
       }
+    },
+    []
+  );
+
+  /**
+   * Hydrates the whole dashboard from local storage when the network fetch
+   * fails, so a known user keeps a fully editable (not just read-only) day.
+   */
+  const applyOfflineFallback = useCallback(
+    (requestedDate: string) => {
+      const fallbackDate = requestedDate || getAmalDateString();
+      const snapshot = readOfflineDailySnapshot(fallbackDate);
+      const resolvedUserId = snapshot?.userId || userIdRef.current;
+      const pendingDraft = readPendingLog(resolvedUserId, fallbackDate);
+      const fallbackLog = pendingDraft ?? snapshot?.log;
+
+      if (!fallbackLog) {
+        if (!getCache<DailyApiResponse>(`daily:${requestedDate}`)) {
+          setLoadError(LOAD_ERROR_MESSAGE);
+        }
+        return false;
+      }
+
+      const loadedDate = fallbackLog.log_date || fallbackDate;
+
+      latestLogRef.current = fallbackLog;
+      setLog(fallbackLog);
+      setSelectedDate((prev) => prev || loadedDate);
+      setTodayStr((prev) =>
+        pickLaterDate(prev, snapshot?.todayStr ?? "", loadedDate)
+      );
+      if (resolvedUserId) {
+        userIdRef.current = resolvedUserId;
+        setUserId(resolvedUserId);
+      }
+      if (snapshot) {
+        setGender(snapshot.gender);
+        setUserName(snapshot.userName);
+      }
+      setWeekCounts((prev) => ({
+        ...(snapshot?.weekCounts ?? prev),
+        [loadedDate]: countCompletedWaqts(fallbackLog),
+      }));
+      setLoadError(null);
+      setLoading(false);
+      setSavingState("idle");
+      return true;
     },
     []
   );
@@ -186,8 +268,8 @@ export default function DashboardTodayPage() {
     void persistLog(pending);
   }, [persistLog]);
 
-  // Flush any debounced edits on unmount, tab switch, or page close, and retry
-  // locally buffered logs when connectivity returns.
+  // Flush any debounced edits on unmount, tab switch, or page close, and sync
+  // every buffered draft once connectivity returns.
   useEffect(() => {
     aliveRef.current = true;
 
@@ -200,26 +282,40 @@ export default function DashboardTodayPage() {
       flushPendingSave();
     };
     const handleOnline = () => {
-      const currentDate = latestLogRef.current.log_date;
-      if (!currentDate) return;
-      const unsynced = readPendingLog(userIdRef.current, currentDate);
-      if (unsynced) {
-        void persistLog(unsynced, userIdRef.current);
+      updateOffline(false);
+      const drafts = listPendingLogs(userIdRef.current);
+      for (const draft of drafts) {
+        if (draft.log_date) {
+          void persistLog(draft, userIdRef.current);
+        }
       }
+    };
+    const handleOffline = () => {
+      updateOffline(true);
     };
 
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("pagehide", handlePageHide);
     window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+
+    // Detect a cold start that is already offline without a synchronous
+    // setState inside the effect body (which would cascade renders).
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      queueMicrotask(() => {
+        if (aliveRef.current) updateOffline(true);
+      });
+    }
 
     return () => {
       aliveRef.current = false;
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("pagehide", handlePageHide);
       window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
       flushPendingSave();
     };
-  }, [flushPendingSave, persistLog]);
+  }, [flushPendingSave, persistLog, updateOffline]);
 
   useEffect(() => {
     let active = true;
@@ -237,14 +333,20 @@ export default function DashboardTodayPage() {
         });
 
         if (!res.ok) {
-          if (active && !getCache<DailyApiResponse>(`daily:${requestedDate}`)) {
-            setLoadError("আজকের হিসাব লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
+          if (!active) return;
+          if (res.status === 403) {
+            setLoadError(LOAD_ERROR_MESSAGE);
+            return;
           }
+          applyOfflineFallback(requestedDate);
           return;
         }
 
         const json = (await res.json()) as DailyApiResponse;
         if (!active) return;
+
+        // A successful fetch is proof we are back online.
+        updateOffline(false);
 
         const loadedDate = json.log.log_date;
         const resolvedUserId = json.userId ?? userIdRef.current;
@@ -253,41 +355,59 @@ export default function DashboardTodayPage() {
           setTodayStr(json.todayStr);
           setCache(META_KEY, json);
         }
-        if (!selectedDate) setSelectedDate(loadedDate);
+        if (!requestedDate) setSelectedDate(loadedDate);
         setCache(`daily:${loadedDate}`, json);
 
         if (json.userId) setUserId(json.userId);
         if (typeof json.userName === "string") setUserName(json.userName);
         setGender(json.gender);
 
-        // If an earlier offline/interrupted edit is buffered locally for this date,
-        // keep it instead of overwriting with older server state and re-sync it now.
+        // If an earlier offline/interrupted edit is buffered locally for this
+        // date, keep it instead of overwriting with older server state and
+        // re-sync it now.
         const localDraft = readPendingLog(resolvedUserId, loadedDate);
         const pendingDate = pendingLogRef.current?.log_date;
         const seqNow = seqByDateRef.current.get(loadedDate) ?? 0;
+        const keepLocalState =
+          pendingDate === loadedDate || (seqAtStart >= 0 && seqNow !== seqAtStart);
 
-        if (pendingDate === loadedDate || (seqAtStart >= 0 && seqNow !== seqAtStart)) {
-          return;
+        if (!keepLocalState) {
+          if (localDraft) {
+            latestLogRef.current = localDraft;
+            setLog(localDraft);
+            setWeekCounts({
+              ...(json.weekCounts ?? {}),
+              [loadedDate]: countCompletedWaqts(localDraft),
+            });
+            void persistLog(localDraft, resolvedUserId);
+          } else {
+            latestLogRef.current = json.log;
+            setLog(json.log);
+            setWeekCounts(json.weekCounts ?? {});
+          }
         }
 
-        if (localDraft) {
-          latestLogRef.current = localDraft;
-          setLog(localDraft);
-          setWeekCounts({
-            ...(json.weekCounts ?? {}),
-            [loadedDate]: countCompletedWaqts(localDraft),
-          });
-          void persistLog(localDraft, resolvedUserId);
-          return;
-        }
+        saveOfflineDailySnapshot({
+          userId: resolvedUserId,
+          gender: json.gender,
+          userName: json.userName ?? "",
+          fajrGoalDays: json.fajrGoalDays,
+          todayStr: json.todayStr || loadedDate,
+          weekCounts: json.weekCounts ?? {},
+          log:
+            latestLogRef.current.log_date === loadedDate
+              ? latestLogRef.current
+              : json.log,
+        });
 
-        latestLogRef.current = json.log;
-        setLog(json.log);
-        setWeekCounts(json.weekCounts ?? {});
+        // Multi-date sync: flush drafts buffered for any other day too.
+        for (const draft of listPendingLogs(resolvedUserId)) {
+          if (draft.log_date && draft.log_date !== loadedDate) {
+            void persistLog(draft, resolvedUserId);
+          }
+        }
       } catch {
-        if (active && !getCache<DailyApiResponse>(`daily:${requestedDate}`)) {
-          setLoadError("নেটওয়ার্ক সমস্যার কারণে তথ্য লোড করা যায়নি।");
-        }
+        if (active) applyOfflineFallback(requestedDate);
       } finally {
         if (active) setLoading(false);
       }
@@ -297,7 +417,7 @@ export default function DashboardTodayPage() {
     return () => {
       active = false;
     };
-  }, [selectedDate, reloadNonce, persistLog]);
+  }, [selectedDate, reloadNonce, persistLog, applyOfflineFallback, updateOffline]);
 
   const handleSelectDate = useCallback(
     (date: string) => {
@@ -308,7 +428,9 @@ export default function DashboardTodayPage() {
       setLoadError(null);
 
       const cached = getCache<DailyApiResponse>(`daily:${date}`)?.data;
-      const localDraft = readPendingLog(userIdRef.current, date);
+      const snapshot = readOfflineDailySnapshot(date);
+      const resolvedUserId = snapshot?.userId || userIdRef.current;
+      const localDraft = readPendingLog(resolvedUserId, date);
       setSelectedDate(date);
 
       if (localDraft) {
@@ -326,8 +448,21 @@ export default function DashboardTodayPage() {
         if (typeof cached.userName === "string") setUserName(cached.userName);
         setWeekCounts(cached.weekCounts ?? {});
         setLoading(false);
+      } else if (snapshot) {
+        // Offline day switch: fall back to the persisted snapshot for this
+        // exact date (never another day's prayer statuses).
+        latestLogRef.current = snapshot.log;
+        setLog(snapshot.log);
+        setGender(snapshot.gender);
+        setUserName(snapshot.userName);
+        setWeekCounts({
+          ...snapshot.weekCounts,
+          [date]: countCompletedWaqts(snapshot.log),
+        });
+        setLoading(false);
       } else {
-        // Clear stale log while loading so another day's values can never be saved into this date.
+        // Clear stale log while loading so another day's values can never be
+        // saved into this date.
         const empty = createEmptyPrayerLog("");
         latestLogRef.current = empty;
         setLog(empty);
@@ -365,7 +500,7 @@ export default function DashboardTodayPage() {
         ...prev,
         [optimistic.log_date]: nextCompleted,
       }));
-      setSavingState("saving");
+      setSavingState(isOfflineNow(offlineRef.current) ? "offline" : "saving");
       pendingLogRef.current = optimistic;
 
       const dateKey = `daily:${optimistic.log_date}`;
@@ -452,6 +587,7 @@ export default function DashboardTodayPage() {
           log={log}
           gender={gender}
           readOnly={isReadOnly}
+          isOffline={isOffline}
           savingState={savingState}
           onChangeLog={handleChangeLog}
           onRetrySave={handleRetrySave}

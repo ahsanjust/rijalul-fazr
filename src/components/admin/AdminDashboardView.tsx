@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { invalidatePrefix } from "@/lib/clientCache";
+import { clearOfflineDailySnapshots } from "@/lib/offlineSnapshot";
 import { PageHeader } from "@/components/ui";
 import { AdminCampaignAndNotifications } from "@/components/admin/AdminCampaignAndNotifications";
 import {
@@ -132,7 +133,22 @@ export function AdminDashboardView() {
       const supabase = createClient();
       if (supabase) await supabase.auth.signOut();
       invalidatePrefix("");
+      clearOfflineDailySnapshots();
     } finally {
+      // Best-effort: drop cached authenticated HTML so this device cannot
+      // cold-launch the previous admin's dashboard offline.
+      try {
+        navigator.serviceWorker?.controller?.postMessage({
+          type: "CLEAR_USER_CACHE",
+        });
+      } catch {
+        // Messaging the service worker must never block logout.
+      }
+      try {
+        await window.caches?.delete("rf-pages-v1");
+      } catch {
+        // Cache storage is unavailable in some browsers.
+      }
       router.push("/login");
       router.refresh();
     }

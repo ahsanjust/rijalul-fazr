@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getCache, invalidatePrefix, setCache } from "@/lib/clientCache";
+import { clearOfflineDailySnapshots } from "@/lib/offlineSnapshot";
 import { toBanglaNumber } from "@/lib/scoring";
 import { PersonalAmalsAndBackup } from "@/components/me/PersonalAmalsAndBackup";
 import { InstallAndGuideCard } from "@/components/InstallAppCard";
@@ -311,7 +312,22 @@ export function ProfileView() {
       }
       // Never let one account's cached data reach the next session.
       invalidatePrefix("");
+      clearOfflineDailySnapshots();
     } finally {
+      // Best-effort: drop cached authenticated HTML so this device cannot
+      // cold-launch the previous user's dashboard offline.
+      try {
+        navigator.serviceWorker?.controller?.postMessage({
+          type: "CLEAR_USER_CACHE",
+        });
+      } catch {
+        // Messaging the service worker must never block logout.
+      }
+      try {
+        await window.caches?.delete("rf-pages-v1");
+      } catch {
+        // Cache storage is unavailable in some browsers.
+      }
       router.push("/login");
       router.refresh();
     }

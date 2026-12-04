@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri } from "next/font/google";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
+import { SITE_URL } from "@/lib/siteConfig";
 import "./globals.css";
 
 const hindSiliguri = Hind_Siliguri({
@@ -10,6 +11,7 @@ const hindSiliguri = Hind_Siliguri({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "রিজালুল-ফজর | JUST IKSS — ৫ ওয়াক্ত নামাজ ও আমল",
   description:
     "JUST Islamic Knowledge Seekers' Society (JUST IKSS)-এর ৫ ওয়াক্ত নামাজ, সুন্নত, জামাত ও ফজর আমলের সহজ বাংলা সঙ্গী।",

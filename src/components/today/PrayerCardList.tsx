@@ -105,7 +105,8 @@ interface PrayerCardListProps {
   log: DailyPrayerLog;
   gender: Gender;
   readOnly?: boolean;
-  savingState: "idle" | "saving" | "saved" | "error";
+  isOffline?: boolean;
+  savingState: "idle" | "saving" | "saved" | "offline" | "error";
   onChangeLog: (
     updater: DailyPrayerLog | ((prev: DailyPrayerLog) => DailyPrayerLog)
   ) => void;
@@ -119,6 +120,7 @@ export const PrayerCardList = memo(function PrayerCardList({
   log,
   gender,
   readOnly = false,
+  isOffline = false,
   savingState,
   onChangeLog,
   onRetrySave,
@@ -364,13 +366,17 @@ export const PrayerCardList = memo(function PrayerCardList({
             ? "আমল সংরক্ষণ হচ্ছে"
             : savingState === "saved"
               ? "আমল সংরক্ষিত হয়েছে"
-              : savingState === "error"
-                ? "আমল সংরক্ষণ ব্যর্থ হয়েছে"
-                : ""}
+              : savingState === "offline"
+                ? "অফলাইনে ফোনে সংরক্ষিত হয়েছে, নেট পেলে সিঙ্ক হবে"
+                : savingState === "error"
+                  ? "আমল সংরক্ষণ ব্যর্থ হয়েছে"
+                  : isOffline
+                    ? "অফলাইন মোডে আছেন"
+                    : ""}
         </span>
 
         {/* Slim utility row: section context + save feedback left, expand control right */}
-        {(showSalah || savingState !== "idle") && (
+        {(showSalah || savingState !== "idle" || isOffline) && (
           <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
             <div className="flex min-w-0 flex-wrap items-center gap-3">
               {showSalah ? (
@@ -384,6 +390,20 @@ export const PrayerCardList = memo(function PrayerCardList({
               {savingState === "saved" && (
                 <span className="text-[12px] font-semibold text-accent">
                   সংরক্ষিত ✓
+                </span>
+              )}
+              {savingState === "offline" && (
+                <span className="text-[12px] font-semibold text-accent">
+                  অফলাইনে ফোনে সংরক্ষিত ✓ (নেট পেলেই সিঙ্ক হবে)
+                </span>
+              )}
+              {isOffline && savingState !== "offline" && (
+                <span className="inline-flex items-center gap-1.5 text-[12px] text-text-3">
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-border-strong"
+                  />
+                  অফলাইন
                 </span>
               )}
               {savingState === "error" && (

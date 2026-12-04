@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f3ec" />
+    <title>ইন্টারনেট সংযোগ নেই — রিজালুল-ফজর</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --canvas: #f5f3ec;
+        --surface: #fffdf8;
+        --border: #e2ddd0;
+        --accent: #0e5b3a;
+        --ink: #1a1c18;
+        --muted: #5f6459;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --canvas: #12140f;
+          --surface: #1a1d16;
+          --border: #2f332a;
+          --accent: #58c08c;
+          --ink: #f2f1e8;
+          --muted: #a3a89b;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: "Noto Sans Bengali", "Hind Siliguri", -apple-system,
+          BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.6;
+      }
+
+      main {
+        width: 100%;
+        max-width: 420px;
+        padding: 28px 24px 24px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        text-align: center;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 18px;
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.45;
+        color: var(--ink);
+      }
+
+      p {
+        margin: 0 0 22px;
+        font-size: 15px;
+        color: var(--muted);
+      }
+
+      button {
+        width: 100%;
+        padding: 13px 18px;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        color: #f7f5ee;
+        background: var(--accent);
+        border: 0;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        button {
+          color: #0b1a12;
+        }
+      }
+
+      button:active {
+        opacity: 0.85;
+      }
+
+      footer {
+        margin-top: 18px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <span class="dot" aria-hidden="true"></span>
+        <span>রিজালুল-ফজর</span>
+      </div>
+      <h1>ইন্টারনেট সংযোগ নেই — রিজালুল-ফজর</h1>
+      <p>
+        এই মুহূর্তে ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। ওয়াই-ফাই বা মোবাইল ডাটা চালু
+        করে আবার চেষ্টা করুন।
+      </p>
+      <button type="button" id="retry">আবার চেষ্টা করুন</button>
+      <footer>আপনার সংরক্ষিত আমল ফোনে নিরাপদ আছে।</footer>
+    </main>
+    <script>
+      (function () {
+        var retry = document.getElementById("retry");
+        if (!retry) return;
+        retry.addEventListener("click", function () {
+          window.location.reload();
+        });
+      })();
+    </script>
+  </body>
+</html>
