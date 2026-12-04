@@ -43,3 +43,10 @@ Reference images/
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local Android TWA build outputs & signing keys
+/android-release/
+*.apk
+*.aab
+*.keystore
+*.jks

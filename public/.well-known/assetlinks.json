@@ -4,7 +4,9 @@
     "target": {
       "namespace": "android_app",
       "package_name": "bond.rijalul_fazr.app",
-      "sha256_cert_fingerprints": ["REPLACE_WITH_APK_SHA256_FINGERPRINT"]
+      "sha256_cert_fingerprints": [
+        "3D:48:2E:22:92:BC:EC:7F:70:2B:CD:7F:01:6A:2F:A3:D6:B7:01:78:92:19:46:00:21:F5:97:0B:8C:FA:BD:A2"
+      ]
     }
   }
 ]
