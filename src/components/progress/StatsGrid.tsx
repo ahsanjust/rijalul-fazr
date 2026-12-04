@@ -20,10 +20,13 @@ export const StatsGrid = memo(function StatsGrid({
   loggedDaysCount,
 }: StatsGridProps) {
   return (
-    <section className="border-t border-border pt-7" aria-label="মাসিক সারসংক্ষেপ">
+    <section className="border-t border-border pt-7" aria-labelledby="monthly-summary-heading">
+      <h2 id="monthly-summary-heading" className="section-title mb-5">
+        মাসিক সারসংক্ষেপ
+      </h2>
       <dl className="grid grid-cols-2 gap-6 md:grid-cols-4">
         <div>
-          <dt className="text-[12px] uppercase tracking-wider text-text-3">মাসিক গড়</dt>
+          <dt className="text-[13px] font-medium text-text-3">মাসিক গড়</dt>
           <dd className="mt-1.5 text-2xl font-semibold tabular-nums text-text">
             {toBanglaNumber(monthlyAveragePoints)}/{toBanglaNumber(MAX_DAILY_POINTS)}
           </dd>
@@ -32,7 +35,7 @@ export const StatsGrid = memo(function StatsGrid({
           </dd>
         </div>
         <div>
-          <dt className="text-[12px] uppercase tracking-wider text-text-3">হিসাব রাখা দিন</dt>
+          <dt className="text-[13px] font-medium text-text-3">হিসাব রাখা হয়েছে</dt>
           <dd className="mt-1.5 text-2xl font-semibold tabular-nums text-text">
             {toBanglaNumber(loggedDaysCount)} দিন
           </dd>
@@ -41,7 +44,7 @@ export const StatsGrid = memo(function StatsGrid({
           </dd>
         </div>
         <div>
-          <dt className="text-[12px] uppercase tracking-wider text-text-3">মাসিক মোট পয়েন্ট</dt>
+          <dt className="text-[13px] font-medium text-text-3">মাসিক মোট পয়েন্ট</dt>
           <dd className="mt-1.5 text-2xl font-semibold tabular-nums text-text">
             {toBanglaNumber(monthlyTotalPoints)}
           </dd>
@@ -50,7 +53,7 @@ export const StatsGrid = memo(function StatsGrid({
           </dd>
         </div>
         <div>
-          <dt className="text-[12px] uppercase tracking-wider text-text-3">কাজা নামাজ</dt>
+          <dt className="text-[13px] font-medium text-text-3">কাজা নামাজ</dt>
           <dd className="mt-1.5 text-2xl font-semibold tabular-nums text-text">
             {toBanglaNumber(monthlyQazaCount)} ওয়াক্ত
           </dd>

@@ -29,56 +29,56 @@ export function SurahReaderModal({ surah, onClose }: SurahReaderModalProps) {
 
   return (
     <DialogShell title={modalTitle} onClose={onClose} className="dialog-wide">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm text-muted">{surah.prayerBn}-এর আমল · {toBanglaNumber(surah.totalAyahs)} আয়াত</span>
         <span dir="rtl" lang="ar" className="text-lg text-accent">{surah.arabicName}</span>
       </div>
       <p className="mb-4 text-sm text-muted">{surah.virtueBn}</p>
 
-        {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-2 px-3.5 py-2">
-          <button
-            type="button"
-            onClick={() => setShowBangla((prev) => !prev)}
-            aria-pressed={showBangla}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-semibold transition-colors ${
-              showBangla
-                ? "border-accent bg-accent text-accent-ink"
-                : "border-border bg-surface text-muted hover:text-text"
-            }`}
-          >
-            <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-            {showBangla ? "অনুবাদ চালু" : "শুধু আরবি"}
-          </button>
+      {/* Sticky Toolbar */}
+      <div className="sticky -top-5 z-10 -mx-5 flex flex-wrap items-center justify-between gap-2 border-y border-border bg-surface px-5 py-2.5">
+        <button
+          type="button"
+          onClick={() => setShowBangla((prev) => !prev)}
+          aria-pressed={showBangla}
+          className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-semibold transition-colors ${
+            showBangla
+              ? "border-accent bg-accent text-accent-ink"
+              : "border-border bg-surface-2 text-muted hover:text-text"
+          }`}
+        >
+          <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+          {showBangla ? "অনুবাদ চালু" : "শুধু আরবি"}
+        </button>
 
-          <div className="flex items-center gap-1">
-            <Type className="mr-1 h-3.5 w-3.5 text-muted" aria-hidden="true" />
-            {(
-              [
-                { id: "sm", label: "ছোট" },
-                { id: "md", label: "মাঝারি" },
-                { id: "lg", label: "বড়" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setFontScale(opt.id)}
-                aria-pressed={fontScale === opt.id}
-                className={`min-h-9 rounded-full px-3 py-0.5 text-[13px] font-semibold transition-colors ${
-                  fontScale === opt.id
-                    ? "bg-accent-soft text-accent"
-                    : "text-muted hover:bg-surface-muted hover:text-text"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+        <div className="flex items-center gap-1">
+          <Type className="mr-1 h-3.5 w-3.5 text-muted" aria-hidden="true" />
+          {(
+            [
+              { id: "sm", label: "ছোট" },
+              { id: "md", label: "মাঝারি" },
+              { id: "lg", label: "বড়" },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setFontScale(opt.id)}
+              aria-pressed={fontScale === opt.id}
+              className={`min-h-9 rounded-full px-3 py-0.5 text-[13px] font-semibold transition-colors ${
+                fontScale === opt.id
+                  ? "bg-accent-soft text-accent"
+                  : "text-muted hover:bg-surface-muted hover:text-text"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
+      </div>
 
-        {/* Ayahs List */}
-        <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto">
+      {/* Ayahs List (single scroller via DialogShell .dialog-content) */}
+      <div className="mt-4 space-y-3">
           <p
             dir="rtl"
             lang="ar"

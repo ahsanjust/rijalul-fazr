@@ -174,23 +174,14 @@ export const CustomAmalCard = memo(function CustomAmalCard({
 
       {items.length === 0 ? (
         <p className="mt-4 text-sm text-muted">
-          উপরে{" "}
-          <button
-            type="button"
-            onClick={() => setComposerOpen(true)}
-            className="font-semibold text-accent underline"
-          >
-            + যোগ করুন
-          </button>{" "}
-          চেপে সরাসরি আপনার পছন্দের আমল (যেমন: দরূদ শরীফ, ইস্তিগফার, সদকা) যোগ
-          করুন অথবা{" "}
+          আপনার নিজের আমল এখনো যোগ করা হয়নি। ‘+ যোগ করুন’ চেপে দরূদ, ইস্তিগফার বা সদকার মতো আমল যোগ করুন অথবা{" "}
           <Link
             href="/dashboard/me#custom-amals"
             className="font-semibold text-accent underline"
           >
-            আমি ট্যাবে
+            আমি ট্যাব
           </Link>{" "}
-          পরিচালনা করুন।
+          থেকে পরিচালনা করুন।
         </p>
       ) : (
         <div className="mt-4">
@@ -228,7 +219,7 @@ export const CustomAmalCard = memo(function CustomAmalCard({
                   {item.titleBn}
                 </span>
                 <span
-                  className={`text-[12px] uppercase tracking-wider ${
+                  className={`text-[12px] font-medium ${
                     checked ? "text-accent" : "text-text-3"
                   }`}
                 >

@@ -29,7 +29,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0e5b3a",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#176049" },
+    { media: "(prefers-color-scheme: dark)", color: "#08090c" },
+  ],
 };
 
 // Runs before first paint so the saved theme never flashes light-then-dark.

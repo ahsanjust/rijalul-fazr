@@ -37,7 +37,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative min-h-screen bg-canvas pb-[calc(92px+env(safe-area-inset-bottom))] lg:pb-16">
+    <div className="relative min-h-dvh bg-canvas pb-[calc(64px+env(safe-area-inset-bottom)+12px)] lg:pb-16">
       <div className="scroll-progress" aria-hidden="true" />
       <div className="app-ambient" aria-hidden="true" />
       <div className="relative z-[1]">

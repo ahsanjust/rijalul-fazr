@@ -143,6 +143,12 @@ export function DialogShell({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const onCloseRef = useRef(onClose);
+  const pushedHistoryRef = useRef(false);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -151,12 +157,40 @@ export function DialogShell({
     const previousOverflow = document.body.style.overflow;
     dialog.showModal();
     document.body.style.overflow = "hidden";
+
+    // Push a lightweight history entry so Android hardware Back closes this
+    // modal instead of exiting the PWA/TWA shell.
+    try {
+      window.history.pushState({ rfDialog: titleId }, "");
+      pushedHistoryRef.current = true;
+    } catch {
+      pushedHistoryRef.current = false;
+    }
+
+    const handlePopState = () => {
+      if (pushedHistoryRef.current) {
+        pushedHistoryRef.current = false;
+        onCloseRef.current();
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+
     return () => {
+      window.removeEventListener("popstate", handlePopState);
       if (dialog.open) dialog.close();
       document.body.style.overflow = previousOverflow;
       previousFocus?.focus();
+
+      if (
+        pushedHistoryRef.current &&
+        window.history.state?.rfDialog === titleId
+      ) {
+        pushedHistoryRef.current = false;
+        window.history.back();
+      }
     };
-  }, []);
+  }, [titleId]);
 
   return (
     <dialog
@@ -172,6 +206,7 @@ export function DialogShell({
       }}
     >
       <div className="dialog-inner">
+        <div className="dialog-grab-handle sm:hidden" aria-hidden="true" />
         <header className="dialog-header">
           <h2 id={titleId} className="dialog-title">
             {title}

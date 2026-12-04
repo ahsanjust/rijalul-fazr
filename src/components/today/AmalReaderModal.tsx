@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
 import { formatQuranArabic, type FazrAmalItem } from "@/data/fazrAmal";
@@ -20,10 +20,21 @@ export function AmalReaderModal({
   onClose,
 }: AmalReaderModalProps) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const currentItem = items[activeIndex] ?? items[0];
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       if (event.key === "ArrowRight") {
         setActiveIndex((index) => Math.min(items.length - 1, index + 1));
       }
@@ -56,14 +67,14 @@ export function AmalReaderModal({
           </a>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-2 border-b border-border py-3">
+      <div className="sticky -top-5 z-10 -mx-5 flex flex-wrap gap-2 border-b border-border bg-surface px-5 py-3">
         {items.map((amal, index) => (
           <button
             key={amal.id}
             type="button"
             onClick={() => setActiveIndex(index)}
             aria-pressed={activeIndex === index}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors ${
+            className={`min-h-9 shrink-0 rounded-full border px-3 py-1 text-[13px] font-semibold transition-colors ${
               activeIndex === index
                 ? "border-accent bg-accent text-accent-ink"
                 : "border-border bg-surface-2 text-muted hover:text-text"
@@ -74,7 +85,29 @@ export function AmalReaderModal({
         ))}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto py-4">
+      <div
+        className="py-4"
+        onTouchStart={(event) => {
+          const touch = event.touches[0];
+          if (!touch) return;
+          touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+        }}
+        onTouchEnd={(event) => {
+          const start = touchStartRef.current;
+          touchStartRef.current = null;
+          const touch = event.changedTouches[0];
+          if (!start || !touch) return;
+          const dx = touch.clientX - start.x;
+          const dy = touch.clientY - start.y;
+          if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            if (dx < 0) {
+              setActiveIndex((index) => Math.min(items.length - 1, index + 1));
+            } else {
+              setActiveIndex((index) => Math.max(0, index - 1));
+            }
+          }
+        }}
+      >
         <p
           dir="rtl"
           lang="ar"

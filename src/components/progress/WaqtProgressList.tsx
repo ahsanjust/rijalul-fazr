@@ -16,7 +16,7 @@ export const WaqtProgressList = memo(function WaqtProgressList({
     <section className="h-full border-t border-border pt-7">
       <p className="eyebrow">
         <span className="eyebrow-rule" aria-hidden="true" />
-        <span>{isFemale ? "সময়মতো আদায়সহ" : "জামাত ও সময়মতো আদায়"}</span>
+        <span>{isFemale ? "সময়মতো আদায়" : "জামাত ও সময়মতো আদায়"}</span>
       </p>
       <h2 className="section-title">ফরজ নামাজ</h2>
 

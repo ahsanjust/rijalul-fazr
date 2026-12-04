@@ -116,14 +116,27 @@ export const MonthlyHeatmap = memo(function MonthlyHeatmap({
       </div>
 
       {/* Legend */}
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-1.5 text-[12px] text-muted">
-        <span>কম</span>
-        <span className="h-3.5 w-3.5 rounded border border-border bg-stone-100" />
-        <span className="h-3.5 w-3.5 rounded border border-emerald-200 bg-emerald-100" />
-        <span className="h-3.5 w-3.5 rounded border border-emerald-400 bg-emerald-300" />
-        <span className="h-3.5 w-3.5 rounded border border-emerald-600 bg-emerald-500" />
-        <span className="h-3.5 w-3.5 rounded border border-emerald-800 bg-emerald-700" />
-        <span>বেশি</span>
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5 text-[12px] text-muted">
+        <span className="inline-flex items-center gap-1">
+          <span aria-hidden="true" className="h-3.5 w-3.5 rounded border border-border bg-stone-100" />
+          <span>০</span>
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span aria-hidden="true" className="h-3.5 w-3.5 rounded border border-emerald-200 bg-emerald-100" />
+          <span>১–২</span>
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span aria-hidden="true" className="h-3.5 w-3.5 rounded border border-emerald-400 bg-emerald-300" />
+          <span>৩</span>
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span aria-hidden="true" className="h-3.5 w-3.5 rounded border border-emerald-600 bg-emerald-500" />
+          <span>৪</span>
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span aria-hidden="true" className="h-3.5 w-3.5 rounded border border-emerald-800 bg-emerald-700" />
+          <span>৫ ওয়াক্ত</span>
+        </span>
       </div>
       </div>
 

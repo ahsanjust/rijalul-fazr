@@ -107,6 +107,8 @@ html[data-theme="dark"] {
 html {
   scroll-behavior: smooth;
   background: var(--canvas);
+  overscroll-behavior-y: none;
+  -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -114,6 +116,7 @@ body {
   margin: 0;
   background: var(--canvas);
   color: var(--text);
+  overscroll-behavior-y: none;
   font-family: var(--font-hind-siliguri), system-ui, -apple-system, sans-serif;
   font-size: 16px;
   line-height: 1.62;
@@ -127,11 +130,31 @@ video {
   max-width: 100%;
 }
 
-:where(button, [role="button"], [role="radio"], input:not([type="hidden"]), select, textarea) {
-  min-height: 44px;
+@layer base {
+  :where(button, [role="button"], [role="radio"], input:not([type="hidden"]), select, textarea) {
+    min-height: 44px;
+  }
+  :where(button, [role="button"], [role="radio"]) {
+    min-width: 44px;
+  }
+  :where(nav, header, .button, .action-pill, .segmented-rail, .hairline-item) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  :where(input, textarea, .rf-input, [lang="ar"]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
 }
-:where(button, [role="button"], [role="radio"]) {
-  min-width: 44px;
+
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select,
+  textarea,
+  .rf-input {
+    font-size: 16px;
+  }
 }
 
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
@@ -192,37 +215,9 @@ video {
   to { transform: scaleX(1); }
 }
 
-/* Atmospheric backdrop (Waystone .ambient) -------------------------------- */
+/* Calm editorial backdrop (no blur glow or grid overlay per DESIGN.md) */
 .app-ambient {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.app-ambient::before {
-  content: "";
-  position: absolute;
-  inset: -30% -10% 0;
-  background:
-    radial-gradient(46% 40% at 82% 4%, var(--accent-glow), transparent 62%),
-    radial-gradient(42% 34% at 6% 0%, rgba(147, 166, 255, 0.08), transparent 60%);
-  filter: blur(8px);
-  opacity: 0.9;
-}
-
-.app-ambient::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(var(--border) 1px, transparent 1px),
-    linear-gradient(90deg, var(--border) 1px, transparent 1px);
-  background-size: 72px 72px;
-  -webkit-mask-image: radial-gradient(120% 70% at 50% 0%, #000 0%, transparent 68%);
-  mask-image: radial-gradient(120% 70% at 50% 0%, #000 0%, transparent 68%);
-  opacity: 0.2;
+  display: none;
 }
 
 @layer components {
@@ -242,9 +237,8 @@ video {
     gap: 10px;
     margin-bottom: 6px;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
-    letter-spacing: 0.06em;
   }
 
   .eyebrow-rule {
@@ -320,9 +314,14 @@ video {
       background-color 150ms var(--ease-editorial);
   }
 
-  .action-pill:hover {
-    color: var(--text);
-    border-color: var(--border-strong);
+  .action-pill:active {
+    background: var(--surface-muted);
+  }
+  @media (hover: hover) {
+    .action-pill:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
   }
 
   .action-pill[aria-pressed="true"] {
@@ -362,35 +361,34 @@ video {
     background: var(--accent);
     color: var(--accent-ink);
   }
-  .button-primary:hover {
-    background: var(--accent-hover);
-  }
-
   .button-secondary {
     border-color: var(--border-strong);
     background: transparent;
     color: var(--muted);
   }
-  .button-secondary:hover {
-    color: var(--text);
-    border-color: var(--text-3);
-    background: var(--surface);
-  }
-
   .button-quiet {
     color: var(--accent);
   }
-  .button-quiet:hover {
-    background: var(--accent-soft);
-  }
-
   .button-danger {
     border-color: color-mix(in srgb, var(--danger) 42%, transparent);
     background: var(--danger-bg);
     color: var(--danger);
   }
-  .button-danger:hover {
-    border-color: var(--danger);
+  @media (hover: hover) {
+    .button-primary:hover {
+      background: var(--accent-hover);
+    }
+    .button-secondary:hover {
+      color: var(--text);
+      border-color: var(--text-3);
+      background: var(--surface);
+    }
+    .button-quiet:hover {
+      background: var(--accent-soft);
+    }
+    .button-danger:hover {
+      border-color: var(--danger);
+    }
   }
 
   .button:disabled {
@@ -550,7 +548,11 @@ video {
 .hairline-item {
   position: relative;
   border-top: 1px solid var(--border);
-  transition: background-color 180ms var(--ease-editorial);
+  transition: background-color 140ms var(--ease-editorial);
+}
+
+.hairline-item:active {
+  background-color: var(--surface-muted);
 }
 
 .hairline-item:last-child {
@@ -685,6 +687,40 @@ video {
   display: flex;
   max-height: 90dvh;
   flex-direction: column;
+}
+.dialog-grab-handle {
+  width: 36px;
+  height: 4px;
+  margin: 10px auto 2px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+@media (max-width: 640px) {
+  dialog.dialog,
+  dialog.dialog.dialog-wide {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    margin: auto auto 0;
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+  }
+  .dialog-inner {
+    max-height: 92dvh;
+  }
+  .dialog-content {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+  dialog.dialog::backdrop {
+    background: rgb(4 6 9 / 58%);
+  }
+  @starting-style {
+    dialog.dialog[open] {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
 }
 .dialog-header {
   display: flex;

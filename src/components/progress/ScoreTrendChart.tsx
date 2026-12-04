@@ -76,7 +76,7 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
         <div>
           <p className="eyebrow">
             <span className="eyebrow-rule" aria-hidden="true" />
-            <span>সর্বোচ্চ {toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্ট স্কেল</span>
+            <span>সর্বোচ্চ {toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্ট</span>
           </p>
           <h2 className="section-title">দৈনিক পয়েন্টের ধারা</h2>
         </div>
@@ -125,7 +125,7 @@ export const ScoreTrendChart = memo(function ScoreTrendChart({
           <span className="text-muted">কোনো তথ্য নেই</span>
         )}
         <span className="shrink-0 text-[12px] font-medium tabular-nums text-muted">
-          এই পর্বে সর্বোচ্চ: {toBanglaNumber(peakPoints)}/{toBanglaNumber(MAX_DAILY_POINTS)}
+          দেখানো সময়ে সর্বোচ্চ: {toBanglaNumber(peakPoints)}/{toBanglaNumber(MAX_DAILY_POINTS)}
         </span>
       </div>
 

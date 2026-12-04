@@ -89,13 +89,13 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard() {
       <section className="surface space-y-3.5 p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="section-title">ক্যাম্পেইন গাইড ও অ্যাপ সুবিধা</h2>
+            <h2 className="section-title">ক্যাম্পেইন নির্দেশিকা ও অ্যাপ</h2>
             <p className="mt-1 text-sm text-muted">
               {installState === "standalone"
-                ? "৪৫-পয়েন্ট সিস্টেম দেখুন—অ্যাপটি বর্তমানে ইনস্টল করা আছে"
+                ? "পয়েন্টের হিসাব দেখুন—অ্যাপটি বর্তমানে ইনস্টল করা আছে"
                 : supportsDirectInstallSurface
-                  ? "৪৫-পয়েন্ট সিস্টেম বুঝে নিন এবং ডিভাইসে অ্যাপ হিসেবে রাখুন"
-                  : "৪৫-পয়েন্ট সিস্টেম বুঝে নিন এবং দ্রুত অ্যাক্সেসের তথ্য দেখুন"}
+                  ? "পয়েন্টের হিসাব বুঝে নিন এবং ডিভাইসে অ্যাপ হিসেবে রাখুন"
+                  : "পয়েন্টের হিসাব বুঝে নিন এবং দ্রুত অ্যাক্সেসের তথ্য দেখুন"}
             </p>
           </div>
         </div>

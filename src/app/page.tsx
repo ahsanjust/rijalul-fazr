@@ -94,7 +94,7 @@ async function HomeContent() {
   const cta = !signedIn ? "শুরু করুন" : isAdmin ? "অ্যাডমিন প্যানেল" : "আজকের আমল";
 
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="min-h-dvh bg-canvas">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Brand />
@@ -271,24 +271,24 @@ async function HomeContent() {
           </div>
         </section>
 
-        {/* Evergreen Closing Campaign CTA Band */}
-        <section className="mb-10 rounded-xl border border-[#1f6a4d] bg-[#104631] p-6 text-white sm:p-8">
+        {/* Closing Campaign CTA Band */}
+        <section className="surface mb-10 border-accent-line bg-accent-soft p-6 sm:p-8">
           <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
             <div className="max-w-xl">
-              <p className="text-xs font-semibold text-[#f2d06b]">
+              <p className="text-sm font-semibold text-accent">
                 {toBanglaNumber(campaignDays)} দিনের রিজালুল-ফজর চ্যালেঞ্জ
               </p>
-              <h2 className="mt-1 text-xl font-semibold !text-white sm:text-2xl">
+              <h2 className="mt-1 text-xl font-semibold text-text sm:text-2xl">
                 আজ থেকেই নিজের আমলের হিসাব রাখা শুরু করুন
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-emerald-50/90">
+              <p className="mt-2 text-sm leading-relaxed text-muted">
                 ছোট কিন্তু নিয়মিত আমলই আল্লাহর কাছে সবচেয়ে প্রিয়। প্রতিদিন মাত্র কয়েক সেকেন্ড সময়
                 দিয়ে নিজের নামাজ ও জিকিরের ধারাবাহিকতা গড়ে তুলুন।
               </p>
             </div>
             <Link
               href={href}
-              className="button shrink-0 bg-[#f2d06b] font-semibold text-[#142319] hover:bg-[#e5c158]"
+              className="button button-primary shrink-0"
             >
               {cta}
               <ArrowRight className="h-5 w-5" aria-hidden="true" />

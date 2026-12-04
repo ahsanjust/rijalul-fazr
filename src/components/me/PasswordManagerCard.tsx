@@ -41,7 +41,7 @@ export const PasswordManagerCard = memo(function PasswordManagerCard() {
       setPassword("");
       setConfirmPassword("");
       setSuccessMsg(
-        "পাসওয়ার্ড সফলভাবে সংরক্ষিত হয়েছে! এখন গুগল এবং ইমেইল-পাসওয়ার্ড—উভয়ভাবেই লগইন করতে পারবেন।"
+        "পাসওয়ার্ড সংরক্ষিত হয়েছে। এখন Google অথবা ইমেইল-পাসওয়ার্ড—দুভাবেই লগইন করতে পারবেন।"
       );
     } catch (err) {
       setErrorMsg(
@@ -63,8 +63,8 @@ export const PasswordManagerCard = memo(function PasswordManagerCard() {
         <div>
           <h2 className="section-title">পাসওয়ার্ড সেট বা পরিবর্তন করুন</h2>
           <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
-            গুগল দিয়ে লগইন করে থাকলে পরবর্তীতে ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ
-            করার জন্য এখানে নিজের পাসওয়ার্ড সেট করে নিতে পারেন।
+            Google দিয়ে লগইন করে থাকলে পরে ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করার
+            জন্য এখানে নিজের পাসওয়ার্ড সেট করতে পারেন।
           </p>
         </div>
       </div>

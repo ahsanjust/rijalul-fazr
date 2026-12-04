@@ -250,7 +250,16 @@ export const PrayerCardList = memo(function PrayerCardList({
       };
     });
 
-    setExpandedPrayers((prev) => ({ ...prev, [prayer]: !wasDone }));
+    if (!wasDone && typeof navigator !== "undefined") {
+      try {
+        navigator.vibrate?.(8);
+      } catch {
+        // Ignore browsers blocking vibration.
+      }
+    }
+    if (wasDone) {
+      setExpandedPrayers((prev) => ({ ...prev, [prayer]: false }));
+    }
   }
 
   function toggleBooleanField(
@@ -285,7 +294,7 @@ export const PrayerCardList = memo(function PrayerCardList({
         {railClock}
 
         <div className="space-y-3">
-          <div className="hidden items-baseline justify-between text-[12px] font-medium uppercase tracking-widest text-text-3 lg:flex">
+          <div className="hidden items-baseline justify-between text-[12px] font-medium text-text-3 lg:flex">
             <span>সূচি</span>
             <span className="tabular-nums">০১ — ০৫</span>
           </div>
@@ -332,7 +341,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                   data-active={expanded ? "true" : "false"}
                   className="jump-btn shrink-0 rounded-md border border-border px-2.5 py-1.5 text-left lg:rounded-none lg:border-0 lg:px-0.5 lg:py-1.5"
                 >
-                  <span className="font-mono text-[13px] tabular-nums">
+                  <span className="text-[13px] tabular-nums">
                     ০{toBanglaNumber(idx + 1)}
                   </span>
                   <span className="j-line hidden lg:block" aria-hidden="true" />
@@ -349,14 +358,13 @@ export const PrayerCardList = memo(function PrayerCardList({
       {/* Main editorial stream — hairline chapters directly on the canvas */}
       <div className="mt-4 min-w-0 lg:mt-0">
         {readOnly && (
-          <div role="status" className="notice notice-warning mb-6 flex items-start gap-2.5">
-            <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <p className="leading-relaxed">
-              <span className="font-semibold">
-                পূর্ববর্তী দিনের হিসাব (শুধুমাত্র দেখার জন্য):
-              </span>{" "}
-              প্রতিটি দিন ফজরের ওয়াক্ত থেকে শুরু হয় এবং পরদিন ফজরের পর আগের
-              দিনের আমল আর পরিবর্তন করা যায় না।
+          <div
+            role="status"
+            className="mb-4 flex items-center gap-2 border-b border-border pb-3 text-sm text-warning"
+          >
+            <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <p className="leading-snug">
+              আগের দিনের হিসাব (শুধু দেখার জন্য — ফজরের পর আগের দিন লক হয়ে যায়)।
             </p>
           </div>
         )}
@@ -380,7 +388,7 @@ export const PrayerCardList = memo(function PrayerCardList({
           <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
             <div className="flex min-w-0 flex-wrap items-center gap-3">
               {showSalah ? (
-                <span className="text-[12px] font-semibold uppercase tracking-widest text-text-3">
+                <span className="text-[12px] font-semibold text-text-3">
                   পাঁচ ওয়াক্ত নামাজ
                 </span>
               ) : null}
@@ -428,7 +436,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                 onClick={() => setAllPrayersExpanded(!allPrayersOpen)}
                 className="action-pill ml-auto hidden shrink-0 lg:inline-flex"
               >
-                {allPrayersOpen ? "সংক্ষিপ্ত করুন" : "সব বিস্তারিত দেখুন"}
+                {allPrayersOpen ? "সব বন্ধ করুন" : "সব খুলুন"}
               </button>
             )}
           </div>
@@ -489,7 +497,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                         aria-expanded={isExpanded}
                         className="group flex w-full items-center gap-2 text-left sm:gap-3"
                       >
-                        <span className="w-5 shrink-0 font-mono text-[13px] tabular-nums text-text-3">
+                        <span className="w-5 shrink-0 text-[13px] tabular-nums text-text-3">
                           ০{toBanglaNumber(idx + 1)}
                         </span>
 
@@ -549,7 +557,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                     <div className="pt-2">
                       <div className="space-y-6 border-t border-border/70 pt-5 pl-6 sm:pl-14">
                         <fieldset>
-                          <legend className="mb-2.5 text-[13px] font-medium uppercase tracking-wider text-text-3">
+                          <legend className="mb-2.5 text-[13px] font-medium text-text-3">
                             {meta.labelBn} কীভাবে আদায় করেছেন?
                           </legend>
                           <div className="flex flex-wrap gap-2">
@@ -630,7 +638,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                                 </span>
                                 {gender === "male" ? (
                                   <span
-                                    className={`font-mono text-[12px] tabular-nums ${
+                                    className={`text-[12px] tabular-nums ${
                                       jamat ? "font-semibold text-accent" : "text-text-3"
                                     }`}
                                   >
@@ -733,7 +741,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                 </p>
                 <h2 className="section-title">অন্যান্য আমল</h2>
               </div>
-              <span className="font-mono text-[13px] tabular-nums text-accent">
+              <span className="text-[13px] tabular-nums text-accent">
                 {toBanglaNumber(extraPoints)} / {toBanglaNumber(EXTRA_AMALS_MAX_POINTS)} পয়েন্ট
               </span>
             </div>
@@ -799,7 +807,7 @@ export const PrayerCardList = memo(function PrayerCardList({
 
                       <div className="flex shrink-0 items-center gap-3">
                         <span
-                          className={`font-mono text-[13px] tabular-nums ${
+                          className={`text-[13px] tabular-nums ${
                             checked ? "text-accent" : "text-text-3"
                           }`}
                         >
@@ -917,7 +925,7 @@ export const PrayerCardList = memo(function PrayerCardList({
             <div>
               <p className="eyebrow">
                 <span className="eyebrow-rule" aria-hidden="true" />
-                <span>সংক্ষিপ্ত অনুভূতি</span>
+                <span>দিনের অনুভূতি</span>
               </p>
               <h2 className="section-title">আজকের নোট (ঐচ্ছিক)</h2>
             </div>

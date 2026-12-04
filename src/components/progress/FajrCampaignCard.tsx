@@ -48,7 +48,7 @@ export const FajrCampaignCard = memo(function FajrCampaignCard({
   }, [copied]);
 
   async function handleCopySummary() {
-    const summary = `আলহামদুলিল্লাহ! রিজালুল-ফজর (JUST IKSS)-এ আমার টানা ফজর স্ট্রিক: ${toBanglaNumber(streak)} দিন (লক্ষ্য: ${toBanglaNumber(goal)} দিন)`;
+    const summary = `আলহামদুলিল্লাহ! রিজালুল-ফজর (JUST IKSS)-এ আমার ফজর ধারাবাহিকতা: টানা ${toBanglaNumber(streak)} দিন (লক্ষ্য: ${toBanglaNumber(goal)} দিন)`;
 
     let copiedOk = false;
     try {
@@ -85,23 +85,23 @@ export const FajrCampaignCard = memo(function FajrCampaignCard({
 
           <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
             <div>
-              <dt className="text-[12px] uppercase tracking-wider text-text-3">
-                বর্তমান স্ট্রিক
+              <dt className="text-[13px] font-medium text-text-3">
+                টানা দিন
               </dt>
               <dd className="mt-0.5 text-xl font-semibold tabular-nums text-accent">
                 {toBanglaNumber(streak)} / {toBanglaNumber(goal)} দিন
               </dd>
             </div>
             <div>
-              <dt className="text-[12px] uppercase tracking-wider text-text-3">
-                সর্বোচ্চ স্ট্রিক
+              <dt className="text-[13px] font-medium text-text-3">
+                সর্বোচ্চ টানা দিন
               </dt>
               <dd className="mt-0.5 text-xl font-semibold tabular-nums text-text">
                 {toBanglaNumber(Math.max(0, bestFajrStreak))} দিন
               </dd>
             </div>
             <div>
-              <dt className="text-[12px] uppercase tracking-wider text-text-3">
+              <dt className="text-[13px] font-medium text-text-3">
                 শেষ {toBanglaNumber(goal)} দিনে
               </dt>
               <dd className="mt-0.5 text-xl font-semibold tabular-nums text-text">

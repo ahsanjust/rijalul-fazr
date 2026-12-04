@@ -77,7 +77,7 @@ export const TodayHeader = memo(function TodayHeader({
           ) : null}
         </div>
 
-        <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
           {!dateHeader.isToday ? (
             <button
               type="button"
@@ -85,12 +85,12 @@ export const TodayHeader = memo(function TodayHeader({
               className="action-pill"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              আজকের দিনে ফিরুন
+              আজকের দিনে ফিরে যান
             </button>
           ) : null}
           <label className="action-pill relative cursor-pointer overflow-hidden">
             <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>তারিখ</span>
+            <span>তারিখ বাছুন</span>
             <input
               type="date"
               min="2020-01-01"

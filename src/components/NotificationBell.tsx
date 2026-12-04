@@ -26,7 +26,7 @@ const KIND_META: Record<
     badgeClass: "bg-amber-50 text-[#8a6d12]",
   },
   reminder: {
-    label: "রিমাইন্ডার",
+    label: "মনে করানো",
     badgeClass: "bg-sky-50 text-sky-700",
   },
   urgent: {
@@ -58,6 +58,7 @@ interface NotificationBellProps {
 export function NotificationBell({ variant = "header" }: NotificationBellProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [markingAll, setMarkingAll] = useState(false);
@@ -82,6 +83,7 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
       if (!active || !json || !Array.isArray(json.notifications)) return;
       setNotifications(json.notifications);
       setUnreadCount(Number(json.unreadCount) || 0);
+      setFetchError(false);
     });
     return () => {
       active = false;
@@ -96,11 +98,28 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
       if (json && Array.isArray(json.notifications)) {
         setNotifications(json.notifications);
         setUnreadCount(Number(json.unreadCount) || 0);
+        setFetchError(false);
+      } else {
+        setFetchError(true);
       }
       setLoading(false);
     });
     return () => { active = false; };
   }, [open, fetchNotifications]);
+
+  async function handleRetryLoad() {
+    setLoading(true);
+    setFetchError(false);
+    const json = await fetchNotifications();
+    if (json && Array.isArray(json.notifications)) {
+      setNotifications(json.notifications);
+      setUnreadCount(Number(json.unreadCount) || 0);
+      setFetchError(false);
+    } else {
+      setFetchError(true);
+    }
+    setLoading(false);
+  }
 
   async function markOneRead(item: AppNotification) {
     if (item.isRead) return;
@@ -108,11 +127,19 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
       prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n))
     );
     setUnreadCount((c) => Math.max(0, c - 1));
-    await fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ notificationId: item.id }),
-    }).catch(() => null);
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notificationId: item.id }),
+      });
+      if (!res.ok) throw new Error("Failed");
+    } catch {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === item.id ? { ...n, isRead: false } : n))
+      );
+      setUnreadCount((c) => c + 1);
+    }
   }
 
   async function handleMarkAllRead() {
@@ -141,10 +168,10 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
           if (notifications.length === 0) setLoading(true);
           setOpen(true);
         }}
-        aria-label="নোটিফিকেশন দেখুন"
+        aria-label="বিজ্ঞপ্তি দেখুন"
         aria-expanded={open}
         aria-haspopup="dialog"
-        title="অ্যাডমিন ঘোষণা ও নোটিফিকেশন"
+        title="অ্যাডমিন ঘোষণা ও বিজ্ঞপ্তি"
         className={buttonClass}
       >
         <Bell className="h-4.5 w-4.5" aria-hidden="true" />
@@ -163,7 +190,7 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
       </button>
 
       {open && (
-        <DialogShell title="নোটিফিকেশন ও ঘোষণা" onClose={() => setOpen(false)}>
+        <DialogShell title="বিজ্ঞপ্তি ও ঘোষণা" onClose={() => setOpen(false)}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted">
               {unreadCount > 0
@@ -186,16 +213,32 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
             {loading ? (
               <div className="flex items-center justify-center py-12 text-sm text-muted">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin text-accent" aria-hidden="true" />
-                নোটিফিকেশন লোড হচ্ছে...
+                বিজ্ঞপ্তি লোড হচ্ছে...
+              </div>
+            ) : fetchError && notifications.length === 0 ? (
+              <div className="rounded-xl border border-border bg-surface-2 p-6 text-center">
+                <p className="text-base font-semibold text-text">
+                  বিজ্ঞপ্তি লোড করা যায়নি
+                </p>
+                <p className="mt-1 text-sm text-muted">
+                  ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleRetryLoad()}
+                  className="button button-secondary mt-4"
+                >
+                  আবার চেষ্টা করুন
+                </button>
               </div>
             ) : notifications.length === 0 ? (
               <div className="rounded-xl border border-border bg-surface-2 p-6 text-center">
                 <Sparkles className="mx-auto h-7 w-7 text-warning" aria-hidden="true" />
                 <p className="mt-2 text-base font-semibold text-text">
-                  এখনো কোনো নোটিফিকেশন নেই
+                  এখনো কোনো বিজ্ঞপ্তি নেই
                 </p>
                 <p className="mt-1 text-sm text-muted">
-                  অ্যাডমিন কোনো ঘোষণা বা রিমাইন্ডার পাঠালে এখানে দেখা যাবে।
+                  অ্যাডমিন কোনো ঘোষণা বা মনে করানোর বার্তা পাঠালে এখানে দেখা যাবে।
                 </p>
               </div>
             ) : (
@@ -215,11 +258,12 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {!item.isRead && (
-                          <span
-                            className="h-2 w-2 rounded-full bg-accent"
-                            aria-label="অপঠিত"
-                          />
+                        {!item.isRead ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-ink">
+                            নতুন
+                          </span>
+                        ) : (
+                          <span className="text-[12px] text-text-3">পঠিত</span>
                         )}
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${meta.badgeClass}`}

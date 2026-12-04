@@ -57,7 +57,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
     }
     const ok = addCustomAmal(userId, newTitle);
     if (!ok) {
-      setFormMsg("সর্বোচ্চ ১৫টি ভিন্ন ভিন্ন আমল যোগ করা যাবে।");
+      setFormMsg("সর্বোচ্চ ১৫টি আমল যোগ করা যাবে।");
       return;
     }
     setNewTitle("");
@@ -236,7 +236,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
         <h2 className="section-title">রিপোর্ট ও ব্যাকআপ</h2>
         <p className="mt-1 text-sm text-muted">
           আপনার চলতি মাসের নামাজের রিপোর্ট ডাউনলোড করুন এবং ব্যক্তিগত আমলের
-          তালিকা সংরক্ষণ বা পুনরুদ্ধার করুন।
+          তালিকা ব্যাকআপ রাখুন।
         </p>
 
         <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
@@ -256,7 +256,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
             className="button button-secondary px-3 py-2 text-[13px] font-semibold"
           >
             <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-            তালিকা সংরক্ষণ
+            ব্যাকআপ ডাউনলোড
           </button>
 
           <button
@@ -265,7 +265,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
             className="button button-secondary px-3 py-2 text-[13px] font-semibold"
           >
             <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
-            পুনরুদ্ধার করুন
+            ব্যাকআপ ফিরিয়ে আনুন
           </button>
         </div>
 

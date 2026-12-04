@@ -140,7 +140,7 @@ export const LeaderboardCard = memo(function LeaderboardCard({
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Flame className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
-                        ফজর {toBanglaNumber(entry.currentFajrStreak)} দিন
+                        টানা {toBanglaNumber(entry.currentFajrStreak)} দিন ফজর
                       </span>
                     </div>
                   </div>
@@ -162,7 +162,7 @@ export const LeaderboardCard = memo(function LeaderboardCard({
 
       <p className="mt-4 flex items-center gap-1.5 text-[13px] text-muted">
         <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-        প্রাইভেসি রক্ষায় লিডারবোর্ডে অন্য সবার আসল নাম গোপন রাখা হয়েছে।
+        গোপনীয়তা রক্ষায় লিডারবোর্ডে অন্য সবার আসল নাম দেখানো হয় না।
       </p>
     </section>
   );

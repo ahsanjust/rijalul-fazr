@@ -448,11 +448,11 @@ export function ProfileView() {
               {[
                 ["হিসাবের দিন", `${toBanglaNumber(summary.totalLoggedDays)} দিন`],
                 ["মোট পয়েন্ট", `${toBanglaNumber(summary.totalPoints)} পয়েন্ট`],
-                ["সর্বোচ্চ ফজর স্ট্রিক", `টানা ${toBanglaNumber(summary.bestFajrStreak)} দিন`],
+                ["সর্বোচ্চ ফজর ধারাবাহিকতা", `টানা ${toBanglaNumber(summary.bestFajrStreak)} দিন`],
                 ["ফজর লক্ষ্য", `${toBanglaNumber(savedProfile?.fajr_goal_days ?? goalDays)} দিন`],
               ].map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-[12px] uppercase tracking-wider text-text-3">{label}</dt>
+                  <dt className="text-[13px] font-medium text-text-3">{label}</dt>
                   <dd className="mt-1 text-xl font-semibold tabular-nums text-text">
                     {value}
                   </dd>
@@ -546,7 +546,7 @@ export function ProfileView() {
                     </div>
                   </div>
                   <span
-                    className={`shrink-0 text-[12px] uppercase tracking-wider ${
+                    className={`shrink-0 text-[12px] ${
                       badge.unlocked ? "font-semibold text-accent" : "text-text-3"
                     }`}
                   >
@@ -623,11 +623,11 @@ export function ProfileView() {
                       {savedProfile?.gender_locked ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-warning/35 bg-warning-bg px-2.5 py-0.5 text-[12px] font-semibold text-warning">
                           <Lock className="h-3 w-3" aria-hidden="true" />
-                          পরিবর্তন লকড
+                          পরিবর্তন লক করা
                         </span>
                       ) : (
                         <span className="text-[12px] font-medium text-muted">
-                          সর্বোচ্চ ১ বার পরিবর্তনযোগ্য
+                          একবারই পরিবর্তন করা যাবে
                         </span>
                       )}
                     </div>

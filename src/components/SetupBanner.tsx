@@ -19,7 +19,7 @@ export function SetupBanner() {
       >
         <span className="flex items-center gap-2">
           <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-          Supabase সংযোগ প্রয়োজন · সেটআপ নির্দেশনা
+          ডাটাবেজ সংযোগ করা হয়নি · বিস্তারিত
         </span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 transition-transform duration-300 ${

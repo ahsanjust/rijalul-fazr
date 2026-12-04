@@ -16,8 +16,8 @@ const NAV_ITEMS = [
 function Brand() {
   return (
     <Link
-      href="/"
-      aria-label="রিজালুল-ফজর মূল পাতা"
+      href="/dashboard"
+      aria-label="রিজালুল-ফজর আজকের পাতা"
       className="group flex min-h-11 shrink-0 items-center gap-3"
     >
       <Image
@@ -93,9 +93,9 @@ export function DesktopTopNav() {
         </nav>
 
         <div className="flex items-center gap-4">
-          <span className="inline-flex items-center gap-2 text-[12px] font-medium tracking-wider uppercase text-muted">
+          <span className="inline-flex items-center gap-2 text-[13px] font-medium text-muted">
             <span className="live-dot" aria-hidden="true" />
-            <span>হিসাব সক্রিয়</span>
+            <span>আজকের হিসাব চালু</span>
           </span>
           <NotificationBell variant="nav" />
         </div>
@@ -115,7 +115,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="প্রধান নেভিগেশন"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-canvas/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-canvas pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <div className="mx-auto grid h-[64px] max-w-md grid-cols-3 gap-1.5 px-3 py-1.5">
         {NAV_ITEMS.map((item) => {

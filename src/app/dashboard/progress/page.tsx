@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import {
   formatBanglaMonthYear,
   getAllowedMonthRange,
@@ -46,6 +46,7 @@ export default function ProgressPage() {
   );
   const [loading, setLoading] = useState(!boot.data);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [leaderboardError, setLeaderboardError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
   const prefetchedRef = useRef<Set<string>>(new Set());
@@ -98,7 +99,10 @@ export default function ProgressPage() {
           if (active) {
             setCache(`leaderboard:${lbJson.month}`, lbJson);
             setLeaderboard(lbJson);
+            setLeaderboardError(false);
           }
+        } else if (active) {
+          setLeaderboardError(true);
         }
 
         // Warm the previous month (within allowed range) so "<" navigation is instant.
@@ -177,6 +181,18 @@ export default function ProgressPage() {
           >
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
+          <button
+            type="button"
+            aria-label="তথ্য রিফ্রেশ করুন"
+            title="তথ্য রিফ্রেশ করুন"
+            onClick={() => {
+              setLoading(true);
+              setRetryCount((count) => count + 1);
+            }}
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full border-l border-border pl-1 text-muted transition-colors hover:text-accent"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
+          </button>
         </div>
       </header>
 
@@ -215,7 +231,7 @@ export default function ProgressPage() {
                   এই মাসে এখনো কোনো নামাজের হিসাব রাখা হয়নি
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-muted">
-                  আজ থেকে ৫ ওয়াক্তের হিসাব শুরু করুন—প্রতিটি দিন এখানে জমা হতে থাকবে।
+                  আজ থেকে ৫ ওয়াক্তের হিসাব শুরু করুন। প্রতিদিনের হিসাব এখানে যোগ হবে।
                 </p>
                 <Link href="/dashboard" className="button button-primary mt-3.5 whitespace-nowrap">
                   আজকের হিসাব শুরু করুন
@@ -278,11 +294,24 @@ export default function ProgressPage() {
                 <CategoryBreakdownCard categoryStats={data.categoryStats} />
               </div>
             )}
-            {leaderboard && leaderboard.totalParticipants > 0 && (
+            {leaderboard && leaderboard.totalParticipants > 0 ? (
               <div className="lg:col-span-3">
                 <LeaderboardCard leaderboard={leaderboard} />
               </div>
-            )}
+            ) : leaderboardError ? (
+              <div className="surface flex flex-wrap items-center justify-between gap-3 p-5 lg:col-span-3">
+                <p className="text-sm text-muted">
+                  লিডারবোর্ড এই মুহূর্তে লোড করা যায়নি।
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setRetryCount((count) => count + 1)}
+                  className="button button-secondary"
+                >
+                  আবার চেষ্টা করুন
+                </button>
+              </div>
+            ) : null}
           </div>
         </>
       )}

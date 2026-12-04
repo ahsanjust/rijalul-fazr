@@ -1,12 +1,14 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Lock,
   Mail,
   UserRound,
@@ -33,6 +35,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [gender, setGender] = useState<Gender>("male");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -40,13 +43,29 @@ export default function LoginPage() {
 
   const configured = isSupabaseConfigured();
 
+  useEffect(() => {
+    const err = new URLSearchParams(window.location.search).get("error");
+    if (err !== "oauth") return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) {
+        setErrorMsg(
+          "Google লগইন সম্পন্ন হয়নি। আবার চেষ্টা করুন অথবা ইমেইল দিয়ে প্রবেশ করুন।"
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   async function handleGoogleLogin() {
     setErrorMsg(null);
     setInfoMsg(null);
 
     const supabase = createClient();
     if (!supabase) {
-      setErrorMsg("লগইন সেবা সাময়িকভাবে অনুপলব্ধ। কিছুক্ষণ পর আবার চেষ্টা করুন।");
+      setErrorMsg("এই মুহূর্তে লগইন করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।");
       return;
     }
 
@@ -59,7 +78,7 @@ export default function LoginPage() {
       });
       if (error) {
         setErrorMsg(
-          "Google লগইন এখনো চালু করা হয়নি অথবা ব্যর্থ হয়েছে। অনুগ্রহ করে ইমেইল দিয়ে প্রবেশ করুন।"
+          "Google লগইন এই মুহূর্তে কাজ করছে না। ইমেইল দিয়ে প্রবেশ করুন।"
         );
         setGoogleLoading(false);
       }
@@ -76,7 +95,7 @@ export default function LoginPage() {
 
     const supabase = createClient();
     if (!supabase) {
-      setErrorMsg("লগইন সেবা সাময়িকভাবে অনুপলব্ধ। কিছুক্ষণ পর আবার চেষ্টা করুন।");
+      setErrorMsg("এই মুহূর্তে লগইন করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।");
       return;
     }
 
@@ -121,7 +140,7 @@ export default function LoginPage() {
           return;
         }
         setInfoMsg(
-          "আপনার ইমেইলে একটি পাসওয়ার্ড সেট/রিসেট লিংক পাঠানো হয়েছে! লিংকটিতে ক্লিক করলেই আপনি নতুন পাসওয়ার্ড সেট করতে পারবেন।"
+          "ইমেইলে পাসওয়ার্ড সেট করার লিংক পাঠানো হয়েছে। লিংকটি খুলে নতুন পাসওয়ার্ড দিন।"
         );
       } else {
         const { data, error } = await supabase.auth.signUp({
@@ -138,7 +157,7 @@ export default function LoginPage() {
           const msg = (error.message || "").toLowerCase();
           if (msg.includes("already") || msg.includes("registered")) {
             setErrorMsg(
-              "এই ইমেইল দিয়ে ইতিমধ্যেই অ্যাকাউন্ট (অথবা গুগল লগইন) খোলা আছে। 'গুগল দিয়ে প্রবেশ করুন' চাপুন অথবা নিচ থেকে পাসওয়ার্ড সেট/রিসেট করুন।"
+              "এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। উপরের ‘Google দিয়ে দ্রুত প্রবেশ করুন’ বাটনে চাপুন অথবা নিচ থেকে পাসওয়ার্ড সেট করুন।"
             );
           } else {
             setErrorMsg(error.message || "অ্যাকাউন্ট তৈরি করা যায়নি।");
@@ -151,7 +170,7 @@ export default function LoginPage() {
           data.user.identities.length === 0
         ) {
           setErrorMsg(
-            "এই ইমেইলটি আগে থেকেই নিবন্ধিত (সম্ভবত গুগল দিয়ে)। 'গুগল দিয়ে প্রবেশ করুন' চাপুন অথবা নিচ থেকে পাসওয়ার্ড সেট/রিসেট করুন।"
+            "এই ইমেইলটি আগে থেকেই নিবন্ধিত। উপরের ‘Google দিয়ে দ্রুত প্রবেশ করুন’ বাটনে চাপুন অথবা পাসওয়ার্ড সেট করুন।"
           );
           return;
         }
@@ -161,7 +180,7 @@ export default function LoginPage() {
           router.refresh();
         } else {
           setInfoMsg(
-            "অ্যাকাউন্ট তৈরি হয়েছে! আপনার ইমেইলে পাঠানো যাচাইকরণ লিংকে ক্লিক করে অ্যাকাউন্ট নিশ্চিত করুন, এরপর লগইন করুন।"
+            "অ্যাকাউন্ট তৈরি হয়েছে। ইমেইলে পাঠানো যাচাইকরণ লিংকে ক্লিক করে অ্যাকাউন্ট নিশ্চিত করুন, এরপর লগইন করুন।"
           );
         }
       }
@@ -177,7 +196,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-canvas pb-12">
+    <div className="relative min-h-dvh bg-canvas pb-12">
       <div className="app-ambient" aria-hidden="true" />
       <div className="relative z-[1]">
       <header className="border-b border-border bg-canvas px-4">
@@ -200,7 +219,11 @@ export default function LoginPage() {
               <span>JUST IKSS · ব্যক্তিগত হিসাব</span>
             </p>
             <h1 className="page-title mt-1">
-              {mode === "signup" ? "অ্যাকাউন্ট খুলুন" : mode === "reset" ? "পাসওয়ার্ড সেট করুন" : "স্বাগতম"}
+              {mode === "signup"
+                ? "অ্যাকাউন্ট খুলুন"
+                : mode === "reset"
+                  ? "পাসওয়ার্ড সেট করুন"
+                  : "আসসালামু আলাইকুম"}
             </h1>
             <p className="mt-2 text-base text-muted">
               আপনার নামাজ ও আমলের হিসাব ব্যক্তিগত অ্যাকাউন্টে সংরক্ষণ করুন।
@@ -245,14 +268,16 @@ export default function LoginPage() {
           </div>
 
           {/* Mode Switcher */}
-          <div className="segmented-rail mb-6 grid w-full grid-cols-2" aria-label="অ্যাকাউন্ট মোড">
-            <button type="button" onClick={() => switchMode("login")} aria-pressed={mode === "login"} className="segmented-tab">
-              লগইন করুন
-            </button>
-            <button type="button" onClick={() => switchMode("signup")} aria-pressed={mode === "signup"} className="segmented-tab">
-              নতুন অ্যাকাউন্ট
-            </button>
-          </div>
+          {mode !== "reset" && (
+            <div className="segmented-rail mb-6 grid w-full grid-cols-2" aria-label="অ্যাকাউন্ট মোড">
+              <button type="button" onClick={() => switchMode("login")} aria-pressed={mode === "login"} className="segmented-tab">
+                লগইন করুন
+              </button>
+              <button type="button" onClick={() => switchMode("signup")} aria-pressed={mode === "signup"} className="segmented-tab">
+                নতুন অ্যাকাউন্ট
+              </button>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === "signup" && (
@@ -331,15 +356,28 @@ export default function LoginPage() {
                   <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted" aria-hidden="true" />
                   <input
                     id="password"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     autoComplete={mode === "signup" ? "new-password" : "current-password"}
                     required
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
-                    className="rf-input py-2.5 pl-10 pr-4"
+                    className="rf-input py-2.5 pl-10 pr-11"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
+                    aria-pressed={showPassword}
+                    className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted hover:text-text"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
                 </div>
               </div>
             )}
@@ -347,14 +385,14 @@ export default function LoginPage() {
             {mode === "reset" && (
               <div className="notice notice-info border-accent-line bg-accent-soft text-sm leading-relaxed text-text">
                 <p>
-                  আগে গুগল দিয়ে লগইন করে থাকলে বা পাসওয়ার্ড ভুলে গেলে আপনার ইমেইল দিন—আমরা পাসওয়ার্ড সেট করার লিংক পাঠিয়ে দেব।
+                  আগে Google দিয়ে লগইন করে থাকলে বা পাসওয়ার্ড ভুলে গেলে আপনার ইমেইল দিন—আমরা পাসওয়ার্ড সেট করার লিংক পাঠিয়ে দেব।
                 </p>
                 <button
                   type="button"
                   onClick={() => switchMode("login")}
                   className="mt-2 font-semibold text-accent underline"
                 >
-                  ← পাসওয়ার্ড দিয়ে লগইনে ফিরুন
+                  ← পাসওয়ার্ড দিয়ে লগইনে ফিরে যান
                 </button>
               </div>
             )}
