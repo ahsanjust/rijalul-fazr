@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  FileText,
   Flame,
   Home,
   LogOut,
@@ -41,6 +42,13 @@ import {
   PRAYER_STATUS_LABELS,
 } from "@/types/amal";
 import { AdminUserDetailModal } from "@/components/admin/AdminUserDetailModal";
+import {
+  buildAdminPdfReportHtml,
+  getSavedReportLanguage,
+  printReportHtml,
+  saveReportLanguage,
+  type ReportLanguage,
+} from "@/lib/pdfReport";
 
 type FilterMode =
   | "all"
@@ -64,6 +72,9 @@ export function AdminDashboardView() {
   const [filter, setFilter] = useState<FilterMode>("all");
   const [sortBy, setSortBy] = useState<SortMode>("total");
   const [selectedUser, setSelectedUser] = useState<AdminUserStat | null>(null);
+  const [reportLang, setReportLang] = useState<ReportLanguage>(() =>
+    getSavedReportLanguage()
+  );
 
   const loadStats = useCallback(async (targetMonth: string, isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -252,6 +263,21 @@ export function AdminDashboardView() {
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
+  function handleChangeReportLang(nextLang: ReportLanguage) {
+    setReportLang(nextLang);
+    saveReportLanguage(nextLang);
+  }
+
+  function handleExportPdf() {
+    if (!data || filteredUsers.length === 0) return;
+    const html = buildAdminPdfReportHtml({
+      data,
+      users: filteredUsers,
+      lang: reportLang,
+    });
+    printReportHtml(html, `rijalul-fazr-admin-${data.month}-${reportLang}`);
+  }
+
   return (
     <div className="relative min-h-screen bg-canvas pb-12 sm:pb-16">
       <div className="app-ambient" aria-hidden="true" />
@@ -268,9 +294,32 @@ export function AdminDashboardView() {
               <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />রিফ্রেশ
             </button>
             {data && data.users.length > 0 && (
-              <button type="button" onClick={handleExportCsv} className="button button-secondary">
-                <Download className="h-4 w-4" aria-hidden="true" />রিপোর্ট ডাউনলোড
-              </button>
+              <>
+                <button type="button" onClick={handleExportCsv} className="button button-secondary">
+                  <Download className="h-4 w-4" aria-hidden="true" />CSV ডাউনলোড
+                </button>
+                <div className="inline-flex items-center rounded-lg border border-border bg-surface p-0.5" role="group" aria-label="রিপোর্টের ভাষা">
+                  <button
+                    type="button"
+                    aria-pressed={reportLang === "bn"}
+                    onClick={() => handleChangeReportLang("bn")}
+                    className={`min-h-9 rounded-md px-2.5 text-xs font-semibold transition-colors ${reportLang === "bn" ? "bg-accent text-white" : "text-muted hover:text-text"}`}
+                  >
+                    বাংলা
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={reportLang === "en"}
+                    onClick={() => handleChangeReportLang("en")}
+                    className={`min-h-9 rounded-md px-2.5 text-xs font-semibold transition-colors ${reportLang === "en" ? "bg-accent text-white" : "text-muted hover:text-text"}`}
+                  >
+                    EN
+                  </button>
+                </div>
+                <button type="button" onClick={handleExportPdf} className="button button-secondary">
+                  <FileText className="h-4 w-4" aria-hidden="true" />PDF রিপোর্ট
+                </button>
+              </>
             )}
             <div className="segmented-rail" aria-label="মাস নির্বাচন">
               {(() => {

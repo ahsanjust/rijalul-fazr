@@ -7,6 +7,7 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  FileText,
   RefreshCw,
   WifiOff,
 } from "lucide-react";
@@ -30,10 +31,18 @@ import {
 } from "@/lib/clientCache";
 import {
   readOfflineAnalyticsSnapshot,
+  readOfflineDailySnapshot,
   readOfflineLeaderboardSnapshot,
   saveOfflineAnalyticsSnapshot,
   saveOfflineLeaderboardSnapshot,
 } from "@/lib/offlineSnapshot";
+import {
+  buildPersonalPdfReportHtml,
+  getSavedReportLanguage,
+  printReportHtml,
+  saveReportLanguage,
+  type ReportLanguage,
+} from "@/lib/pdfReport";
 import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
 import type { LeaderboardResponse } from "@/lib/leaderboard";
 
@@ -66,6 +75,9 @@ export default function ProgressPage() {
   );
   const [leaderboardError, setLeaderboardError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+  const [reportLang, setReportLang] = useState<ReportLanguage>(() =>
+    getSavedReportLanguage()
+  );
 
   const prefetchedRef = useRef<Set<string>>(new Set());
   const dataMonthRef = useRef<string>(boot.data?.month ?? "");
@@ -266,6 +278,25 @@ export default function ProgressPage() {
     }
   }, []);
 
+  const handleChangeReportLang = useCallback((nextLang: ReportLanguage) => {
+    setReportLang(nextLang);
+    saveReportLanguage(nextLang);
+  }, []);
+
+  const handleExportPersonalPdf = useCallback(() => {
+    if (!data) return;
+    const cachedName =
+      getCache<{ userName?: string }>("daily:meta")?.data?.userName ??
+      readOfflineDailySnapshot()?.userName ??
+      "";
+    const html = buildPersonalPdfReportHtml({
+      data,
+      lang: reportLang,
+      userName: cachedName,
+    });
+    printReportHtml(html, `rijalul-fazr-personal-${data.month}-${reportLang}`);
+  }, [data, reportLang]);
+
   const currentMonth = data?.todayStr ? data.todayStr.slice(0, 7) : "";
   const { minMonth, maxMonth } = currentMonth
     ? getAllowedMonthRange(currentMonth)
@@ -322,6 +353,40 @@ export default function ProgressPage() {
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
           </button>
         </div>
+        {data && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              className="inline-flex items-center rounded-lg border border-border bg-surface p-0.5"
+              role="group"
+              aria-label="রিপোর্টের ভাষা"
+            >
+              <button
+                type="button"
+                aria-pressed={reportLang === "bn"}
+                onClick={() => handleChangeReportLang("bn")}
+                className={`min-h-9 rounded-md px-2.5 text-xs font-semibold transition-colors ${reportLang === "bn" ? "bg-accent text-white" : "text-muted hover:text-text"}`}
+              >
+                বাংলা
+              </button>
+              <button
+                type="button"
+                aria-pressed={reportLang === "en"}
+                onClick={() => handleChangeReportLang("en")}
+                className={`min-h-9 rounded-md px-2.5 text-xs font-semibold transition-colors ${reportLang === "en" ? "bg-accent text-white" : "text-muted hover:text-text"}`}
+              >
+                EN
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={handleExportPersonalPdf}
+              className="button button-secondary"
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              PDF রিপোর্ট
+            </button>
+          </div>
+        )}
       </header>
 
       {loadError && (
