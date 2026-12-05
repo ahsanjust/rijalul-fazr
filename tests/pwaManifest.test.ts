@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import manifest from "@/app/manifest";
+import { buildBrandIconResponse } from "@/lib/pwaIcon";
 
 // `npm test` always runs from the package root (the TS loader relies on it too).
 const projectRoot = process.cwd();
@@ -60,6 +61,9 @@ test("service worker ships logout cache clearing for authenticated pages", () =>
   const sw = readProjectFile("public/sw.js");
 
   assert.ok(sw.includes("CLEAR_USER_CACHE"));
+  assert.ok(sw.includes("WARM_DASHBOARD_ROUTES"));
+  assert.ok(sw.includes("/dashboard/progress"));
+  assert.ok(sw.includes("/dashboard/me"));
   assert.ok(sw.includes("rf-pages-v1"));
   assert.ok(sw.includes("rf-static-v1"));
   assert.ok(sw.includes("/offline.html"));
@@ -100,4 +104,19 @@ test("asset links file is valid TWA JSON for the Android package", () => {
     typeof statement.target.sha256_cert_fingerprints[0],
     "string"
   );
+});
+
+test("brand icon responses serve valid PNG binaries for 192, 512, and maskable", async () => {
+  const PNG_SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+  for (const res of [
+    buildBrandIconResponse(192),
+    buildBrandIconResponse(512),
+    buildBrandIconResponse(512, { maskable: true }),
+  ]) {
+    assert.equal(res.headers.get("Content-Type"), "image/png");
+    const buf = Buffer.from(await res.arrayBuffer());
+    assert.ok(buf.length > 1000, "icon PNG should not be empty");
+    assert.deepEqual(buf.subarray(0, 8), PNG_SIG);
+  }
 });

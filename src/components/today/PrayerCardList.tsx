@@ -37,7 +37,7 @@ import { AmalReaderModal } from "@/components/today/AmalReaderModal";
 import { SurahReaderModal } from "@/components/today/SurahReaderModal";
 import { CustomAmalCard } from "@/components/today/CustomAmalCard";
 
-type SectionFilter = "all" | "salah" | "extras" | "azkar";
+type SectionFilter = "all" | "salah" | "extras" | "surah" | "azkar";
 
 interface ReaderPromptRowProps {
   labelBn: string;
@@ -284,6 +284,7 @@ export const PrayerCardList = memo(function PrayerCardList({
 
   const showSalah = sectionFilter === "all" || sectionFilter === "salah";
   const showExtras = sectionFilter === "all" || sectionFilter === "extras";
+  const showSurahs = sectionFilter === "all" || sectionFilter === "surah";
   const showAzkar = sectionFilter === "all" || sectionFilter === "azkar";
 
   return (
@@ -300,7 +301,7 @@ export const PrayerCardList = memo(function PrayerCardList({
           </div>
 
           <div
-            className="segmented-rail grid w-full grid-cols-4 lg:grid-cols-2 lg:gap-1 lg:rounded-[14px] lg:p-1"
+            className="segmented-rail grid w-full grid-cols-5 lg:grid-cols-2 lg:gap-1 lg:rounded-[14px] lg:p-1"
             role="group"
             aria-label="আমলের বিভাগ"
           >
@@ -309,6 +310,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                 { id: "all", label: "সব" },
                 { id: "salah", label: "নামাজ" },
                 { id: "extras", label: "নফল" },
+                { id: "surah", label: "সূরা" },
                 { id: "azkar", label: "জিকির" },
               ] as const
             ).map((tab) => (
@@ -317,7 +319,9 @@ export const PrayerCardList = memo(function PrayerCardList({
                 type="button"
                 onClick={() => setSectionFilter(tab.id)}
                 aria-pressed={sectionFilter === tab.id}
-                className="segmented-tab text-[12px] lg:min-h-[36px] lg:rounded-[10px] lg:px-2"
+                className={`segmented-tab px-1.5 text-[12px] lg:min-h-[36px] lg:rounded-[10px] lg:px-2 ${
+                  tab.id === "all" ? "lg:col-span-2" : ""
+                }`}
               >
                 {tab.label}
               </button>
@@ -872,6 +876,31 @@ export const PrayerCardList = memo(function PrayerCardList({
                       </SmoothCollapse>
                     )}
                   </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Featured Surahs Chapter */}
+        {showSurahs && (
+          <section className="hairline-chapter">
+            <p className="eyebrow">
+              <span className="eyebrow-rule" aria-hidden="true" />
+              <span>প্রতিদিনের বিশেষ তিলাওয়াত</span>
+            </p>
+            <h2 className="section-title">ফজিলতপূর্ণ সূরাসমূহ</h2>
+            <div className="mt-4">
+              {(["yasin", "waqiah", "mulk"] as const).map((key) => {
+                const surah = SURAH_COLLECTION[key];
+                return (
+                  <ReaderPromptRow
+                    key={key}
+                    labelBn={`${surah.nameBn} (${surah.prayerBn} · ${toBanglaNumber(
+                      surah.totalAyahs
+                    )} আয়াত)`}
+                    onRead={() => setActiveSurah(key)}
+                  />
                 );
               })}
             </div>

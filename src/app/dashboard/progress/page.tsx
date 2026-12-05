@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  WifiOff,
+} from "lucide-react";
 import {
   formatBanglaMonthYear,
   getAllowedMonthRange,
@@ -21,6 +28,12 @@ import {
   hasCache,
   setCache,
 } from "@/lib/clientCache";
+import {
+  readOfflineAnalyticsSnapshot,
+  readOfflineLeaderboardSnapshot,
+  saveOfflineAnalyticsSnapshot,
+  saveOfflineLeaderboardSnapshot,
+} from "@/lib/offlineSnapshot";
 import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
 import type { LeaderboardResponse } from "@/lib/leaderboard";
 
@@ -46,13 +59,29 @@ export default function ProgressPage() {
   );
   const [loading, setLoading] = useState(!boot.data);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isOfflineNotice, setIsOfflineNotice] = useState(false);
+  const [leaderboardOffline, setLeaderboardOffline] = useState(false);
+  const [leaderboardCachedAt, setLeaderboardCachedAt] = useState<number | null>(
+    null
+  );
   const [leaderboardError, setLeaderboardError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
   const prefetchedRef = useRef<Set<string>>(new Set());
+  const dataMonthRef = useRef<string>(boot.data?.month ?? "");
+  const lbMonthRef = useRef<string>(boot.month);
+
+  useEffect(() => {
+    dataMonthRef.current = data?.month ?? "";
+  }, [data]);
+
+  useEffect(() => {
+    lbMonthRef.current = leaderboard?.month ?? "";
+  }, [leaderboard]);
 
   const prefetchMonth = useCallback(async (target: string) => {
     if (!target || prefetchedRef.current.has(target)) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     prefetchedRef.current.add(target);
     if (hasCache(`analytics:${target}`)) return;
 
@@ -63,16 +92,92 @@ export default function ProgressPage() {
       if (!res.ok) return;
       const json = (await res.json()) as AnalyticsApiResponse;
       setCache(`analytics:${target}`, json);
+      saveOfflineAnalyticsSnapshot(target, json);
     } catch {
       // Prefetch is best-effort only.
     }
   }, []);
 
   useEffect(() => {
+    const handleOnline = () => {
+      setRetryCount((count) => count + 1);
+    };
+    const handleOffline = () => {
+      setIsOfflineNotice(true);
+    };
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  useEffect(() => {
     let active = true;
+
+    function applyOfflineAnalyticsFallback(targetMonth: string): string {
+      const snap = readOfflineAnalyticsSnapshot(targetMonth || undefined);
+      if (snap) {
+        setData(snap.data);
+        if (!targetMonth && snap.data.month) {
+          setMonth(snap.data.month);
+        }
+        setIsOfflineNotice(true);
+        setLoadError(null);
+        return snap.data.month;
+      }
+
+      if (dataMonthRef.current && (!targetMonth || dataMonthRef.current === targetMonth)) {
+        setIsOfflineNotice(true);
+        setLoadError(null);
+        return dataMonthRef.current;
+      }
+
+      setLoadError(
+        "অগ্রগতির তথ্য লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"
+      );
+      return targetMonth;
+    }
+
+    function applyOfflineLeaderboardFallback(targetMonth: string): void {
+      const snap =
+        readOfflineLeaderboardSnapshot(targetMonth || undefined) ??
+        (!targetMonth ? readOfflineLeaderboardSnapshot() : null);
+
+      if (snap) {
+        setLeaderboard(snap.data);
+        setLeaderboardOffline(true);
+        setLeaderboardCachedAt(snap.savedAt || null);
+        setLeaderboardError(false);
+        return;
+      }
+
+      if (lbMonthRef.current && (!targetMonth || lbMonthRef.current === targetMonth)) {
+        setLeaderboardOffline(true);
+        setLeaderboardError(false);
+        return;
+      }
+
+      setLeaderboard(null);
+      setLeaderboardOffline(false);
+      setLeaderboardCachedAt(null);
+      setLeaderboardError(true);
+    }
 
     async function load() {
       setLoadError(null);
+
+      // Hydrate cached offline snapshots immediately so cold offline starts paint right away.
+      const offlineNow =
+        typeof navigator !== "undefined" && navigator.onLine === false;
+      if (offlineNow) {
+        const resolvedMonth = applyOfflineAnalyticsFallback(month);
+        applyOfflineLeaderboardFallback(resolvedMonth);
+        if (active) setLoading(false);
+        return;
+      }
+
       try {
         const query = month ? `?month=${month}` : "";
         const [res, lbRes] = await Promise.all([
@@ -81,39 +186,50 @@ export default function ProgressPage() {
             () => null
           ),
         ]);
-        if (!res.ok) {
-          if (active) setLoadError("অগ্রগতির তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।");
-          return;
-        }
 
-        const json = (await res.json()) as AnalyticsApiResponse;
         if (!active) return;
 
-        setCache(`analytics:${json.month}`, json);
-        setCache(LAST_MONTH_KEY, json.month);
-        setData(json);
-        if (!month) setMonth(json.month);
+        let resolvedMonth = month;
+        if (!res.ok) {
+          resolvedMonth = applyOfflineAnalyticsFallback(month);
+        } else {
+          const json = (await res.json()) as AnalyticsApiResponse;
+          if (!active) return;
+
+          resolvedMonth = json.month;
+          setCache(`analytics:${json.month}`, json);
+          setCache(LAST_MONTH_KEY, json.month);
+          saveOfflineAnalyticsSnapshot(json.month, json);
+          setData(json);
+          setIsOfflineNotice(false);
+          if (!month) setMonth(json.month);
+
+          // Warm the previous month (within allowed range) so "<" navigation is instant.
+          const currentMonth = json.todayStr.slice(0, 7);
+          const { minMonth } = getAllowedMonthRange(currentMonth);
+          const prevMonth = shiftMonthString(json.month, -1);
+          if (prevMonth >= minMonth) {
+            void prefetchMonth(prevMonth);
+          }
+        }
 
         if (lbRes && lbRes.ok) {
           const lbJson = (await lbRes.json()) as LeaderboardResponse;
           if (active) {
             setCache(`leaderboard:${lbJson.month}`, lbJson);
+            saveOfflineLeaderboardSnapshot(lbJson.month, lbJson);
             setLeaderboard(lbJson);
+            setLeaderboardOffline(false);
+            setLeaderboardCachedAt(Date.now());
             setLeaderboardError(false);
           }
         } else if (active) {
-          setLeaderboardError(true);
-        }
-
-        // Warm the previous month (within allowed range) so "<" navigation is instant.
-        const currentMonth = json.todayStr.slice(0, 7);
-        const { minMonth } = getAllowedMonthRange(currentMonth);
-        const prevMonth = shiftMonthString(json.month, -1);
-        if (prevMonth >= minMonth) {
-          void prefetchMonth(prevMonth);
+          applyOfflineLeaderboardFallback(resolvedMonth);
         }
       } catch {
-        if (active) setLoadError("অগ্রগতির তথ্য লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
+        if (!active) return;
+        const resolvedMonth = applyOfflineAnalyticsFallback(month);
+        applyOfflineLeaderboardFallback(resolvedMonth);
       } finally {
         if (active) setLoading(false);
       }
@@ -126,10 +242,22 @@ export default function ProgressPage() {
   }, [month, prefetchMonth, retryCount]);
 
   const goToMonth = useCallback((next: string) => {
-    const cached = getCache<AnalyticsApiResponse>(`analytics:${next}`)?.data;
-    const cachedLb = getCache<LeaderboardResponse>(`leaderboard:${next}`)?.data;
+    const cached =
+      getCache<AnalyticsApiResponse>(`analytics:${next}`)?.data ??
+      readOfflineAnalyticsSnapshot(next)?.data;
+    const cachedLbEntry = getCache<LeaderboardResponse>(`leaderboard:${next}`);
+    const offlineLbEntry = readOfflineLeaderboardSnapshot(next);
+    const cachedLb = cachedLbEntry?.data ?? offlineLbEntry?.data ?? null;
+
     setMonth(next);
-    if (cachedLb) setLeaderboard(cachedLb);
+    if (cachedLb) {
+      setLeaderboard(cachedLb);
+      setLeaderboardOffline(!cachedLbEntry);
+      setLeaderboardCachedAt(
+        cachedLbEntry?.updatedAt ?? offlineLbEntry?.savedAt ?? null
+      );
+      setLeaderboardError(false);
+    }
     if (cached) {
       setData(cached);
       setLoading(false);
@@ -210,6 +338,34 @@ export default function ProgressPage() {
             আবার চেষ্টা করুন
           </button>
         </InlineNotice>
+      )}
+
+      {isOfflineNotice && !loadError && (
+        <div
+          role="status"
+          className="notice notice-warning flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <WifiOff
+              className="h-4 w-4 shrink-0 text-warning"
+              aria-hidden="true"
+            />
+            <p className="text-sm text-text">
+              অফলাইন মোডে আছেন — সর্বশেষ সংরক্ষিত অগ্রগতি দেখানো হচ্ছে।
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setRetryCount((count) => count + 1);
+            }}
+            className="action-pill shrink-0"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            রিফ্রেশ করুন
+          </button>
+        </div>
       )}
 
       {loading || !data ? (
@@ -296,7 +452,11 @@ export default function ProgressPage() {
             )}
             {leaderboard && leaderboard.totalParticipants > 0 ? (
               <div className="lg:col-span-3">
-                <LeaderboardCard leaderboard={leaderboard} />
+                <LeaderboardCard
+                  leaderboard={leaderboard}
+                  isOfflineCached={leaderboardOffline}
+                  cachedAt={leaderboardCachedAt}
+                />
               </div>
             ) : leaderboardError ? (
               <div className="surface flex flex-wrap items-center justify-between gap-3 p-5 lg:col-span-3">

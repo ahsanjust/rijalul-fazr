@@ -1,13 +1,22 @@
+import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
+import type { ProfileLifetimeSummary } from "@/app/api/profile/route";
 import { DEFAULT_CAMPAIGN_DAYS } from "@/lib/campaign";
+import type { LeaderboardResponse } from "@/lib/leaderboard";
 import {
   createEmptyPrayerLog,
   type DailyPrayerLog,
   type Gender,
+  type UserProfile,
 } from "@/types/amal";
 
 const KEY_PREFIX = "rf_offline_snapshot";
 const META_KEY = `${KEY_PREFIX}:meta`;
 const DAY_KEY_PREFIX = `${KEY_PREFIX}:day:`;
+const PROFILE_KEY = `${KEY_PREFIX}:profile`;
+const ANALYTICS_KEY_PREFIX = `${KEY_PREFIX}:analytics:`;
+const ANALYTICS_LAST_MONTH_KEY = `${KEY_PREFIX}:analytics_last_month`;
+const LEADERBOARD_KEY_PREFIX = `${KEY_PREFIX}:leaderboard:`;
+const LEADERBOARD_LAST_MONTH_KEY = `${KEY_PREFIX}:leaderboard_last_month`;
 
 /**
  * Storage access throws in private browsing / full quarantined profiles, so
@@ -124,6 +133,174 @@ export function readOfflineDailySnapshot(
   } catch {
     return null;
   }
+}
+
+export interface OfflineTimedEntry<T> {
+  data: T;
+  savedAt: number;
+}
+
+export interface OfflineProfileSnapshot {
+  profile: UserProfile;
+  email: string;
+  summary: ProfileLifetimeSummary;
+  savedAt: number;
+}
+
+function writeTimedEntry<T>(
+  keyPrefix: string,
+  lastMonthKey: string,
+  month: string,
+  data: T
+): void {
+  const store = getStorage();
+  if (!store || !month) return;
+
+  try {
+    const entry: OfflineTimedEntry<T> = {
+      data,
+      savedAt: Date.now(),
+    };
+    store.setItem(`${keyPrefix}${month}`, JSON.stringify(entry));
+    store.setItem(lastMonthKey, month);
+  } catch {
+    // Quota limits or blocked storage must never break the page.
+  }
+}
+
+function readTimedEntry<T>(
+  keyPrefix: string,
+  lastMonthKey: string,
+  month?: string
+): OfflineTimedEntry<T> | null {
+  const store = getStorage();
+  if (!store) return null;
+
+  try {
+    const targetMonth = month || store.getItem(lastMonthKey) || "";
+    if (!targetMonth) return null;
+
+    const raw = store.getItem(`${keyPrefix}${targetMonth}`);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw) as Partial<OfflineTimedEntry<T>> | null;
+    if (!parsed || typeof parsed !== "object" || !parsed.data) return null;
+
+    return {
+      data: parsed.data,
+      savedAt: typeof parsed.savedAt === "number" ? parsed.savedAt : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Persists the signed-in user's profile and lifetime summary so the "আমি" tab
+ * opens seamlessly offline on cold starts as well as mid-session disconnects.
+ */
+export function saveOfflineProfileSnapshot(payload: {
+  profile: UserProfile;
+  email: string;
+  summary: ProfileLifetimeSummary;
+}): void {
+  const store = getStorage();
+  if (!store || !payload.profile) return;
+
+  try {
+    const entry: OfflineProfileSnapshot = {
+      profile: payload.profile,
+      email: payload.email ?? "",
+      summary: payload.summary,
+      savedAt: Date.now(),
+    };
+    store.setItem(PROFILE_KEY, JSON.stringify(entry));
+  } catch {
+    // Ignore storage quota / private mode failures.
+  }
+}
+
+/**
+ * Reads the persisted profile snapshot, or returns null if none exists.
+ */
+export function readOfflineProfileSnapshot(): OfflineProfileSnapshot | null {
+  const store = getStorage();
+  if (!store) return null;
+
+  try {
+    const raw = store.getItem(PROFILE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<OfflineProfileSnapshot> | null;
+    if (!parsed || typeof parsed !== "object" || !parsed.profile) return null;
+
+    return {
+      profile: parsed.profile,
+      email: typeof parsed.email === "string" ? parsed.email : "",
+      summary: parsed.summary ?? {
+        totalLoggedDays: 0,
+        totalPoints: 0,
+        totalFullDays: 0,
+        totalFajrDays: 0,
+        bestFajrStreak: 0,
+      },
+      savedAt: typeof parsed.savedAt === "number" ? parsed.savedAt : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Persists monthly analytics for offline viewing in "অগ্রগতি".
+ */
+export function saveOfflineAnalyticsSnapshot(
+  month: string,
+  data: AnalyticsApiResponse
+): void {
+  writeTimedEntry(ANALYTICS_KEY_PREFIX, ANALYTICS_LAST_MONTH_KEY, month, data);
+}
+
+/**
+ * Reads the persisted monthly analytics snapshot (or the most recently viewed month).
+ */
+export function readOfflineAnalyticsSnapshot(
+  month?: string
+): OfflineTimedEntry<AnalyticsApiResponse> | null {
+  return readTimedEntry<AnalyticsApiResponse>(
+    ANALYTICS_KEY_PREFIX,
+    ANALYTICS_LAST_MONTH_KEY,
+    month
+  );
+}
+
+/**
+ * Persists the last fetched leaderboard so offline users can still review
+ * the most recent online standings with an explicit stale notice.
+ */
+export function saveOfflineLeaderboardSnapshot(
+  month: string,
+  data: LeaderboardResponse
+): void {
+  writeTimedEntry(
+    LEADERBOARD_KEY_PREFIX,
+    LEADERBOARD_LAST_MONTH_KEY,
+    month,
+    data
+  );
+}
+
+/**
+ * Reads the persisted leaderboard snapshot for `month`, falling back to the
+ * last viewed month when `month` is omitted.
+ */
+export function readOfflineLeaderboardSnapshot(
+  month?: string
+): OfflineTimedEntry<LeaderboardResponse> | null {
+  return readTimedEntry<LeaderboardResponse>(
+    LEADERBOARD_KEY_PREFIX,
+    LEADERBOARD_LAST_MONTH_KEY,
+    month
+  );
 }
 
 /**

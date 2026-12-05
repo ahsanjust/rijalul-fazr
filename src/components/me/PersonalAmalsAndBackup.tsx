@@ -11,6 +11,7 @@ import {
   serializeCustomAmalsBackup,
   subscribeCustomAmals,
 } from "@/lib/customAmals";
+import { readOfflineAnalyticsSnapshot } from "@/lib/offlineSnapshot";
 import { toBanglaNumber } from "@/lib/scoring";
 import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
 
@@ -67,9 +68,24 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
     setExportingCsv(true);
     setBackupMsg(null);
     try {
-      const res = await fetch("/api/analytics", { cache: "no-store" });
-      if (!res.ok) throw new Error("রিপোর্ট তৈরি করা যায়নি।");
-      const json = (await res.json()) as AnalyticsApiResponse;
+      let json: AnalyticsApiResponse | null = null;
+      try {
+        const res = await fetch("/api/analytics", { cache: "no-store" });
+        if (res.ok) {
+          json = (await res.json()) as AnalyticsApiResponse;
+        }
+      } catch {
+        // Offline — fall back to the most recent cached monthly snapshot.
+      }
+
+      if (!json) {
+        json = readOfflineAnalyticsSnapshot()?.data ?? null;
+      }
+      if (!json) {
+        throw new Error(
+          "ইন্টারনেট না থাকায় রিপোর্ট তৈরি করা যায়নি। আগে 'অগ্রগতি' পাতা খুলুন বা অনলাইনে আসুন।"
+        );
+      }
 
       const headers = [
         "Date",

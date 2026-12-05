@@ -8,9 +8,17 @@ import {
 } from "@/lib/pendingLogs";
 import {
   clearOfflineDailySnapshots,
+  readOfflineAnalyticsSnapshot,
   readOfflineDailySnapshot,
+  readOfflineLeaderboardSnapshot,
+  readOfflineProfileSnapshot,
+  saveOfflineAnalyticsSnapshot,
   saveOfflineDailySnapshot,
+  saveOfflineLeaderboardSnapshot,
+  saveOfflineProfileSnapshot,
 } from "@/lib/offlineSnapshot";
+import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
+import type { LeaderboardResponse } from "@/lib/leaderboard";
 import { createEmptyPrayerLog, type DailyPrayerLog } from "@/types/amal";
 
 /** Minimal localStorage stand-in: the helpers only use the Storage surface. */
@@ -276,4 +284,96 @@ test("helpers are no-ops during server rendering (no window)", () => {
   writePendingLog("user-1", makeLog("2026-12-01"));
   assert.equal(listPendingLogs("user-1").length, 1);
   assert.equal(localStorageMock.length, 1);
+});
+
+test("profile, analytics, and leaderboard offline snapshots round-trip and clear on logout", () => {
+  saveOfflineProfileSnapshot({
+    profile: {
+      id: "user-1",
+      full_name: "আহসান",
+      gender: "male",
+      gender_locked: false,
+      fajr_goal_days: 30,
+      role: "member",
+      created_at: "2026-12-01T00:00:00Z",
+      updated_at: "2026-12-01T00:00:00Z",
+    },
+    email: "ahsan@example.com",
+    summary: {
+      totalLoggedDays: 5,
+      totalPoints: 200,
+      totalFullDays: 4,
+      totalFajrDays: 5,
+      bestFajrStreak: 5,
+    },
+  });
+
+  const analyticsSample = {
+    month: "2026-12",
+    todayStr: "2026-12-05",
+    days: [],
+    recentSevenDays: [],
+    waqtStats: [],
+    categoryStats: [],
+    loggedDaysCount: 5,
+    fullDaysCount: 4,
+    monthlyAveragePoints: 40,
+    monthlyAveragePercent: 89,
+    monthlyTotalPoints: 200,
+    monthlyQazaCount: 0,
+    currentFajrStreak: 5,
+    bestFajrStreak: 5,
+    fajrGoalDays: 30,
+    fajrCompletedInWindow: 5,
+    dayDetails: {},
+  } as unknown as AnalyticsApiResponse;
+
+  saveOfflineAnalyticsSnapshot("2026-12", analyticsSample);
+
+  const selfEntry: LeaderboardResponse["topEntries"][number] = {
+    rank: 1,
+    displayName: "আহসান",
+    gender: "male",
+    monthTotalPoints: 200,
+    monthAveragePoints: 40,
+    monthAverageScore: 89,
+    monthLoggedDays: 5,
+    monthFullDays: 4,
+    currentFajrStreak: 5,
+    isSelf: true,
+  };
+
+  const lbSample: LeaderboardResponse = {
+    month: "2026-12",
+    totalParticipants: 2,
+    myRank: 1,
+    topEntries: [selfEntry],
+    myEntry: selfEntry,
+  };
+
+  saveOfflineLeaderboardSnapshot("2026-12", lbSample);
+
+  const profileSnap = readOfflineProfileSnapshot();
+  assert.ok(profileSnap);
+  assert.equal(profileSnap.profile.full_name, "আহসান");
+  assert.equal(profileSnap.email, "ahsan@example.com");
+  assert.equal(profileSnap.summary.totalPoints, 200);
+
+  const analyticsSnap = readOfflineAnalyticsSnapshot();
+  assert.ok(analyticsSnap);
+  assert.equal(analyticsSnap.data.month, "2026-12");
+  assert.equal(analyticsSnap.data.monthlyTotalPoints, 200);
+
+  const lbSnap = readOfflineLeaderboardSnapshot();
+  assert.ok(lbSnap);
+  assert.equal(lbSnap.data.totalParticipants, 2);
+  assert.equal(lbSnap.data.myEntry?.rank, 1);
+  assert.ok(lbSnap.savedAt > 0);
+
+  // Logout wipes every snapshot key uniformly.
+  clearOfflineDailySnapshots();
+  assert.equal(readOfflineProfileSnapshot(), null);
+  assert.equal(readOfflineAnalyticsSnapshot("2026-12"), null);
+  assert.equal(readOfflineLeaderboardSnapshot("2026-12"), null);
+  assert.equal(localStorageMock.length, 0);
 });

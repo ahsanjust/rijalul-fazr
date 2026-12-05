@@ -1,18 +1,37 @@
 "use client";
 
 import { memo, useState } from "react";
-import { Award, Flame, Medal, Users } from "lucide-react";
+import { Award, Flame, Medal, Users, WifiOff } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
 import type { LeaderboardResponse } from "@/lib/leaderboard";
 
 interface LeaderboardCardProps {
   leaderboard: LeaderboardResponse | null;
+  isOfflineCached?: boolean;
+  cachedAt?: number | null;
+}
+
+function formatCachedTimeBn(timestamp?: number | null): string {
+  if (!timestamp || !Number.isFinite(timestamp)) return "";
+  try {
+    return new Date(timestamp).toLocaleString("bn-BD", {
+      timeZone: "Asia/Dhaka",
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
 }
 
 type GenderTab = "all" | "male" | "female";
 
 export const LeaderboardCard = memo(function LeaderboardCard({
   leaderboard,
+  isOfflineCached = false,
+  cachedAt = null,
 }: LeaderboardCardProps) {
   const [genderTab, setGenderTab] = useState<GenderTab>("all");
 
@@ -34,7 +53,15 @@ export const LeaderboardCard = memo(function LeaderboardCard({
             <span className="eyebrow-rule" aria-hidden="true" />
             <span>সদস্য: {toBanglaNumber(leaderboard.totalParticipants)} জন</span>
           </p>
-          <h2 className="section-title">রিজালুল-ফজর লিডারবোর্ড</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="section-title">রিজালুল-ফজর লিডারবোর্ড</h2>
+            {isOfflineCached && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-warning/35 bg-warning-bg px-2.5 py-0.5 text-[12px] font-semibold text-warning">
+                <WifiOff className="h-3 w-3" aria-hidden="true" />
+                অফলাইন কপি
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="segmented-rail self-start sm:self-auto" role="group" aria-label="বিভাগ ফিল্টার">
@@ -164,6 +191,26 @@ export const LeaderboardCard = memo(function LeaderboardCard({
         <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
         গোপনীয়তা রক্ষায় লিডারবোর্ডে অন্য সবার আসল নাম দেখানো হয় না।
       </p>
+
+      {isOfflineCached && (
+        <p
+          role="status"
+          className="mt-3 flex items-start gap-2 rounded-xl border border-warning/35 bg-warning-bg px-3.5 py-2.5 text-[13px] leading-relaxed text-text"
+        >
+          <WifiOff
+            className="mt-0.5 h-4 w-4 shrink-0 text-warning"
+            aria-hidden="true"
+          />
+          <span>
+            ইন্টারনেট সংযোগ না থাকায় সর্বশেষ অনলাইনে থাকা অবস্থার লিডারবোর্ড
+            দেখানো হচ্ছে (এটি আপডেটেড নয়)
+            {formatCachedTimeBn(cachedAt)
+              ? ` · সর্বশেষ আপডেট: ${formatCachedTimeBn(cachedAt)}`
+              : ""}
+            ।
+          </span>
+        </p>
+      )}
     </section>
   );
 });

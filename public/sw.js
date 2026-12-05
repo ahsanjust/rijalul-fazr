@@ -6,6 +6,11 @@ const PAGE_CACHE = "rf-pages-v1";
 
 const OFFLINE_URL = "/offline.html";
 const DASHBOARD_URL = "/dashboard";
+const DASHBOARD_ROUTES = [
+  DASHBOARD_URL,
+  "/dashboard/progress",
+  "/dashboard/me",
+];
 
 // Strictly network-only paths: no caching, no offline HTML substitution.
 const NETWORK_ONLY_PREFIXES = ["/api/", "/auth/", "/login", "/admin"];
@@ -14,9 +19,11 @@ const NETWORK_ONLY_PREFIXES = ["/api/", "/auth/", "/login", "/admin"];
 const STATIC_ASSET_PREFIXES = [
   "/_next/static/",
   "/images/",
+  "/icons/",
   "/icon",
   "/icon-512",
   "/icon-maskable",
+  "/apple-icon",
 ];
 
 function isNetworkOnly(pathname) {
@@ -73,12 +80,61 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+function isDashboardRoute(pathname) {
+  return DASHBOARD_ROUTES.includes(pathname);
+}
+
+function getSafeFinalPath(response) {
+  try {
+    return new URL(response.url).pathname;
+  } catch {
+    return "";
+  }
+}
+
+function isSafeCacheableDashboardResponse(response, expectedPath) {
+  if (!(response && response.ok && !response.redirected)) return false;
+  const finalPath = getSafeFinalPath(response);
+  // CRITICAL: never cache a redirect (e.g. to /login) as an authenticated shell.
+  return expectedPath === DASHBOARD_URL
+    ? finalPath === DASHBOARD_URL
+    : finalPath === expectedPath;
+}
+
 // Logging out drops cached authenticated HTML so the next person using this
 // device can never cold-launch the previous user's dashboard.
 self.addEventListener("message", (event) => {
   const data = event.data;
-  if (!data || data.type !== "CLEAR_USER_CACHE") return;
-  event.waitUntil(caches.delete(PAGE_CACHE));
+  if (!data) return;
+
+  if (data.type === "CLEAR_USER_CACHE") {
+    event.waitUntil(caches.delete(PAGE_CACHE));
+    return;
+  }
+
+  if (data.type === "WARM_DASHBOARD_ROUTES") {
+    event.waitUntil(
+      (async () => {
+        const cache = await caches.open(PAGE_CACHE);
+        await Promise.all(
+          DASHBOARD_ROUTES.map(async (route) => {
+            try {
+              const existing = await cache.match(route);
+              if (existing) return;
+              const response = await fetch(route, {
+                credentials: "same-origin",
+              });
+              if (isSafeCacheableDashboardResponse(response, route)) {
+                await cache.put(route, response.clone());
+              }
+            } catch {
+              // Best-effort offline warming only.
+            }
+          })
+        );
+      })()
+    );
+  }
 });
 
 async function handleStaticAsset(request) {
@@ -93,27 +149,18 @@ async function handleStaticAsset(request) {
   return response;
 }
 
-async function handleDashboardNavigation(request) {
+async function handleDashboardNavigation(request, pathname) {
   try {
     const response = await fetch(request);
 
-    if (response && response.ok && !response.redirected) {
-      let finalPath = "";
-      try {
-        finalPath = new URL(response.url).pathname;
-      } catch {
-        finalPath = "";
-      }
-      // CRITICAL: never cache a redirect (e.g. to /login) as /dashboard.
-      if (finalPath === DASHBOARD_URL) {
-        const cache = await caches.open(PAGE_CACHE);
-        await cache.put(DASHBOARD_URL, response.clone());
-      }
+    if (isSafeCacheableDashboardResponse(response, pathname)) {
+      const cache = await caches.open(PAGE_CACHE);
+      await cache.put(pathname, response.clone());
     }
 
     return response;
   } catch (error) {
-    const cachedPage = await caches.match(DASHBOARD_URL, {
+    const cachedPage = await caches.match(pathname, {
       cacheName: PAGE_CACHE,
     });
     if (cachedPage) return cachedPage;
@@ -156,13 +203,13 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
-    if (url.pathname === DASHBOARD_URL) {
+    if (isDashboardRoute(url.pathname)) {
       // RSC payloads must never enter PAGE_CACHE; plain navigations only.
       if (isRscRequest(request, url)) {
         event.respondWith(handleOtherNavigation(request));
         return;
       }
-      event.respondWith(handleDashboardNavigation(request));
+      event.respondWith(handleDashboardNavigation(request, url.pathname));
       return;
     }
 

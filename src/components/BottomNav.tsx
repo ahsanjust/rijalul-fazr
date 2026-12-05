@@ -13,6 +13,24 @@ const NAV_ITEMS = [
   { href: "/dashboard/me", label: "আমি", icon: UserRound },
 ];
 
+let dashboardShellsWarmed = false;
+
+function warmDashboardShells(): void {
+  if (dashboardShellsWarmed) return;
+  if (typeof window === "undefined" || typeof navigator === "undefined") return;
+  if (navigator.onLine === false || !("serviceWorker" in navigator)) return;
+
+  dashboardShellsWarmed = true;
+  navigator.serviceWorker.ready
+    .then((registration) => {
+      const target = registration.active ?? navigator.serviceWorker.controller;
+      target?.postMessage({ type: "WARM_DASHBOARD_ROUTES" });
+    })
+    .catch(() => {
+      // Best-effort offline shell warming only.
+    });
+}
+
 function Brand() {
   return (
     <Link
@@ -62,6 +80,7 @@ export function DesktopTopNav() {
 
   useEffect(() => {
     for (const item of NAV_ITEMS) router.prefetch(item.href);
+    warmDashboardShells();
   }, [router]);
 
   return (
@@ -110,6 +129,7 @@ export function BottomNav() {
 
   useEffect(() => {
     for (const item of NAV_ITEMS) router.prefetch(item.href);
+    warmDashboardShells();
   }, [router]);
 
   return (

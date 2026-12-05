@@ -1,11 +1,12 @@
 "use client";
 
 import {
-  FormEvent,
   useCallback,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
+  type FormEvent,
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,10 +22,16 @@ import {
   RefreshCw,
   ShieldCheck,
   UserRound,
+  WifiOff,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getCache, invalidatePrefix, setCache } from "@/lib/clientCache";
-import { clearOfflineDailySnapshots } from "@/lib/offlineSnapshot";
+import {
+  clearOfflineDailySnapshots,
+  readOfflineDailySnapshot,
+  readOfflineProfileSnapshot,
+  saveOfflineProfileSnapshot,
+} from "@/lib/offlineSnapshot";
 import { toBanglaNumber } from "@/lib/scoring";
 import { PersonalAmalsAndBackup } from "@/components/me/PersonalAmalsAndBackup";
 import { InstallAndGuideCard } from "@/components/InstallAppCard";
@@ -155,6 +162,7 @@ export function ProfileView() {
 
   const [loading, setLoading] = useState(!boot);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isOfflineMode, setIsOfflineMode] = useState(false);
 
   const [email, setEmail] = useState(boot?.email ?? "");
   const [savedProfile, setSavedProfile] = useState<LoadedProfile | null>(() =>
@@ -179,6 +187,60 @@ export function ProfileView() {
   const [saved, setSaved] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
+  const hasProfileDataRef = useRef(Boolean(boot));
+  const aliveRef = useRef(true);
+
+  const applyProfileState = useCallback(
+    (
+      profile: UserProfile,
+      nextEmail: string,
+      nextSummary: ProfileLifetimeSummary
+    ) => {
+      hasProfileDataRef.current = true;
+      setSavedProfile(toLoadedProfile(profile));
+      setEmail(nextEmail);
+      setFullName(profile.full_name ?? "");
+      setGender(profile.gender === "female" ? "female" : "male");
+      setGoalDays(Number(profile.fajr_goal_days) || DEFAULT_GOAL);
+      setSummary(nextSummary);
+      setLoadError(null);
+      setLoading(false);
+    },
+    []
+  );
+
+  const hydrateFromOfflineStorage = useCallback((): boolean => {
+    const profileSnap = readOfflineProfileSnapshot();
+    if (profileSnap) {
+      applyProfileState(
+        profileSnap.profile,
+        profileSnap.email,
+        profileSnap.summary
+      );
+      return true;
+    }
+
+    // Even if the user never opened "আমি" while online, reuse the Today tab's
+    // saved user metadata so the Me tab still opens cleanly offline.
+    const dailySnap = readOfflineDailySnapshot();
+    if (dailySnap && (dailySnap.userId || dailySnap.userName)) {
+      const minimalProfile: UserProfile = {
+        id: dailySnap.userId || "local",
+        full_name: dailySnap.userName,
+        gender: dailySnap.gender,
+        gender_locked: false,
+        fajr_goal_days: dailySnap.fajrGoalDays || DEFAULT_GOAL,
+        role: "member",
+        created_at: "",
+        updated_at: "",
+      };
+      applyProfileState(minimalProfile, "", EMPTY_SUMMARY);
+      return true;
+    }
+
+    return false;
+  }, [applyProfileState]);
+
   const fetchProfileData = useCallback(async () => {
     const response = await fetch("/api/profile", { cache: "no-store" });
     const data = await response.json().catch(() => null);
@@ -189,68 +251,97 @@ export function ProfileView() {
       );
     }
 
+    if (!aliveRef.current) return;
+
     const profile = data.profile as UserProfile;
     const nextEmail = typeof data.email === "string" ? data.email : "";
-    const nextSummary = (data.summary as ProfileLifetimeSummary | undefined) ?? EMPTY_SUMMARY;
-    setSavedProfile(toLoadedProfile(profile));
-    setEmail(nextEmail);
-    setFullName(profile.full_name ?? "");
-    setGender(profile.gender === "female" ? "female" : "male");
-    setGoalDays(Number(profile.fajr_goal_days) || DEFAULT_GOAL);
-    setSummary(nextSummary);
-    setCache(PROFILE_CACHE_KEY, { profile, email: nextEmail, summary: nextSummary });
-  }, []);
+    const nextSummary =
+      (data.summary as ProfileLifetimeSummary | undefined) ?? EMPTY_SUMMARY;
+    applyProfileState(profile, nextEmail, nextSummary);
+    setIsOfflineMode(false);
+    setCache(PROFILE_CACHE_KEY, {
+      profile,
+      email: nextEmail,
+      summary: nextSummary,
+    });
+    saveOfflineProfileSnapshot({
+      profile,
+      email: nextEmail,
+      summary: nextSummary,
+    });
+  }, [applyProfileState]);
 
   const loadProfile = useCallback(async () => {
     setLoadError(null);
     try {
       await fetchProfileData();
     } catch (error) {
-      setLoadError(
-        error instanceof Error ? error.message : "প্রোফাইল লোড করা যায়নি।"
-      );
+      if (!aliveRef.current) return;
+      const hasFallback =
+        hasProfileDataRef.current || hydrateFromOfflineStorage();
+      if (hasFallback) {
+        setIsOfflineMode(true);
+        setLoadError(null);
+      } else {
+        const offlineNow =
+          typeof navigator !== "undefined" && navigator.onLine === false;
+        setIsOfflineMode(offlineNow);
+        setLoadError(
+          offlineNow || error instanceof TypeError
+            ? "ইন্টারনেট সংযোগ নেই। প্রথমবার প্রোফাইল লোড করতে অনলাইনে এসে আবার চেষ্টা করুন।"
+            : error instanceof Error
+              ? error.message
+              : "প্রোফাইল লোড করা যায়নি।"
+        );
+      }
     } finally {
-      setLoading(false);
+      if (aliveRef.current) setLoading(false);
     }
-  }, [fetchProfileData]);
+  }, [fetchProfileData, hydrateFromOfflineStorage]);
 
   useEffect(() => {
-    let active = true;
-    async function run() {
-      try {
-        const response = await fetch("/api/profile", { cache: "no-store" });
-        const data = await response.json().catch(() => null);
-        if (!response.ok || !data?.profile) {
-          throw new Error(
-            (data?.error as string | undefined) ?? "প্রোফাইল লোড করা যায়নি।"
-          );
-        }
-        if (!active) return;
-        const profile = data.profile as UserProfile;
-        const nextEmail = typeof data.email === "string" ? data.email : "";
-        const nextSummary = (data.summary as ProfileLifetimeSummary | undefined) ?? EMPTY_SUMMARY;
-        setSavedProfile(toLoadedProfile(profile));
-        setEmail(nextEmail);
-        setFullName(profile.full_name ?? "");
-        setGender(profile.gender === "female" ? "female" : "male");
-        setGoalDays(Number(profile.fajr_goal_days) || DEFAULT_GOAL);
-        setSummary(nextSummary);
-        setCache(PROFILE_CACHE_KEY, { profile, email: nextEmail, summary: nextSummary });
-      } catch (error) {
-        if (active) {
-          setLoadError(
-            error instanceof Error ? error.message : "প্রোফাইল লোড করা যায়নি।"
-          );
-        }
-      } finally {
-        if (active) setLoading(false);
+    aliveRef.current = true;
+
+    queueMicrotask(() => {
+      if (!aliveRef.current) return;
+      const offlineNow =
+        typeof navigator !== "undefined" && navigator.onLine === false;
+
+      if (!hasProfileDataRef.current) {
+        hydrateFromOfflineStorage();
       }
-    }
-    void run();
-    return () => {
-      active = false;
+
+      if (offlineNow) {
+        setIsOfflineMode(true);
+        if (hasProfileDataRef.current) {
+          setLoading(false);
+        } else {
+          setLoadError(
+            "ইন্টারনেট সংযোগ নেই। প্রথমবার প্রোফাইল লোড করতে অনলাইনে এসে আবার চেষ্টা করুন।"
+          );
+          setLoading(false);
+        }
+      } else {
+        void loadProfile();
+      }
+    });
+
+    const handleOnline = () => {
+      if (aliveRef.current) void loadProfile();
     };
-  }, []);
+    const handleOffline = () => {
+      if (aliveRef.current) setIsOfflineMode(true);
+    };
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+
+    return () => {
+      aliveRef.current = false;
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, [hydrateFromOfflineStorage, loadProfile]);
 
   useEffect(() => {
     if (!saved) return;
@@ -266,6 +357,14 @@ export function ProfileView() {
     const trimmedName = fullName.trim();
     if (!trimmedName) {
       setSaveError("নাম খালি রাখা যাবে না।");
+      return;
+    }
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setIsOfflineMode(true);
+      setSaveError(
+        "ইন্টারনেট সংযোগ নেই। অনলাইনে এসে পরিবর্তন সংরক্ষণ করুন।"
+      );
       return;
     }
 
@@ -292,11 +391,17 @@ export function ProfileView() {
       setSavedProfile(toLoadedProfile(profile));
       setFullName(profile.full_name ?? trimmedName);
       setGoalDays(Number(profile.fajr_goal_days) || goalDays);
+      setIsOfflineMode(false);
       setCache(PROFILE_CACHE_KEY, { profile, email, summary });
+      saveOfflineProfileSnapshot({ profile, email, summary });
       setSaved(true);
     } catch (error) {
       setSaveError(
-        error instanceof Error ? error.message : "সংরক্ষণ করা যায়নি।"
+        error instanceof TypeError
+          ? "ইন্টারনেট না থাকায় পরিবর্তন সংরক্ষণ করা যায়নি।"
+          : error instanceof Error
+            ? error.message
+            : "সংরক্ষণ করা যায়নি।"
       );
     } finally {
       setSaving(false);
@@ -439,9 +544,37 @@ export function ProfileView() {
                 <span>আমার অ্যাকাউন্ট · {genderLabel}</span>
               </p>
               <h1 className="page-title">{displayName}</h1>
-              <p className="page-description">{email || "ইমেইল নেই"}</p>
+              <p className="page-description">
+                {email || (isOfflineMode ? "অফলাইন মোড" : "ইমেইল নেই")}
+              </p>
             </div>
           </header>
+
+          {isOfflineMode && (
+            <div
+              role="status"
+              className="notice notice-warning flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <WifiOff
+                  className="h-4 w-4 shrink-0 text-warning"
+                  aria-hidden="true"
+                />
+                <p className="text-sm text-text">
+                  অফলাইন মোডে আছেন — সর্বশেষ সংরক্ষিত প্রোফাইল দেখানো হচ্ছে। তথ্য
+                  পরিবর্তন করতে ইন্টারনেট প্রয়োজন।
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadProfile()}
+                className="action-pill shrink-0"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                রিফ্রেশ করুন
+              </button>
+            </div>
+          )}
 
           <section className="border-b border-border pb-8" aria-label="লাইফটাইম সারসংক্ষেপ">
             <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
