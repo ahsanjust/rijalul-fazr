@@ -1,7 +1,7 @@
 // Rijalul-Fazr service worker: installable PWA shell + offline dashboard
 // fallback. Never caches auth, API, admin, or login traffic.
 
-const STATIC_CACHE = "rf-static-v1";
+const STATIC_CACHE = "rf-static-v2";
 const PAGE_CACHE = "rf-pages-v1";
 
 const OFFLINE_URL = "/offline.html";

@@ -26,18 +26,18 @@ test("manifest declares the dashboard shell with every PWA icon variant", () => 
   const small = findIcon("192x192", "any");
   assert.ok(small, "missing 192x192 any icon");
   assert.equal(small.type, "image/png");
-  assert.equal(small.src, "/icon");
+  assert.equal(small.src, "/icon?v=2");
 
   const large = findIcon("512x512", "any");
   assert.ok(large, "missing 512x512 any icon");
   assert.equal(large.type, "image/png");
-  assert.equal(large.src, "/icon-512");
+  assert.equal(large.src, "/icon-512?v=2");
 
   const maskable = findIcon("512x512", "maskable");
   assert.ok(maskable, "missing 512x512 maskable icon");
   assert.equal(maskable.type, "image/png");
   // Android adaptive masks need the dedicated, unscaled-corner artwork.
-  assert.equal(maskable.src, "/icon-maskable");
+  assert.equal(maskable.src, "/icon-maskable?v=2");
   assert.notEqual(maskable.src, large.src);
 });
 
@@ -65,7 +65,7 @@ test("service worker ships logout cache clearing for authenticated pages", () =>
   assert.ok(sw.includes("/dashboard/progress"));
   assert.ok(sw.includes("/dashboard/me"));
   assert.ok(sw.includes("rf-pages-v1"));
-  assert.ok(sw.includes("rf-static-v1"));
+  assert.ok(sw.includes("rf-static-v2"));
   assert.ok(sw.includes("/offline.html"));
   assert.ok(sw.includes("/icon-maskable"));
   // Logging out must delete the cached authenticated HTML.
