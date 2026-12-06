@@ -4,11 +4,12 @@ import { useState } from "react";
 import { Languages, Type } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
 import { formatQuranArabic } from "@/data/fazrAmal";
-import type { SurahData } from "@/data/surahs";
+import { SURAH_COLLECTION, type SurahData, type SurahKey } from "@/data/surahs";
 import { DialogShell } from "@/components/ui";
 
 interface SurahReaderModalProps {
-  surah: SurahData;
+  surah?: SurahData;
+  surahKey?: SurahKey;
   onClose: () => void;
 }
 
@@ -20,20 +21,23 @@ const ARABIC_FONT_CLASSES: Record<FontScale, string> = {
   lg: "text-[26px] leading-[2.25]",
 };
 
-export function SurahReaderModal({ surah, onClose }: SurahReaderModalProps) {
+export function SurahReaderModal({ surah, surahKey, onClose }: SurahReaderModalProps) {
   const [showBangla, setShowBangla] = useState(true);
   const [fontScale, setFontScale] = useState<FontScale>("md");
-  const modalTitle = surah.nameBn.startsWith("সূরা")
-    ? surah.nameBn
-    : `সূরা ${surah.nameBn}`;
+  const resolvedSurah = surah ?? (surahKey ? SURAH_COLLECTION[surahKey] : null);
+  if (!resolvedSurah) return null;
+
+  const modalTitle = resolvedSurah.nameBn.startsWith("সূরা")
+    ? resolvedSurah.nameBn
+    : `সূরা ${resolvedSurah.nameBn}`;
 
   return (
     <DialogShell title={modalTitle} onClose={onClose} className="dialog-wide">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm text-muted">{surah.prayerBn}-এর আমল · {toBanglaNumber(surah.totalAyahs)} আয়াত</span>
-        <span dir="rtl" lang="ar" className="text-lg text-accent">{surah.arabicName}</span>
+        <span className="text-sm text-muted">{resolvedSurah.prayerBn}-এর আমল · {toBanglaNumber(resolvedSurah.totalAyahs)} আয়াত</span>
+        <span dir="rtl" lang="ar" className="text-lg text-accent">{resolvedSurah.arabicName}</span>
       </div>
-      <p className="mb-4 text-sm text-muted">{surah.virtueBn}</p>
+      <p className="mb-4 text-sm text-muted">{resolvedSurah.virtueBn}</p>
 
       {/* Sticky Toolbar */}
       <div className="sticky -top-5 z-10 -mx-5 flex flex-wrap items-center justify-between gap-2 border-y border-border bg-surface px-5 py-2.5">
@@ -87,7 +91,7 @@ export function SurahReaderModal({ surah, onClose }: SurahReaderModalProps) {
             {formatQuranArabic("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ")}
           </p>
 
-          {surah.ayahs.map((ayah) => (
+          {resolvedSurah.ayahs.map((ayah) => (
             <div
               key={ayah.number}
               className="rounded-xl border border-border bg-surface-2 p-4"

@@ -118,6 +118,7 @@ export async function GET(request: NextRequest) {
     gender,
     userName: profileRes.data?.full_name ?? "",
     fajrGoalDays: campaign.campaignDays,
+    campaign,
     weekCounts,
   });
 }

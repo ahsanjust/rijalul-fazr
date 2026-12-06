@@ -118,6 +118,34 @@ export default function ProgressPage() {
   }, []);
 
   useEffect(() => {
+    if (boot.data) return;
+    const snap = readOfflineAnalyticsSnapshot();
+    if (!snap?.data) return;
+
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setData(snap.data);
+      setCachedMonths((prev) => ({
+        ...prev,
+        [snap.data.month]: snap.data.days,
+      }));
+      if (snap.data.month) {
+        setMonth((prev) => prev || snap.data.month);
+      }
+      const lbSnap = readOfflineLeaderboardSnapshot(snap.data.month || undefined);
+      if (lbSnap?.data) {
+        setLeaderboard(lbSnap.data);
+      }
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [boot.data]);
+
+  useEffect(() => {
     const handleOnline = () => setRetryCount((c) => c + 1);
     const handleOffline = () => setIsOfflineNotice(true);
     window.addEventListener("online", handleOnline);

@@ -9,18 +9,23 @@ const hindSiliguri = Hind_Siliguri({
   variable: "--font-hind-siliguri",
   subsets: ["bengali", "latin"],
   weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 const anekBangla = Anek_Bangla({
   variable: "--font-anek",
   subsets: ["bengali", "latin"],
   weight: ["500", "600", "700"],
+  display: "swap",
+  preload: false,
 });
 
 const amiri = Amiri({
   variable: "--font-amiri",
   subsets: ["arabic"],
   weight: ["400", "700"],
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {

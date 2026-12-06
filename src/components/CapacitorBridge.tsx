@@ -18,11 +18,31 @@ import {
  */
 export function CapacitorBridge() {
   useEffect(() => {
-    if (!isCapacitorNative()) return;
+    let raf1 = 0;
+    let raf2 = 0;
+    if (typeof window !== "undefined" && window.RfAndroidBridge?.notifyAppReady) {
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          window.RfAndroidBridge?.notifyAppReady?.();
+        });
+      });
+    }
+
+    if (!isCapacitorNative()) {
+      return () => {
+        if (raf1) window.cancelAnimationFrame(raf1);
+        if (raf2) window.cancelAnimationFrame(raf2);
+      };
+    }
 
     const appPlugin = window.Capacitor?.Plugins?.App;
     const browserPlugin = window.Capacitor?.Plugins?.Browser;
-    if (!appPlugin?.addListener) return;
+    if (!appPlugin?.addListener) {
+      return () => {
+        if (raf1) window.cancelAnimationFrame(raf1);
+        if (raf2) window.cancelAnimationFrame(raf2);
+      };
+    }
 
     let active = true;
     const handles: CapacitorPluginListenerHandle[] = [];
@@ -93,6 +113,8 @@ export function CapacitorBridge() {
 
     return () => {
       active = false;
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
       for (const h of handles) {
         void h.remove();
       }

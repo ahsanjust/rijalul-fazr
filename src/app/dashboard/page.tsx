@@ -1,17 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { RefreshCw } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
 import { NotificationBell } from "@/components/NotificationBell";
-import { ScoringGuideModal } from "@/components/ScoringGuideModal";
-import { AllReadersSheet } from "@/components/today/AllReadersSheet";
-import { CustomAmalDialog } from "@/components/today/CustomAmalDialog";
 import { NowCard, NowHero } from "@/components/today/NowCard";
 import { SealedSummaryCard } from "@/components/today/SealedSummaryCard";
-import { SurahReaderModal } from "@/components/today/SurahReaderModal";
 import { TodayAppBar, TodayMobileDateChip } from "@/components/today/TodayAppBar";
-import { TodayDatePickerDialog } from "@/components/today/TodayDatePickerDialog";
 import { TodayDesktopTopBar } from "@/components/today/TodayDesktopTopBar";
 import { TodayScreenView } from "@/components/today/TodayScreenView";
 import { TodaySkyBackdrop } from "@/components/today/TodaySky";
@@ -23,7 +19,39 @@ import {
 } from "@/components/today/WaqtList";
 import type { WaqtTiming } from "@/components/today/WaqtRow";
 import { MORNING_EVENING_DUA_PDF_URL } from "@/data/adhkarSets";
-import { SURAH_COLLECTION, type SurahKey } from "@/data/surahs";
+import type { SurahKey } from "@/data/surahs";
+
+const ScoringGuideModal = dynamic(
+  () =>
+    import("@/components/ScoringGuideModal").then((m) => m.ScoringGuideModal),
+  { ssr: false }
+);
+const AllReadersSheet = dynamic(
+  () =>
+    import("@/components/today/AllReadersSheet").then((m) => m.AllReadersSheet),
+  { ssr: false }
+);
+const CustomAmalDialog = dynamic(
+  () =>
+    import("@/components/today/CustomAmalDialog").then(
+      (m) => m.CustomAmalDialog
+    ),
+  { ssr: false }
+);
+const SurahReaderModal = dynamic(
+  () =>
+    import("@/components/today/SurahReaderModal").then(
+      (m) => m.SurahReaderModal
+    ),
+  { ssr: false }
+);
+const TodayDatePickerDialog = dynamic(
+  () =>
+    import("@/components/today/TodayDatePickerDialog").then(
+      (m) => m.TodayDatePickerDialog
+    ),
+  { ssr: false }
+);
 import {
   calculateCampaignDayProgress,
   DEFAULT_CAMPAIGN_DAYS,
@@ -98,6 +126,7 @@ interface DailyApiResponse {
   gender: Gender;
   userName?: string;
   fajrGoalDays: number;
+  campaign?: CampaignSettings;
   weekCounts: Record<string, number>;
 }
 
@@ -209,8 +238,10 @@ export default function DashboardTodayPage() {
     | null
   >(null);
 
-  // Campaign strip
-  const [campaign, setCampaign] = useState<CampaignSettings | null>(null);
+  // Campaign strip (populated from /api/prayer-logs or cached meta)
+  const [campaign, setCampaign] = useState<CampaignSettings | null>(
+    () => getCache<DailyApiResponse>(META_KEY)?.data?.campaign ?? null
+  );
 
   // Custom amals (localStorage)
   const [customAmals, setCustomAmals] = useState<CustomAmalItem[]>([]);
@@ -233,6 +264,9 @@ export default function DashboardTodayPage() {
   const aliveRef = useRef(true);
   const offlineRef = useRef(false);
   const prevPhaseRef = useRef<string | null>(null);
+  const deferInitialLoadRef = useRef(false);
+  const skipNextLoadForDateRef = useRef<string | null>(null);
+  const urlDateAppliedRef = useRef(false);
 
   useEffect(() => {
     userIdRef.current = userId;
@@ -251,19 +285,52 @@ export default function DashboardTodayPage() {
     }
   }, []);
 
-  // Load campaign settings once for CampaignStrip
+  // Cold-start instant boot from localStorage snapshot so returning users paint immediately without waiting for network.
   useEffect(() => {
+    if (boot.cached || typeof window === "undefined") return;
+
+    const paramDate = new URLSearchParams(window.location.search).get("date");
+    const validParamDate =
+      paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate) && paramDate >= "2020-01-01"
+        ? paramDate
+        : "";
+    if (validParamDate) urlDateAppliedRef.current = true;
+    const snapshot = readOfflineDailySnapshot(validParamDate || undefined);
+    if (!snapshot || (!snapshot.userId && !snapshot.todayStr)) return;
+
+    const resolvedDate =
+      validParamDate || snapshot.log.log_date || snapshot.todayStr || getAmalDateString();
+    const maxDate = pickLaterDate(snapshot.todayStr, getAmalDateString());
+    if (maxDate && resolvedDate > maxDate) return;
+
+    const resolvedUserId = snapshot.userId || "local";
+    const pendingDraft = readPendingLog(resolvedUserId, resolvedDate);
+    const hydratedLog = pendingDraft ?? snapshot.log;
+    if (!hydratedLog.log_date) return;
+
     let active = true;
-    fetch("/api/campaign", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: CampaignSettings | null) => {
-        if (active && data) setCampaign(data);
-      })
-      .catch(() => null);
+    deferInitialLoadRef.current = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      latestLogRef.current = hydratedLog;
+      userIdRef.current = resolvedUserId;
+      setLog(hydratedLog);
+      setTodayStr((prev) => pickLaterDate(prev, snapshot.todayStr, resolvedDate));
+      setSelectedDate(resolvedDate);
+      setUserId(resolvedUserId);
+      setGender(snapshot.gender);
+      setUserName(snapshot.userName);
+      setWeekCounts({
+        ...snapshot.weekCounts,
+        [resolvedDate]: countCompletedWaqts(hydratedLog),
+      });
+      setLoading(false);
+    });
+
     return () => {
       active = false;
     };
-  }, []);
+  }, [boot.cached]);
 
   // Subscribe to custom amals for current user & selectedDate
   useEffect(() => {
@@ -501,6 +568,15 @@ export default function DashboardTodayPage() {
   }, [flushPendingSave, persistLog, updateOffline]);
 
   useEffect(() => {
+    if (deferInitialLoadRef.current) {
+      deferInitialLoadRef.current = false;
+      return;
+    }
+    if (selectedDate && skipNextLoadForDateRef.current === selectedDate) {
+      skipNextLoadForDateRef.current = null;
+      return;
+    }
+
     let active = true;
     const requestedDate = selectedDate;
     const seqAtStart = requestedDate
@@ -517,6 +593,15 @@ export default function DashboardTodayPage() {
 
         if (!res.ok) {
           if (!active) return;
+          if (res.status === 401) {
+            if ("serviceWorker" in navigator) {
+              navigator.serviceWorker.controller?.postMessage({
+                type: "CLEAR_USER_CACHE",
+              });
+            }
+            window.location.replace("/login");
+            return;
+          }
           if (res.status === 403) {
             setLoadError(LOAD_ERROR_MESSAGE);
             return;
@@ -533,11 +618,15 @@ export default function DashboardTodayPage() {
         const loadedDate = json.log.log_date;
         const resolvedUserId = json.userId ?? userIdRef.current;
 
+        if (json.campaign) setCampaign(json.campaign);
         if (json.todayStr) {
           setTodayStr(json.todayStr);
           setCache(META_KEY, json);
         }
-        if (!requestedDate) setSelectedDate(loadedDate);
+        if (!requestedDate) {
+          skipNextLoadForDateRef.current = loadedDate;
+          setSelectedDate(loadedDate);
+        }
         setCache(`daily:${loadedDate}`, json);
 
         if (json.userId) setUserId(json.userId);
@@ -649,7 +738,6 @@ export default function DashboardTodayPage() {
     [selectedDate, flushPendingSave]
   );
 
-  const urlDateAppliedRef = useRef(false);
   useEffect(() => {
     if (urlDateAppliedRef.current || typeof window === "undefined") return;
     urlDateAppliedRef.current = true;
@@ -1210,27 +1298,31 @@ export default function DashboardTodayPage() {
         onUnreadCountChange={setUnreadCount}
       />
 
-      <TodayDatePickerDialog
-        open={datePickerOpen}
-        todayStr={todayStr || effectiveAmalDate}
-        selectedDate={effectiveAmalDate}
-        onSelectDate={handleSelectDate}
-        onClose={() => setDatePickerOpen(false)}
-      />
+      {datePickerOpen ? (
+        <TodayDatePickerDialog
+          open={datePickerOpen}
+          todayStr={todayStr || effectiveAmalDate}
+          selectedDate={effectiveAmalDate}
+          onSelectDate={handleSelectDate}
+          onClose={() => setDatePickerOpen(false)}
+        />
+      ) : null}
 
       {helpOpen ? (
         <ScoringGuideModal onClose={() => setHelpOpen(false)} />
       ) : null}
 
-      <AllReadersSheet
-        open={allReadersOpen}
-        onClose={() => setAllReadersOpen(false)}
-        onSelectReader={handleOpenReader}
-      />
+      {allReadersOpen ? (
+        <AllReadersSheet
+          open={allReadersOpen}
+          onClose={() => setAllReadersOpen(false)}
+          onSelectReader={handleOpenReader}
+        />
+      ) : null}
 
       {activeSurah ? (
         <SurahReaderModal
-          surah={SURAH_COLLECTION[activeSurah]}
+          surahKey={activeSurah}
           onClose={() => setActiveSurah(null)}
         />
       ) : null}

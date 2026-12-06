@@ -156,22 +156,32 @@ async function handleStaticAsset(request) {
   return response;
 }
 
-async function handleDashboardNavigation(request, pathname) {
-  try {
+async function handleDashboardNavigation(event, request, pathname) {
+  const cachedPage = await caches.match(pathname, {
+    cacheName: PAGE_CACHE,
+  });
+
+  const networkPromise = (async () => {
     const response = await fetch(request);
 
     if (isSafeCacheableDashboardResponse(response, pathname)) {
       const cache = await caches.open(PAGE_CACHE);
       await cache.put(pathname, response.clone());
+    } else if (response && response.redirected && getSafeFinalPath(response) === "/login") {
+      await caches.delete(PAGE_CACHE);
     }
 
     return response;
-  } catch (error) {
-    const cachedPage = await caches.match(pathname, {
-      cacheName: PAGE_CACHE,
-    });
-    if (cachedPage) return cachedPage;
+  })();
 
+  if (cachedPage) {
+    event.waitUntil(networkPromise.catch(() => undefined));
+    return cachedPage;
+  }
+
+  try {
+    return await networkPromise;
+  } catch (error) {
     const offlinePage = await caches.match(OFFLINE_URL, {
       cacheName: STATIC_CACHE,
     });
@@ -216,7 +226,7 @@ self.addEventListener("fetch", (event) => {
         event.respondWith(handleOtherNavigation(request));
         return;
       }
-      event.respondWith(handleDashboardNavigation(request, url.pathname));
+      event.respondWith(handleDashboardNavigation(event, request, url.pathname));
       return;
     }
 

@@ -1,6 +1,7 @@
 export interface RfAndroidBridge {
   saveBase64File?: (base64Data: string, filename: string, mimeType: string) => boolean;
   saveTextFile?: (textContent: string, filename: string, mimeType: string) => boolean;
+  notifyAppReady?: () => void;
 }
 
 export interface CapacitorPluginListenerHandle {
