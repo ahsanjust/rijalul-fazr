@@ -6,6 +6,7 @@ import { getCampaignSettingsServer } from "@/lib/campaignServer";
 import { getAmalDateString } from "@/lib/prayerTimes";
 import {
   calculateDailyPoints,
+  calculateExtraAmalsPoints,
   calculateSalahPoints,
   calculateWaqtPoints,
   clampValidMonth,
@@ -35,14 +36,29 @@ export interface AnalyticsDayDetail {
   points: number;
   score: number;
   completedCount: number;
+  fajrPoints?: number;
+  fourPoints?: number;
+  extraPoints?: number;
+  hasNote?: boolean;
+  jamats?: Record<PrayerName, boolean>;
   statuses: Record<PrayerName, PrayerStatus>;
   extras: Record<ExtraAmalKey, boolean>;
 }
 
+export interface FajrHistoryEntry {
+  status: PrayerStatus;
+  sunnah: boolean;
+  jamat: boolean;
+  points: number;
+}
+
 export interface AnalyticsApiResponse extends MonthlyProgressAnalytics {
   todayStr: string;
+  joinDate?: string | null;
   fajrCompletedInWindow: number;
   dayDetails: Record<string, AnalyticsDayDetail>;
+  fajrHistory?: Record<string, FajrHistoryEntry>;
+  recentSevenDetails?: Record<string, AnalyticsDayDetail>;
 }
 
 function getDaysInMonth(year: number, monthIndexZero: number): string[] {
@@ -177,7 +193,7 @@ export async function GET(request: NextRequest) {
   const [profileRes, campaign] = await Promise.all([
     supabase
       .from("profiles")
-      .select("gender, fajr_goal_days")
+      .select("gender, fajr_goal_days, created_at")
       .eq("id", user.id)
       .maybeSingle(),
     getCampaignSettingsServer(),
@@ -185,6 +201,10 @@ export async function GET(request: NextRequest) {
 
   const gender: Gender =
     profileRes.data?.gender === "female" ? "female" : "male";
+  const joinDate =
+    typeof profileRes.data?.created_at === "string"
+      ? profileRes.data.created_at.slice(0, 10)
+      : null;
   const fajrGoalDays = campaign.campaignDays;
 
   // Streaks need at least 120 days of history; longer goals reach further back.
@@ -202,7 +222,7 @@ export async function GET(request: NextRequest) {
       .order("log_date", { ascending: true }),
     supabase
       .from("prayer_logs")
-      .select("log_date, fajr_status")
+      .select("log_date, fajr_status, fajr_sunnah, fajr_jamat")
       .eq("user_id", user.id)
       .gte("log_date", streakLookbackStart)
       .lte("log_date", todayStr)
@@ -266,11 +286,25 @@ export async function GET(request: NextRequest) {
     if (completedCount === 5) {
       fullDaysCount += 1;
     }
+    const fajrPts = calculateWaqtPoints("fajr", row, gender);
+    const salahPts = calculateSalahPoints(row, gender);
+    const extraPts = calculateExtraAmalsPoints(row);
     dayDetails[date] = {
       date,
       points,
       score,
       completedCount,
+      fajrPoints: fajrPts,
+      fourPoints: Math.max(0, salahPts - fajrPts),
+      extraPoints: extraPts,
+      hasNote: Boolean(row.note && row.note.trim()),
+      jamats: {
+        fajr: Boolean(row.fajr_jamat),
+        dhuhr: Boolean(row.dhuhr_jamat),
+        asr: Boolean(row.asr_jamat),
+        maghrib: Boolean(row.maghrib_jamat),
+        isha: Boolean(row.isha_jamat),
+      },
       statuses: {
         fajr: row.fajr_status,
         dhuhr: row.dhuhr_status,
@@ -385,10 +419,24 @@ export async function GET(request: NextRequest) {
     };
   });
 
-  // Compute current & best Fajr streak from lookback logs
+  // Compute current & best Fajr streak + 120d Fajr bead history
   const fajrDoneDates = new Set<string>();
+  const fajrHistory: Record<string, FajrHistoryEntry> = {};
   for (const row of streakLogsRes.data ?? []) {
-    if (isPrayerDone(row.fajr_status as PrayerStatus)) {
+    const status = row.fajr_status as PrayerStatus;
+    const sunnah = Boolean((row as { fajr_sunnah?: boolean }).fajr_sunnah);
+    const jamat = Boolean((row as { fajr_jamat?: boolean }).fajr_jamat);
+    fajrHistory[row.log_date] = {
+      status,
+      sunnah,
+      jamat,
+      points: calculateWaqtPoints(
+        "fajr",
+        { fajr_status: status, fajr_sunnah: sunnah, fajr_jamat: jamat },
+        gender
+      ),
+    };
+    if (isPrayerDone(status)) {
       fajrDoneDates.add(row.log_date);
     }
   }
@@ -424,6 +472,7 @@ export async function GET(request: NextRequest) {
   for (const row of (recentSevenRes.data ?? []) as DailyPrayerLog[]) {
     recentByDate.set(row.log_date, row);
   }
+  const recentSevenDetails: Record<string, AnalyticsDayDetail> = {};
   const recentSevenDays = Array.from({ length: 7 }, (_, i) => {
     const date = addDays(todayStr, -(6 - i));
     const row = recentByDate.get(date);
@@ -431,11 +480,45 @@ export async function GET(request: NextRequest) {
       return { date, completedCount: 0, points: 0, score: 0, fajrDone: false };
     }
     const points = calculateDailyPoints(row, gender);
+    const completedCount = countCompletedWaqts(row);
+    const score = pointsToPercent(points);
+    const fajrPts = calculateWaqtPoints("fajr", row, gender);
+    const salahPts = calculateSalahPoints(row, gender);
+    const extraPts = calculateExtraAmalsPoints(row);
+    recentSevenDetails[date] = {
+      date,
+      points,
+      score,
+      completedCount,
+      fajrPoints: fajrPts,
+      fourPoints: Math.max(0, salahPts - fajrPts),
+      extraPoints: extraPts,
+      hasNote: Boolean(row.note && row.note.trim()),
+      jamats: {
+        fajr: Boolean(row.fajr_jamat),
+        dhuhr: Boolean(row.dhuhr_jamat),
+        asr: Boolean(row.asr_jamat),
+        maghrib: Boolean(row.maghrib_jamat),
+        isha: Boolean(row.isha_jamat),
+      },
+      statuses: {
+        fajr: row.fajr_status,
+        dhuhr: row.dhuhr_status,
+        asr: row.asr_status,
+        maghrib: row.maghrib_status,
+        isha: row.isha_status,
+      },
+      extras: {
+        quran_recitation: Boolean(row.quran_recitation),
+        hadith_reading: Boolean(row.hadith_reading),
+        nafl_prayer: Boolean(row.nafl_prayer),
+      },
+    };
     return {
       date,
-      completedCount: countCompletedWaqts(row),
+      completedCount,
       points,
-      score: pointsToPercent(points),
+      score,
       fajrDone: isPrayerDone(row.fajr_status),
     };
   });
@@ -457,8 +540,11 @@ export async function GET(request: NextRequest) {
     waqtStats,
     categoryStats,
     todayStr,
+    joinDate,
     fajrCompletedInWindow,
     dayDetails,
+    fajrHistory,
+    recentSevenDetails,
   };
 
   return NextResponse.json(responsePayload);

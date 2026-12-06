@@ -6,7 +6,7 @@ Rijalul-Fazr should feel like a considerate daily prayer journal, not a gamified
 
 ## 2. Product Context
 
-- **What the product does:** Tracks five daily prayers, sunnah, jamat, Quran/hadith/nafl worship, custom items, Fajr campaign consistency and monthly progress for JUST students.
+- **What the product does:** Serves as the **permanent ("forever") daily Amal & Muhasabah tracker for JUST IKSS members** — tracking five daily prayers, sunnah, jamat, Quran/hadith/nafl worship, custom personal amals, and monthly consistency, while also supporting **periodic special events/campaigns** (such as the Fajr Campaign or other society initiatives when needed).
 - **Who it's for:** Bangla-speaking JUST students recording worship on a phone throughout the day; admins maintain campaigns and member records on phones and desktops.
 - **Adjacent patterns:** [Insight Timer's daily checklist](https://mobbin.com/screens/17c807f9-4fd0-4637-978c-bbe1af678947?utm_source=other&utm_medium=ai-assistant&utm_source_platform=mcp), [Happier Meditation's recurring-habit calendar](https://mobbin.com/screens/06212a71-ee34-4b4c-a6cc-5f310f73db22?utm_source=other&utm_medium=ai-assistant&utm_source_platform=mcp), and [Attio's task directory](https://mobbin.com/screens/33f14e4f-7f5f-4844-9d76-5dbd6ac20f8b?utm_source=other&utm_medium=ai-assistant&utm_source_platform=mcp). These are hierarchy references, not screenshots to copy.
 - **Distant brand:** Gymshark's neon-dark habit cards and ClickUp's dense dashboard are rejected; the prayer journal needs calm, not decoration or enterprise overload.

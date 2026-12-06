@@ -1,6 +1,6 @@
 # রিজালুল-ফজর · Rijalul-Fazr
 
-A Bangla-first, mobile-friendly 5-waqt prayer & daily *Muhasabah* web application built for **JUST Islamic Knowledge Seekers' Society (JUST IKSS)** to support the 30-day **Rijalul-Fazr** campaign.
+A Bangla-first, mobile-friendly **permanent daily Amal & *Muhasabah* tracker** built for members of **JUST Islamic Knowledge Seekers' Society (JUST IKSS)**. Alongside continuous year-round personal tracking, it periodically hosts **special community events and campaigns** (such as the 30-day Fajr Campaign or other seasonal initiatives).
 
 ---
 

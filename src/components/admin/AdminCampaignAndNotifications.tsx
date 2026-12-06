@@ -34,16 +34,26 @@ const KIND_OPTIONS: Array<{ value: NotificationKind; label: string }> = [
   { value: "urgent", label: "জরুরি বিজ্ঞপ্তি" },
 ];
 
+export interface PrefillAdminNotification {
+  recipientId: string;
+  kind?: NotificationKind;
+  title: string;
+  message: string;
+  nonce: number;
+}
+
 interface AdminCampaignAndNotificationsProps {
   todayStr: string;
   users: AdminUserStat[];
   onCampaignSaved?: (days: number) => void;
+  prefillNotification?: PrefillAdminNotification | null;
 }
 
 export function AdminCampaignAndNotifications({
   todayStr,
   users,
   onCampaignSaved,
+  prefillNotification,
 }: AdminCampaignAndNotificationsProps) {
   const [campaignDays, setCampaignDays] = useState(DEFAULT_CAMPAIGN_DAYS);
   const [campaignTitle, setCampaignTitle] = useState(DEFAULT_CAMPAIGN_TITLE);
@@ -67,6 +77,20 @@ export function AdminCampaignAndNotifications({
     text: string;
   } | null>(null);
   const [sentList, setSentList] = useState<AdminNotificationRecord[]>([]);
+
+  useEffect(() => {
+    if (!prefillNotification) return;
+    queueMicrotask(() => {
+      setRecipientId(prefillNotification.recipientId);
+      setNotifKind(prefillNotification.kind ?? "reminder");
+      setNotifTitle(prefillNotification.title);
+      setNotifMessage(prefillNotification.message);
+      setNotifFeedback(null);
+      document
+        .getElementById("admin-notification-center")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }, [prefillNotification]);
 
   useEffect(() => {
     let active = true;
@@ -385,7 +409,7 @@ export function AdminCampaignAndNotifications({
       </div>
 
       {/* 2. One-way Admin Notification Center */}
-      <div className="surface p-4 sm:p-5">
+      <div id="admin-notification-center" className="surface scroll-mt-24 p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-warning-bg text-warning">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bell,
   CheckCheck,
@@ -53,15 +53,35 @@ function formatNotificationTime(iso: string): string {
 
 interface NotificationBellProps {
   variant?: "header" | "nav";
+  hideTrigger?: boolean;
+  externalOpen?: boolean;
+  onExternalOpenChange?: (open: boolean) => void;
+  onUnreadCountChange?: (count: number) => void;
 }
 
-export function NotificationBell({ variant = "header" }: NotificationBellProps) {
-  const [open, setOpen] = useState(false);
+export function NotificationBell({
+  variant = "header",
+  hideTrigger = false,
+  externalOpen,
+  onExternalOpenChange,
+  onUnreadCountChange,
+}: NotificationBellProps) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = externalOpen ?? internalOpen;
+  const setOpen = (next: boolean) => {
+    setInternalOpen(next);
+    onExternalOpenChange?.(next);
+  };
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [markingAll, setMarkingAll] = useState(false);
+
+  const onUnreadCountChangeRef = useRef(onUnreadCountChange);
+  useEffect(() => {
+    onUnreadCountChangeRef.current = onUnreadCountChange;
+  }, [onUnreadCountChange]);
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -82,7 +102,9 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
     void fetchNotifications().then((json) => {
       if (!active || !json || !Array.isArray(json.notifications)) return;
       setNotifications(json.notifications);
-      setUnreadCount(Number(json.unreadCount) || 0);
+      const nextUnread = Number(json.unreadCount) || 0;
+      setUnreadCount(nextUnread);
+      onUnreadCountChangeRef.current?.(nextUnread);
       setFetchError(false);
     });
     return () => {
@@ -113,7 +135,9 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
     const json = await fetchNotifications();
     if (json && Array.isArray(json.notifications)) {
       setNotifications(json.notifications);
-      setUnreadCount(Number(json.unreadCount) || 0);
+      const nextUnread = Number(json.unreadCount) || 0;
+      setUnreadCount(nextUnread);
+      onUnreadCountChange?.(nextUnread);
       setFetchError(false);
     } else {
       setFetchError(true);
@@ -162,32 +186,34 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => {
-          if (notifications.length === 0) setLoading(true);
-          setOpen(true);
-        }}
-        aria-label="বিজ্ঞপ্তি দেখুন"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        title="অ্যাডমিন ঘোষণা ও বিজ্ঞপ্তি"
-        className={buttonClass}
-      >
-        <Bell className="h-4.5 w-4.5" aria-hidden="true" />
-        {variant === "header" && <span>বিজ্ঞপ্তি</span>}
-        {unreadCount > 0 && (
-          <span
-            className={`inline-flex min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] font-bold leading-[18px] ${
-              variant === "header"
-                ? "bg-warning text-accent-ink"
-                : "absolute -top-0.5 -right-0.5 bg-accent text-accent-ink"
-            }`}
-          >
-            {toBanglaNumber(unreadCount > 9 ? "9+" : unreadCount)}
-          </span>
-        )}
-      </button>
+      {!hideTrigger && (
+        <button
+          type="button"
+          onClick={() => {
+            if (notifications.length === 0) setLoading(true);
+            setOpen(true);
+          }}
+          aria-label="বিজ্ঞপ্তি দেখুন"
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          title="অ্যাডমিন ঘোষণা ও বিজ্ঞপ্তি"
+          className={buttonClass}
+        >
+          <Bell className="h-4.5 w-4.5" aria-hidden="true" />
+          {variant === "header" && <span>বিজ্ঞপ্তি</span>}
+          {unreadCount > 0 && (
+            <span
+              className={`inline-flex min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] font-bold leading-[18px] ${
+                variant === "header"
+                  ? "bg-warning text-accent-ink"
+                  : "absolute -top-0.5 -right-0.5 bg-accent text-accent-ink"
+              }`}
+            >
+              {toBanglaNumber(unreadCount > 9 ? "9+" : unreadCount)}
+            </span>
+          )}
+        </button>
+      )}
 
       {open && (
         <DialogShell title="বিজ্ঞপ্তি ও ঘোষণা" onClose={() => setOpen(false)}>

@@ -1,23 +1,51 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import { BottomNav } from "@/components/BottomNav";
+import { NotificationBell } from "@/components/NotificationBell";
+import { ScoringGuideModal } from "@/components/ScoringGuideModal";
+import { AllReadersSheet } from "@/components/today/AllReadersSheet";
+import { CustomAmalDialog } from "@/components/today/CustomAmalDialog";
+import { NowCard, NowHero } from "@/components/today/NowCard";
+import { SealedSummaryCard } from "@/components/today/SealedSummaryCard";
+import { SurahReaderModal } from "@/components/today/SurahReaderModal";
+import { TodayAppBar } from "@/components/today/TodayAppBar";
+import { TodayDatePickerDialog } from "@/components/today/TodayDatePickerDialog";
+import { TodayDesktopTopBar } from "@/components/today/TodayDesktopTopBar";
+import { TodayScreenView } from "@/components/today/TodayScreenView";
+import { TodaySkyBackdrop } from "@/components/today/TodaySky";
+import type { TodayToastModel } from "@/components/today/TodayToast";
 import {
-  calculateDailyPoints,
-  countCompletedWaqts,
-  pointsToPercent,
-} from "@/lib/scoring";
-import { createEmptyPrayerLog, DailyPrayerLog, Gender } from "@/types/amal";
-import { TodayHeader } from "@/components/today/TodayHeader";
-import { LivePrayerClockBar } from "@/components/today/LivePrayerClockBar";
-import { PrayerCardList } from "@/components/today/PrayerCardList";
-import { CampaignAnnouncementBanner } from "@/components/today/CampaignAnnouncementBanner";
+  getDefaultExpandedWaqt,
+  type WaqtListHandle,
+  type WaqtListItem,
+} from "@/components/today/WaqtList";
+import type { WaqtTiming } from "@/components/today/WaqtRow";
+import { MORNING_EVENING_DUA_PDF_URL } from "@/data/adhkarSets";
+import { SURAH_COLLECTION, type SurahKey } from "@/data/surahs";
+import {
+  calculateCampaignDayProgress,
+  DEFAULT_CAMPAIGN_DAYS,
+  DEFAULT_CAMPAIGN_TITLE,
+} from "@/lib/campaign";
 import {
   getCache,
   invalidatePrefix,
   setCache,
 } from "@/lib/clientCache";
-import { getAmalDateString } from "@/lib/prayerTimes";
+import {
+  addCustomAmal,
+  readCustomAmalChecks,
+  readCustomAmals,
+  removeCustomAmal,
+  subscribeCustomAmals,
+  toggleCustomAmalCheck,
+  type CustomAmalCheckMap,
+  type CustomAmalItem,
+} from "@/lib/customAmals";
+import { bn } from "@/lib/i18n/todayBn";
+import type { ReaderKind } from "@/lib/i18n/todayBn.part2";
 import {
   readOfflineDailySnapshot,
   saveOfflineDailySnapshot,
@@ -28,6 +56,40 @@ import {
   readPendingLog,
   writePendingLog,
 } from "@/lib/pendingLogs";
+import { getDayTimeline, getPhase } from "@/lib/prayerPhase";
+import {
+  calculateJashorePrayerTimes,
+  formatMinutesToBangla,
+  getAmalDateString,
+} from "@/lib/prayerTimes";
+import {
+  calculateDailyPoints,
+  calculateWaqtPoints,
+  countCompletedWaqts,
+  formatBanglaDateHeader,
+  formatBanglaHijriDate,
+  getJamatField,
+  getSevenDayStrip,
+  getStatusField,
+  getSunnahField,
+  hasAnyNaflDone,
+  pointsToPercent,
+} from "@/lib/scoring";
+import {
+  getQuickLogPatch,
+  getQuickLogPoints,
+  getWaqtLogState,
+  type WaqtLogState,
+} from "@/lib/todayPoints";
+import {
+  createEmptyPrayerLog,
+  type CampaignSettings,
+  type DailyPrayerLog,
+  type Gender,
+  type NaflDetailKey,
+  type PrayerName,
+  type PrayerStatus,
+} from "@/types/amal";
 
 interface DailyApiResponse {
   userId?: string;
@@ -40,12 +102,13 @@ interface DailyApiResponse {
 }
 
 const META_KEY = "daily:meta";
-const SAVE_DEBOUNCE_MS = 250;
+const SAVE_DEBOUNCE_MS = 300;
+const WAQT_ORDER: PrayerName[] = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
+const SSR_SAFE_NOW = new Date("2026-12-06T06:00:00.000Z");
 
 const LOAD_ERROR_MESSAGE =
   "আজকের হিসাব লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।";
 
-/** Returns the latest of the given YYYY-MM-DD strings ("" when all are empty). */
 function pickLaterDate(...dates: string[]): string {
   let latest = "";
   for (const date of dates) {
@@ -54,10 +117,37 @@ function pickLaterDate(...dates: string[]): string {
   return latest;
 }
 
-/** Treats a known-offline flag or `navigator.onLine === false` as offline. */
 function isOfflineNow(flaggedOffline: boolean): boolean {
   if (flaggedOffline) return true;
   return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+function getDhakaCalendarInfo(now: Date): {
+  dateStr: string;
+  isFriday: boolean;
+} {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "short",
+  }).formatToParts(now);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return {
+    dateStr: `${get("year")}-${get("month")}-${get("day")}`,
+    isFriday: get("weekday") === "Fri",
+  };
+}
+
+function getDhakaTomorrowDateStr(dateStr: string): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1, 12, 0, 0));
+  dt.setUTCDate(dt.getUTCDate() + 1);
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(
+    2,
+    "0"
+  )}-${String(dt.getUTCDate()).padStart(2, "0")}`;
 }
 
 export type DailyLogUpdater =
@@ -99,6 +189,42 @@ export default function DashboardTodayPage() {
     "idle" | "saving" | "saved" | "offline" | "error"
   >("idle");
 
+  // Live 1-second clock for phase, DayArc, and countdown (pauses when tab hidden).
+  const [now, setNow] = useState<Date>(SSR_SAFE_NOW);
+  const [clockReady, setClockReady] = useState(false);
+  const [newDayTarget, setNewDayTarget] = useState<string | null>(null);
+
+  // UI overlays & sheets
+  const [expandedWaqt, setExpandedWaqt] = useState<PrayerName | null>(null);
+  const [naflOpen, setNaflOpen] = useState(false);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [activeSurah, setActiveSurah] = useState<SurahKey | null>(null);
+  const [allReadersOpen, setAllReadersOpen] = useState(false);
+  const [customModal, setCustomModal] = useState<
+    | { mode: "add" }
+    | { mode: "edit"; id: string; title: string }
+    | null
+  >(null);
+
+  // Campaign strip
+  const [campaign, setCampaign] = useState<CampaignSettings | null>(null);
+
+  // Custom amals (localStorage)
+  const [customAmals, setCustomAmals] = useState<CustomAmalItem[]>([]);
+  const [customChecks, setCustomChecks] = useState<CustomAmalCheckMap>({});
+
+  // Toast & 1-level quick-log Undo
+  const [toast, setToast] = useState<TodayToastModel | null>(null);
+  const offlineToastShownRef = useRef(false);
+  const undoRef = useRef<{
+    prayer: PrayerName;
+    prevPatch: Partial<DailyPrayerLog>;
+  } | null>(null);
+
+  const waqtListRef = useRef<WaqtListHandle>(null);
   const pendingLogRef = useRef<DailyPrayerLog | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seqByDateRef = useRef<Map<string, number>>(new Map());
@@ -106,6 +232,7 @@ export default function DashboardTodayPage() {
   const latestLogRef = useRef<DailyPrayerLog>(log);
   const aliveRef = useRef(true);
   const offlineRef = useRef(false);
+  const prevPhaseRef = useRef<string | null>(null);
 
   useEffect(() => {
     userIdRef.current = userId;
@@ -114,7 +241,85 @@ export default function DashboardTodayPage() {
   const updateOffline = useCallback((value: boolean) => {
     offlineRef.current = value;
     setIsOffline(value);
+    if (value && !offlineToastShownRef.current) {
+      offlineToastShownRef.current = true;
+      setToast({
+        kind: "info",
+        id: `offline-${Date.now()}`,
+        message: bn.errors.offline,
+      });
+    }
   }, []);
+
+  // Load campaign settings once for CampaignStrip
+  useEffect(() => {
+    let active = true;
+    fetch("/api/campaign", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: CampaignSettings | null) => {
+        if (active && data) setCampaign(data);
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Subscribe to custom amals for current user & selectedDate
+  useEffect(() => {
+    const syncCustom = () => {
+      setCustomAmals(readCustomAmals(userId));
+      setCustomChecks(readCustomAmalChecks(userId, selectedDate || todayStr));
+    };
+    syncCustom();
+    return subscribeCustomAmals(syncCustom);
+  }, [userId, selectedDate, todayStr]);
+
+  // Single 1-second timer for phase + countdown + Fajr rollover detection
+  useEffect(() => {
+    let intervalId: number | null = null;
+    const tick = () => {
+      const current = new Date();
+      setNow(current);
+      setClockReady(true);
+      if (todayStr) {
+        const currentAmal = getAmalDateString(current);
+        if (currentAmal > todayStr) {
+          setNewDayTarget((prev) => {
+            if (prev === currentAmal) return prev;
+            setToast({ kind: "newDay", id: `newday-${currentAmal}` });
+            return currentAmal;
+          });
+        }
+      }
+    };
+
+    const startTimer = () => {
+      if (intervalId !== null) window.clearInterval(intervalId);
+      if (document.visibilityState === "visible") {
+        intervalId = window.setInterval(tick, 1000);
+      }
+    };
+
+    const handleVis = () => {
+      if (document.visibilityState === "visible") {
+        tick();
+        queueMicrotask(tick);
+    startTimer();
+      } else if (intervalId !== null) {
+        window.clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    queueMicrotask(tick);
+    startTimer();
+    document.addEventListener("visibilitychange", handleVis);
+    return () => {
+      if (intervalId !== null) window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVis);
+    };
+  }, [todayStr]);
 
   const persistLog = useCallback(
     async (logToSave: DailyPrayerLog, ownerId?: string) => {
@@ -125,7 +330,6 @@ export default function DashboardTodayPage() {
       const nextSeq = (seqByDateRef.current.get(targetDate) ?? 0) + 1;
       seqByDateRef.current.set(targetDate, nextSeq);
 
-      // Keep a local draft until the server confirms persistence.
       writePendingLog(effectiveUserId, logToSave);
       if (aliveRef.current && latestLogRef.current.log_date === targetDate) {
         setSavingState(isOfflineNow(offlineRef.current) ? "offline" : "saving");
@@ -145,9 +349,7 @@ export default function DashboardTodayPage() {
         if (!res.ok) {
           if (res.status === 403) {
             clearPendingLog(effectiveUserId, targetDate);
-            if (aliveRef.current) {
-              setReloadNonce((n) => n + 1);
-            }
+            if (aliveRef.current) setReloadNonce((n) => n + 1);
             return;
           }
           if (
@@ -155,9 +357,9 @@ export default function DashboardTodayPage() {
             isLatestForDate &&
             latestLogRef.current.log_date === targetDate
           ) {
-            setSavingState(
-              isOfflineNow(offlineRef.current) ? "offline" : "error"
-            );
+            const off = isOfflineNow(offlineRef.current);
+            setSavingState(off ? "offline" : "error");
+            if (!off) setToast({ kind: "error", id: `err-${Date.now()}` });
           }
           return;
         }
@@ -201,61 +403,54 @@ export default function DashboardTodayPage() {
           isLatestForDate &&
           latestLogRef.current.log_date === targetDate
         ) {
-          setSavingState(
-            isOfflineNow(offlineRef.current) ? "offline" : "error"
-          );
+          const off = isOfflineNow(offlineRef.current);
+          setSavingState(off ? "offline" : "error");
+          if (!off) setToast({ kind: "error", id: `err-${Date.now()}` });
         }
       }
     },
     []
   );
 
-  /**
-   * Hydrates the whole dashboard from local storage when the network fetch
-   * fails, so a known user keeps a fully editable (not just read-only) day.
-   */
-  const applyOfflineFallback = useCallback(
-    (requestedDate: string) => {
-      const fallbackDate = requestedDate || getAmalDateString();
-      const snapshot = readOfflineDailySnapshot(fallbackDate);
-      const resolvedUserId = snapshot?.userId || userIdRef.current;
-      const pendingDraft = readPendingLog(resolvedUserId, fallbackDate);
-      const fallbackLog = pendingDraft ?? snapshot?.log;
+  const applyOfflineFallback = useCallback((requestedDate: string) => {
+    const fallbackDate = requestedDate || getAmalDateString();
+    const snapshot = readOfflineDailySnapshot(fallbackDate);
+    const resolvedUserId = snapshot?.userId || userIdRef.current;
+    const pendingDraft = readPendingLog(resolvedUserId, fallbackDate);
+    const fallbackLog = pendingDraft ?? snapshot?.log;
 
-      if (!fallbackLog) {
-        if (!getCache<DailyApiResponse>(`daily:${requestedDate}`)) {
-          setLoadError(LOAD_ERROR_MESSAGE);
-        }
-        return false;
+    if (!fallbackLog) {
+      if (!getCache<DailyApiResponse>(`daily:${requestedDate}`)) {
+        setLoadError(LOAD_ERROR_MESSAGE);
       }
+      return false;
+    }
 
-      const loadedDate = fallbackLog.log_date || fallbackDate;
+    const loadedDate = fallbackLog.log_date || fallbackDate;
 
-      latestLogRef.current = fallbackLog;
-      setLog(fallbackLog);
-      setSelectedDate((prev) => prev || loadedDate);
-      setTodayStr((prev) =>
-        pickLaterDate(prev, snapshot?.todayStr ?? "", loadedDate)
-      );
-      if (resolvedUserId) {
-        userIdRef.current = resolvedUserId;
-        setUserId(resolvedUserId);
-      }
-      if (snapshot) {
-        setGender(snapshot.gender);
-        setUserName(snapshot.userName);
-      }
-      setWeekCounts((prev) => ({
-        ...(snapshot?.weekCounts ?? prev),
-        [loadedDate]: countCompletedWaqts(fallbackLog),
-      }));
-      setLoadError(null);
-      setLoading(false);
-      setSavingState("idle");
-      return true;
-    },
-    []
-  );
+    latestLogRef.current = fallbackLog;
+    setLog(fallbackLog);
+    setSelectedDate((prev) => prev || loadedDate);
+    setTodayStr((prev) =>
+      pickLaterDate(prev, snapshot?.todayStr ?? "", loadedDate)
+    );
+    if (resolvedUserId) {
+      userIdRef.current = resolvedUserId;
+      setUserId(resolvedUserId);
+    }
+    if (snapshot) {
+      setGender(snapshot.gender);
+      setUserName(snapshot.userName);
+    }
+    setWeekCounts((prev) => ({
+      ...(snapshot?.weekCounts ?? prev),
+      [loadedDate]: countCompletedWaqts(fallbackLog),
+    }));
+    setLoadError(null);
+    setLoading(false);
+    setSavingState("idle");
+    return true;
+  }, []);
 
   const flushPendingSave = useCallback(() => {
     if (saveTimerRef.current) {
@@ -268,39 +463,27 @@ export default function DashboardTodayPage() {
     void persistLog(pending);
   }, [persistLog]);
 
-  // Flush any debounced edits on unmount, tab switch, or page close, and sync
-  // every buffered draft once connectivity returns.
   useEffect(() => {
     aliveRef.current = true;
 
     const handleVisibility = () => {
-      if (document.visibilityState === "hidden") {
-        flushPendingSave();
-      }
+      if (document.visibilityState === "hidden") flushPendingSave();
     };
-    const handlePageHide = () => {
-      flushPendingSave();
-    };
+    const handlePageHide = () => flushPendingSave();
     const handleOnline = () => {
       updateOffline(false);
       const drafts = listPendingLogs(userIdRef.current);
       for (const draft of drafts) {
-        if (draft.log_date) {
-          void persistLog(draft, userIdRef.current);
-        }
+        if (draft.log_date) void persistLog(draft, userIdRef.current);
       }
     };
-    const handleOffline = () => {
-      updateOffline(true);
-    };
+    const handleOffline = () => updateOffline(true);
 
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("pagehide", handlePageHide);
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
 
-    // Detect a cold start that is already offline without a synchronous
-    // setState inside the effect body (which would cascade renders).
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       queueMicrotask(() => {
         if (aliveRef.current) updateOffline(true);
@@ -345,7 +528,6 @@ export default function DashboardTodayPage() {
         const json = (await res.json()) as DailyApiResponse;
         if (!active) return;
 
-        // A successful fetch is proof we are back online.
         updateOffline(false);
 
         const loadedDate = json.log.log_date;
@@ -362,9 +544,6 @@ export default function DashboardTodayPage() {
         if (typeof json.userName === "string") setUserName(json.userName);
         setGender(json.gender);
 
-        // If an earlier offline/interrupted edit is buffered locally for this
-        // date, keep it instead of overwriting with older server state and
-        // re-sync it now.
         const localDraft = readPendingLog(resolvedUserId, loadedDate);
         const pendingDate = pendingLogRef.current?.log_date;
         const seqNow = seqByDateRef.current.get(loadedDate) ?? 0;
@@ -400,7 +579,6 @@ export default function DashboardTodayPage() {
               : json.log,
         });
 
-        // Multi-date sync: flush drafts buffered for any other day too.
         for (const draft of listPendingLogs(resolvedUserId)) {
           if (draft.log_date && draft.log_date !== loadedDate) {
             void persistLog(draft, resolvedUserId);
@@ -423,9 +601,9 @@ export default function DashboardTodayPage() {
     (date: string) => {
       if (!date || date === selectedDate) return;
 
-      // Flush edits for the previous date before switching.
       flushPendingSave();
       setLoadError(null);
+      undoRef.current = null;
 
       const cached = getCache<DailyApiResponse>(`daily:${date}`)?.data;
       const snapshot = readOfflineDailySnapshot(date);
@@ -449,8 +627,6 @@ export default function DashboardTodayPage() {
         setWeekCounts(cached.weekCounts ?? {});
         setLoading(false);
       } else if (snapshot) {
-        // Offline day switch: fall back to the persisted snapshot for this
-        // exact date (never another day's prayer statuses).
         latestLogRef.current = snapshot.log;
         setLog(snapshot.log);
         setGender(snapshot.gender);
@@ -461,8 +637,6 @@ export default function DashboardTodayPage() {
         });
         setLoading(false);
       } else {
-        // Clear stale log while loading so another day's values can never be
-        // saved into this date.
         const empty = createEmptyPrayerLog("");
         latestLogRef.current = empty;
         setLog(empty);
@@ -477,7 +651,7 @@ export default function DashboardTodayPage() {
     (updater: DailyLogUpdater) => {
       const base = latestLogRef.current;
       if (!base.log_date) return;
-      if (todayStr && base.log_date > todayStr) return;
+      if (todayStr && base.log_date !== todayStr) return;
 
       const updated = typeof updater === "function" ? updater(base) : updater;
       if (!updated.log_date) return;
@@ -491,8 +665,6 @@ export default function DashboardTodayPage() {
         daily_score: nextScore,
       };
 
-      // Update synchronous ref immediately so back-to-back taps in the same
-      // frame never clobber one another, plus write localStorage draft backup.
       latestLogRef.current = optimistic;
       writePendingLog(userIdRef.current, optimistic);
       setLog(optimistic);
@@ -536,37 +708,278 @@ export default function DashboardTodayPage() {
     void persistLog(current, userIdRef.current);
   }, [persistLog]);
 
+  // Derived phase, schedule, timeline & sealed state
+  const { dateStr: dhakaCalendarDate, isFriday } = useMemo(
+    () => getDhakaCalendarInfo(now),
+    [now]
+  );
+  const effectiveAmalDate = selectedDate || todayStr || getAmalDateString(now);
+  const sealed = Boolean(
+    (todayStr && effectiveAmalDate < todayStr) ||
+      (newDayTarget && effectiveAmalDate < newDayTarget)
+  );
+
+  const schedule = useMemo(
+    () => calculateJashorePrayerTimes(dhakaCalendarDate),
+    [dhakaCalendarDate]
+  );
+  const nextDaySchedule = useMemo(
+    () => calculateJashorePrayerTimes(getDhakaTomorrowDateStr(dhakaCalendarDate)),
+    [dhakaCalendarDate]
+  );
+  const amalSchedule = useMemo(
+    () => calculateJashorePrayerTimes(effectiveAmalDate),
+    [effectiveAmalDate]
+  );
+  const amalNextSchedule = useMemo(
+    () => calculateJashorePrayerTimes(getDhakaTomorrowDateStr(effectiveAmalDate)),
+    [effectiveAmalDate]
+  );
+
+  const phaseState = useMemo(
+    () => getPhase(now, schedule, { nextFajrMinutes: nextDaySchedule.fajr }),
+    [now, schedule, nextDaySchedule.fajr]
+  );
+  const timeline = useMemo(
+    () => getDayTimeline(amalSchedule, { nextFajrMinutes: amalNextSchedule.fajr }),
+    [amalSchedule, amalNextSchedule.fajr]
+  );
+
   const completedCount = countCompletedWaqts(log);
   const dailyPoints = calculateDailyPoints(log, gender);
-  const dailyScore = pointsToPercent(dailyPoints);
   const logMatchesSelection =
     Boolean(log.log_date) && (!selectedDate || log.log_date === selectedDate);
-  const isReadOnly = Boolean(todayStr && log.log_date && log.log_date > todayStr);
 
-  return (
-    <div className="px-4 sm:px-8">
-      <TodayHeader
-        todayStr={todayStr}
-        selectedDate={selectedDate}
-        onSelectDate={handleSelectDate}
-        completedCount={completedCount}
-        dailyPoints={dailyPoints}
-        dailyScore={dailyScore}
-        weekCounts={weekCounts}
-        userName={userName}
-      />
+  const logStates = useMemo(() => {
+    const map = {} as Record<PrayerName, WaqtLogState>;
+    for (const p of WAQT_ORDER) {
+      map[p] = getWaqtLogState(log, p, gender);
+    }
+    return map;
+  }, [log, gender]);
 
-      {loading ? (
-        <div className="space-y-4 pt-8">
-          <div className="h-24 animate-pulse border-t border-border" />
-          <div className="h-64 animate-pulse border-t border-border" />
+  const statuses = useMemo(() => {
+    const map = {} as Partial<Record<PrayerName, PrayerStatus>>;
+    for (const p of WAQT_ORDER) {
+      map[p] = (log[getStatusField(p)] ?? "pending") as PrayerStatus;
+    }
+    return map;
+  }, [log]);
+
+  const waqtItems: WaqtListItem[] = useMemo(() => {
+    const ranges: Record<PrayerName, { start: string; range: string }> = {
+      fajr: {
+        start: formatMinutesToBangla(amalSchedule.fajr),
+        range: `${formatMinutesToBangla(amalSchedule.fajr)} – ${formatMinutesToBangla(amalSchedule.sunrise)}`,
+      },
+      dhuhr: {
+        start: formatMinutesToBangla(amalSchedule.dhuhr),
+        range: `${formatMinutesToBangla(amalSchedule.dhuhr)} – ${formatMinutesToBangla(amalSchedule.asr)}`,
+      },
+      asr: {
+        start: formatMinutesToBangla(amalSchedule.asr),
+        range: `${formatMinutesToBangla(amalSchedule.asr)} – ${formatMinutesToBangla(amalSchedule.maghrib)}`,
+      },
+      maghrib: {
+        start: formatMinutesToBangla(amalSchedule.maghrib),
+        range: `${formatMinutesToBangla(amalSchedule.maghrib)} – ${formatMinutesToBangla(amalSchedule.isha)}`,
+      },
+      isha: {
+        start: formatMinutesToBangla(amalSchedule.isha),
+        range: `${formatMinutesToBangla(amalSchedule.isha)} – ${formatMinutesToBangla(amalNextSchedule.fajr)}`,
+      },
+    };
+
+    const currentIdx = phaseState.prayer
+      ? WAQT_ORDER.indexOf(phaseState.prayer)
+      : -1;
+
+    return WAQT_ORDER.map((prayer, idx) => {
+      let timing: WaqtTiming;
+      if (sealed) {
+        timing = "past";
+      } else if (phaseState.phase === "duha") {
+        timing = prayer === "fajr" ? "past" : "future";
+      } else if (phaseState.nowSec < schedule.fajr * 60) {
+        // Midnight to Fajr: still yesterday's Amal day, so Isha is current & earlier 4 are past
+        timing = prayer === "isha" ? "current" : "past";
+      } else if (idx < currentIdx) {
+        timing = "past";
+      } else if (idx === currentIdx) {
+        timing = "current";
+      } else {
+        timing = "future";
+      }
+
+      return {
+        prayer,
+        timing,
+        log,
+        points: calculateWaqtPoints(prayer, log, gender),
+        rangeBn: ranges[prayer].range,
+        startBn: ranges[prayer].start,
+      };
+    });
+  }, [amalSchedule, amalNextSchedule, gender, log, phaseState, schedule.fajr, sealed]);
+
+  // Set default expanded waqt once log & live clock are ready, and on phase changes
+  useEffect(() => {
+    if (sealed || loading || !clockReady || !logMatchesSelection) return;
+    if (prevPhaseRef.current === phaseState.phase) return;
+    prevPhaseRef.current = phaseState.phase;
+    setExpandedWaqt(getDefaultExpandedWaqt(phaseState.phase, waqtItems, gender));
+  }, [phaseState.phase, waqtItems, gender, sealed, loading, clockReady, logMatchesSelection]);
+
+  // Handlers
+  const handlePatchWaqt = useCallback(
+    (prayer: PrayerName, patch: Partial<DailyPrayerLog>) => {
+      if (sealed) return;
+      handleChangeLog((prev) => ({ ...prev, ...patch }));
+    },
+    [handleChangeLog, sealed]
+  );
+
+  const handleQuickLog = useCallback(
+    (prayer: PrayerName) => {
+      if (sealed) return;
+      const base = latestLogRef.current;
+      const sField = getStatusField(prayer);
+      const sunField = getSunnahField(prayer);
+      const jamField = getJamatField(prayer);
+
+      undoRef.current = {
+        prayer,
+        prevPatch: {
+          [sField]: base[sField],
+          [sunField]: base[sunField],
+          [jamField]: base[jamField],
+        },
+      };
+
+      const patch = getQuickLogPatch(prayer, gender);
+      handleChangeLog((prev) => ({ ...prev, ...patch }));
+
+      setToast({
+        kind: "undo",
+        id: `undo-${Date.now()}`,
+        waqtName: bn.waqt[prayer],
+        points: getQuickLogPoints(prayer, gender),
+      });
+    },
+    [gender, handleChangeLog, sealed]
+  );
+
+  const handleUndo = useCallback(() => {
+    const snap = undoRef.current;
+    if (!snap || sealed) return;
+    undoRef.current = null;
+    handleChangeLog((prev) => ({ ...prev, ...snap.prevPatch }));
+    setToast(null);
+  }, [handleChangeLog, sealed]);
+
+  const handleJumpToWaqt = useCallback((prayer: PrayerName) => {
+    waqtListRef.current?.focusRow(prayer);
+  }, []);
+
+  const handleOpenReader = useCallback((kind: ReaderKind) => {
+    if (kind === "adhkar") {
+      window.open(MORNING_EVENING_DUA_PDF_URL, "_blank", "noopener,noreferrer");
+      return;
+    }
+    setActiveSurah(kind);
+  }, []);
+
+  // Date & header formatting
+  const dateHeader = useMemo(
+    () => formatBanglaDateHeader(effectiveAmalDate, todayStr || effectiveAmalDate),
+    [effectiveAmalDate, todayStr]
+  );
+  const dateLabelBn = `${dateHeader.weekdayBn}, ${dateHeader.dateBn}`;
+  const hijriLabelBn = useMemo(
+    () => formatBanglaHijriDate(effectiveAmalDate),
+    [effectiveAmalDate]
+  );
+  const firstName = userName?.trim().split(/\s+/)[0]?.slice(0, 20);
+  const greetingBn = bn.greeting(phaseState.phase, firstName);
+
+  const dateStripDays = useMemo(() => {
+    const baseToday = todayStr || effectiveAmalDate;
+    const strip = getSevenDayStrip(baseToday);
+    return strip.map((d) => {
+      const [y, m, day] = d.date.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, day, 12, 0, 0));
+      const count = weekCounts[d.date] ?? 0;
+      const hasLog =
+        d.date === effectiveAmalDate && logMatchesSelection
+          ? completedCount > 0 || count > 0
+          : count > 0;
+      return {
+        date: d.date,
+        weekday: dt.getUTCDay(),
+        dayOfMonth: day,
+        hasLog,
+      };
+    });
+  }, [todayStr, effectiveAmalDate, weekCounts, logMatchesSelection, completedCount]);
+
+  const campaignStripProps = useMemo(() => {
+    if (!campaign || !todayStr) return null;
+    const days = campaign.campaignDays || DEFAULT_CAMPAIGN_DAYS;
+    const title = campaign.campaignTitle || DEFAULT_CAMPAIGN_TITLE;
+    const progress = calculateCampaignDayProgress(campaign.startDate, days, todayStr);
+    if (!progress || progress.notStarted || progress.isCompleted || progress.dayNumber < 1) {
+      return null;
+    }
+    return {
+      name: title,
+      day: progress.dayNumber,
+      total: days,
+      href: "/dashboard/progress",
+    };
+  }, [campaign, todayStr]);
+
+  const myAmalItems = useMemo(
+    () =>
+      customAmals.map((item) => ({
+        id: item.id,
+        label: item.titleBn,
+        done: Boolean(customChecks[item.id]),
+      })),
+    [customAmals, customChecks]
+  );
+
+  const noteSaveState =
+    savingState === "saving"
+      ? ("saving" as const)
+      : savingState === "saved"
+        ? ("saved" as const)
+        : ("idle" as const);
+
+  // Loading or error shells inside .rf-today-scope
+  if (loading) {
+    return (
+      <div className="rf-page rf-today-scope" data-phase={phaseState.phase}>
+        <div className="relative isolate min-h-[220px]">
+          <TodaySkyBackdrop phase={phaseState.phase} />
         </div>
-      ) : loadError || !logMatchesSelection ? (
-        <div className="surface mt-8 p-6 text-center">
-          <p role="alert" className="text-base font-semibold text-text">
+        <div className="mx-auto -mt-10 max-w-[640px] space-y-4 px-4 pb-24 lg:max-w-[1100px]">
+          <div className="rf-card h-56 animate-pulse" />
+          <div className="rf-card h-16 animate-pulse" />
+          <div className="rf-card h-20 animate-pulse" />
+        </div>
+        <BottomNav embedded />
+      </div>
+    );
+  }
+
+  if (loadError || !logMatchesSelection) {
+    return (
+      <div className="rf-page rf-today-scope flex min-h-dvh flex-col items-center justify-center px-4 text-center" data-phase={phaseState.phase}>
+        <div className="rf-card max-w-md p-6">
+          <p role="alert" className="text-[16px] font-semibold text-[var(--ink)]">
             {loadError ?? "তথ্য লোড করা যায়নি"}
           </p>
-          <p className="mt-1.5 text-sm text-muted">
+          <p className="mt-1.5 text-[14px] text-[var(--ink-muted)]">
             আপনার পূর্বের সংরক্ষিত হিসাব সুরক্ষিত রাখতে ডাটা পুনরায় লোড করুন।
           </p>
           <button
@@ -575,28 +988,220 @@ export default function DashboardTodayPage() {
               setLoading(true);
               setReloadNonce((n) => n + 1);
             }}
-            className="button button-primary mt-4"
+            className="rf-btn rf-btn-primary mt-5 w-full"
           >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            <RefreshCw className="size-4" aria-hidden="true" />
             আবার লোড করুন
           </button>
         </div>
-      ) : (
-        <PrayerCardList
-          userId={userId}
-          log={log}
-          gender={gender}
-          readOnly={isReadOnly}
-          isOffline={isOffline}
-          savingState={savingState}
-          onChangeLog={handleChangeLog}
-          onRetrySave={handleRetrySave}
-          railClock={<LivePrayerClockBar />}
-          railBanner={
-            todayStr ? <CampaignAnnouncementBanner todayStr={todayStr} /> : null
-          }
+        <BottomNav embedded />
+      </div>
+    );
+  }
+
+  const showEndOfDay = !sealed && phaseState.phase === "isha";
+  const effectiveNaflDetails = log.nafl_details ?? {};
+  const naflChecked = hasAnyNaflDone(log);
+
+  return (
+    <>
+      <TodayScreenView
+        phase={phaseState.phase}
+        sealed={sealed}
+        showEndOfDay={showEndOfDay}
+        heading={{
+          dateBn: dateLabelBn,
+          hijriBn: hijriLabelBn,
+        }}
+        campaign={campaignStripProps}
+        dateStrip={{
+          days: dateStripDays,
+          selectedDate: effectiveAmalDate,
+          todayDate: todayStr || effectiveAmalDate,
+          onSelect: handleSelectDate,
+        }}
+        waqtList={{
+          ref: waqtListRef,
+          items: waqtItems,
+          gender,
+          expanded: expandedWaqt,
+          onExpandedChange: setExpandedWaqt,
+          onPatch: handlePatchWaqt,
+          onQuickLog: handleQuickLog,
+        }}
+        extra={{
+          quran: Boolean(log.quran_recitation),
+          hadith: Boolean(log.hadith_reading),
+          naflDone: naflChecked,
+          naflCount: Object.values(effectiveNaflDetails).filter(Boolean).length,
+          onToggle: (key) =>
+            handleChangeLog((prev) => ({
+              ...prev,
+              [key]: !prev[key],
+            })),
+          onOpenNafl: () => setNaflOpen(true),
+        }}
+        nafl={{
+          open: naflOpen,
+          details: effectiveNaflDetails,
+          onToggle: (key: NaflDetailKey) =>
+            handleChangeLog((prev) => {
+              const nextDetails = {
+                ...(prev.nafl_details ?? {}),
+                [key]: !prev.nafl_details?.[key],
+              };
+              const anyDone = hasAnyNaflDone({ nafl_details: nextDetails });
+              return {
+                ...prev,
+                nafl_details: nextDetails,
+                nafl_prayer: anyDone,
+              };
+            }),
+          onClose: () => setNaflOpen(false),
+        }}
+        reader={{
+          phase: phaseState.phase,
+          isFriday,
+          onOpenReader: handleOpenReader,
+          onOpenAll: () => setAllReadersOpen(true),
+        }}
+        myAmal={{
+          items: myAmalItems,
+          onToggle: (id) =>
+            toggleCustomAmalCheck(userId, effectiveAmalDate, id),
+          onAdd: () => setCustomModal({ mode: "add" }),
+          onEdit: (id) => {
+            const found = customAmals.find((a) => a.id === id);
+            if (found) {
+              setCustomModal({ mode: "edit", id: found.id, title: found.titleBn });
+            }
+          },
+        }}
+        note={{
+          value: log.note ?? "",
+          onChange: (val) =>
+            handleChangeLog((prev) => ({ ...prev, note: val })),
+          saveState: noteSaveState,
+          summary: { points: dailyPoints, waqts: completedCount },
+        }}
+        toast={{
+          toast,
+          onUndo: handleUndo,
+          onRetry: handleRetrySave,
+          onNewDay: () => {
+            if (!newDayTarget) return;
+            setTodayStr(newDayTarget);
+            setNewDayTarget(null);
+            setToast(null);
+            handleSelectDate(newDayTarget);
+          },
+          onDismiss: (id) =>
+            setToast((curr) => (curr && curr.id === id ? null : curr)),
+        }}
+        slots={{
+          sky: <TodaySkyBackdrop phase={phaseState.phase} />,
+          appBar: (
+            <TodayAppBar
+              dateLabelBn={dateLabelBn}
+              hijriLabelBn={hijriLabelBn}
+              isOffline={isOffline}
+              unreadCount={unreadCount}
+              onOpenDatePicker={() => setDatePickerOpen(true)}
+              onOpenHelp={() => setHelpOpen(true)}
+              onOpenNotifications={() => setNotifOpen(true)}
+            />
+          ),
+          desktopTopBar: (
+            <TodayDesktopTopBar
+              isOffline={isOffline}
+              unreadCount={unreadCount}
+              onOpenHelp={() => setHelpOpen(true)}
+              onOpenNotifications={() => setNotifOpen(true)}
+            />
+          ),
+          hero: sealed ? undefined : (
+            <NowHero phase={phaseState} greetingBn={greetingBn} />
+          ),
+          nowCard: sealed ? (
+            <SealedSummaryCard
+              dateLabelBn={dateLabelBn}
+              timeline={timeline}
+              logStates={logStates}
+              statuses={statuses}
+              points={dailyPoints}
+              completedCount={completedCount}
+              onSelectWaqt={handleJumpToWaqt}
+            />
+          ) : (
+            <NowCard
+              phase={phaseState}
+              timeline={timeline}
+              logStates={logStates}
+              statuses={statuses}
+              points={dailyPoints}
+              completedCount={completedCount}
+              gender={gender}
+              onQuickLog={handleQuickLog}
+              onJumpToWaqt={handleJumpToWaqt}
+            />
+          ),
+          bottomNav: <BottomNav embedded />,
+        }}
+      />
+
+      {/* Shared Modals & Notification Dialog */}
+      <NotificationBell
+        hideTrigger
+        externalOpen={notifOpen}
+        onExternalOpenChange={setNotifOpen}
+        onUnreadCountChange={setUnreadCount}
+      />
+
+      <TodayDatePickerDialog
+        open={datePickerOpen}
+        todayStr={todayStr || effectiveAmalDate}
+        selectedDate={effectiveAmalDate}
+        onSelectDate={handleSelectDate}
+        onClose={() => setDatePickerOpen(false)}
+      />
+
+      {helpOpen ? (
+        <ScoringGuideModal onClose={() => setHelpOpen(false)} />
+      ) : null}
+
+      <AllReadersSheet
+        open={allReadersOpen}
+        onClose={() => setAllReadersOpen(false)}
+        onSelectReader={handleOpenReader}
+      />
+
+      {activeSurah ? (
+        <SurahReaderModal
+          surah={SURAH_COLLECTION[activeSurah]}
+          onClose={() => setActiveSurah(null)}
         />
-      )}
-    </div>
+      ) : null}
+
+      {customModal ? (
+        <CustomAmalDialog
+          mode={customModal.mode}
+          initialTitle={customModal.mode === "edit" ? customModal.title : ""}
+          onSave={(newTitle) => {
+            if (customModal.mode === "add") {
+              addCustomAmal(userId, newTitle);
+            } else {
+              removeCustomAmal(userId, customModal.id);
+              addCustomAmal(userId, newTitle);
+            }
+          }}
+          onDelete={
+            customModal.mode === "edit"
+              ? () => removeCustomAmal(userId, customModal.id)
+              : undefined
+          }
+          onClose={() => setCustomModal(null)}
+        />
+      ) : null}
+    </>
   );
 }

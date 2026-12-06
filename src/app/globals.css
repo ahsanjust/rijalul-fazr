@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./today-tokens.css";
+@import "./progress-tokens.css";
 
 :root {
   /* Light: warm paper editorial inversion matching Waystone */
@@ -166,10 +168,12 @@ video {
   touch-action: manipulation;
 }
 
-:where(h1, h2, h3) {
-  color: var(--text);
-  font-weight: 600;
-  line-height: 1.26;
+@layer base {
+  :where(h1, h2, h3) {
+    color: var(--text);
+    font-weight: 600;
+    line-height: 1.26;
+  }
 }
 
 ::selection {

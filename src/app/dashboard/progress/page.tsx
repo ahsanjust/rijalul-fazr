@@ -1,50 +1,42 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import {
-  ArrowRight,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-  WifiOff,
-} from "lucide-react";
-import {
-  formatBanglaMonthYear,
-  getAllowedMonthRange,
-  shiftMonthString,
-  toBanglaNumber,
-} from "@/lib/scoring";
-import { FajrCampaignCard } from "@/components/progress/FajrCampaignCard";
-import { StatsGrid } from "@/components/progress/StatsGrid";
-import { ScoreTrendChart } from "@/components/progress/ScoreTrendChart";
-import { WeeklyReportCard } from "@/components/progress/WeeklyReportCard";
-import { MonthlyHeatmap } from "@/components/progress/MonthlyHeatmap";
-import { WaqtProgressList } from "@/components/progress/WaqtProgressList";
-import { CategoryBreakdownCard } from "@/components/progress/CategoryBreakdownCard";
-import { LeaderboardCard } from "@/components/progress/LeaderboardCard";
-import { InlineNotice } from "@/components/ui";
-import {
-  getCache,
-  hasCache,
-  setCache,
-} from "@/lib/clientCache";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RefreshCw } from "lucide-react";
+import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
+import { ProgressScreenView } from "@/components/progress/v2/ProgressScreenView";
+import { getCache, setCache } from "@/lib/clientCache";
+import { bn } from "@/lib/i18n/progressBn";
+import type { LeaderboardResponse } from "@/lib/leaderboard";
 import {
   readOfflineAnalyticsSnapshot,
   readOfflineLeaderboardSnapshot,
   saveOfflineAnalyticsSnapshot,
   saveOfflineLeaderboardSnapshot,
 } from "@/lib/offlineSnapshot";
-import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
-import type { LeaderboardResponse } from "@/lib/leaderboard";
-
-type ProgressTab = "overview" | "prayer" | "leaderboard";
+import { getPhase } from "@/lib/prayerPhase";
+import {
+  calculateJashorePrayerTimes,
+  getAmalDateString,
+} from "@/lib/prayerTimes";
+import {
+  getMalaBeads,
+  getMalaWindow,
+  type InsightDay,
+  type InsightStats,
+  type MalaDayData,
+} from "@/lib/progressHelpers";
+import { getAllowedMonthRange, shiftMonthString } from "@/lib/scoring";
+import type { CampaignSettings, MonthlyProgressAnalytics } from "@/types/amal";
 
 const LAST_MONTH_KEY = "analytics:last";
+const SSR_SAFE_NOW = new Date("2026-12-06T06:00:00.000Z");
 
 export default function ProgressPage() {
-  const [activeTab, setActiveTab] = useState<ProgressTab>("overview");
+  const [clockNow, setClockNow] = useState<Date>(SSR_SAFE_NOW);
+  useEffect(() => {
+    const id = window.setTimeout(() => setClockNow(new Date()), 0);
+    return () => window.clearTimeout(id);
+  }, []);
   const [boot] = useState(() => {
     const last = getCache<string>(LAST_MONTH_KEY)?.data ?? "";
     const data = last
@@ -55,6 +47,7 @@ export default function ProgressPage() {
 
   const [month, setMonth] = useState(boot.month);
   const [data, setData] = useState<AnalyticsApiResponse | null>(boot.data);
+  const [campaign, setCampaign] = useState<CampaignSettings | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardResponse | null>(
     () =>
       boot.month
@@ -65,12 +58,13 @@ export default function ProgressPage() {
   const [loading, setLoading] = useState(!boot.data);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isOfflineNotice, setIsOfflineNotice] = useState(false);
-  const [leaderboardOffline, setLeaderboardOffline] = useState(false);
-  const [leaderboardCachedAt, setLeaderboardCachedAt] = useState<number | null>(
-    null
-  );
   const [leaderboardError, setLeaderboardError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+  const [cachedMonths, setCachedMonths] = useState<
+    Record<string, MonthlyProgressAnalytics["days"]>
+  >(() => (boot.data ? { [boot.data.month]: boot.data.days } : {}));
+  const [prevMonthCache, setPrevMonthCache] =
+    useState<AnalyticsApiResponse | null>(null);
 
   const prefetchedRef = useRef<Set<string>>(new Set());
   const dataMonthRef = useRef<string>(boot.data?.month ?? "");
@@ -84,11 +78,29 @@ export default function ProgressPage() {
     lbMonthRef.current = leaderboard?.month ?? "";
   }, [leaderboard]);
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/campaign", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((c: CampaignSettings | null) => {
+        if (active && c) setCampaign(c);
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const prefetchMonth = useCallback(async (target: string) => {
     if (!target || prefetchedRef.current.has(target)) return;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     prefetchedRef.current.add(target);
-    if (hasCache(`analytics:${target}`)) return;
+
+    const existing = getCache<AnalyticsApiResponse>(`analytics:${target}`)?.data;
+    if (existing) {
+      setCachedMonths((prev) => ({ ...prev, [target]: existing.days }));
+      return;
+    }
 
     try {
       const res = await fetch(`/api/analytics?month=${target}`, {
@@ -98,18 +110,16 @@ export default function ProgressPage() {
       const json = (await res.json()) as AnalyticsApiResponse;
       setCache(`analytics:${target}`, json);
       saveOfflineAnalyticsSnapshot(target, json);
+      setCachedMonths((prev) => ({ ...prev, [target]: json.days }));
+      setPrevMonthCache((curr) => curr ?? json);
     } catch {
-      // Prefetch is best-effort only.
+      // Best-effort prefetch
     }
   }, []);
 
   useEffect(() => {
-    const handleOnline = () => {
-      setRetryCount((count) => count + 1);
-    };
-    const handleOffline = () => {
-      setIsOfflineNotice(true);
-    };
+    const handleOnline = () => setRetryCount((c) => c + 1);
+    const handleOffline = () => setIsOfflineNotice(true);
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
     return () => {
@@ -125,23 +135,24 @@ export default function ProgressPage() {
       const snap = readOfflineAnalyticsSnapshot(targetMonth || undefined);
       if (snap) {
         setData(snap.data);
-        if (!targetMonth && snap.data.month) {
-          setMonth(snap.data.month);
-        }
+        setCachedMonths((prev) => ({
+          ...prev,
+          [snap.data.month]: snap.data.days,
+        }));
+        if (!targetMonth && snap.data.month) setMonth(snap.data.month);
         setIsOfflineNotice(true);
         setLoadError(null);
         return snap.data.month;
       }
-
-      if (dataMonthRef.current && (!targetMonth || dataMonthRef.current === targetMonth)) {
+      if (
+        dataMonthRef.current &&
+        (!targetMonth || dataMonthRef.current === targetMonth)
+      ) {
         setIsOfflineNotice(true);
         setLoadError(null);
         return dataMonthRef.current;
       }
-
-      setLoadError(
-        "অগ্রগতির তথ্য লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"
-      );
+      setLoadError(bn.states.loadFailed);
       return targetMonth;
     }
 
@@ -149,31 +160,24 @@ export default function ProgressPage() {
       const snap =
         readOfflineLeaderboardSnapshot(targetMonth || undefined) ??
         (!targetMonth ? readOfflineLeaderboardSnapshot() : null);
-
       if (snap) {
         setLeaderboard(snap.data);
-        setLeaderboardOffline(true);
-        setLeaderboardCachedAt(snap.savedAt || null);
         setLeaderboardError(false);
         return;
       }
-
-      if (lbMonthRef.current && (!targetMonth || lbMonthRef.current === targetMonth)) {
-        setLeaderboardOffline(true);
+      if (
+        lbMonthRef.current &&
+        (!targetMonth || lbMonthRef.current === targetMonth)
+      ) {
         setLeaderboardError(false);
         return;
       }
-
       setLeaderboard(null);
-      setLeaderboardOffline(false);
-      setLeaderboardCachedAt(null);
       setLeaderboardError(true);
     }
 
     async function load() {
       setLoadError(null);
-
-      // Hydrate cached offline snapshots immediately so cold offline starts paint right away.
       const offlineNow =
         typeof navigator !== "undefined" && navigator.onLine === false;
       if (offlineNow) {
@@ -206,15 +210,20 @@ export default function ProgressPage() {
           setCache(LAST_MONTH_KEY, json.month);
           saveOfflineAnalyticsSnapshot(json.month, json);
           setData(json);
+          setCachedMonths((prev) => ({ ...prev, [json.month]: json.days }));
           setIsOfflineNotice(false);
           if (!month) setMonth(json.month);
 
-          // Warm the previous month (within allowed range) so "<" navigation is instant.
-          const currentMonth = json.todayStr.slice(0, 7);
-          const { minMonth } = getAllowedMonthRange(currentMonth);
-          const prevMonth = shiftMonthString(json.month, -1);
-          if (prevMonth >= minMonth) {
-            void prefetchMonth(prevMonth);
+          const curMonth = json.todayStr.slice(0, 7);
+          const { minMonth } = getAllowedMonthRange(curMonth);
+          const prevM = shiftMonthString(json.month, -1);
+          if (prevM >= minMonth) {
+            void prefetchMonth(prevM);
+            const cachedPrev =
+              getCache<AnalyticsApiResponse>(`analytics:${prevM}`)?.data ??
+              readOfflineAnalyticsSnapshot(prevM)?.data ??
+              null;
+            if (cachedPrev) setPrevMonthCache(cachedPrev);
           }
         }
 
@@ -224,8 +233,6 @@ export default function ProgressPage() {
             setCache(`leaderboard:${lbJson.month}`, lbJson);
             saveOfflineLeaderboardSnapshot(lbJson.month, lbJson);
             setLeaderboard(lbJson);
-            setLeaderboardOffline(false);
-            setLeaderboardCachedAt(Date.now());
             setLeaderboardError(false);
           }
         } else if (active) {
@@ -246,21 +253,30 @@ export default function ProgressPage() {
     };
   }, [month, prefetchMonth, retryCount]);
 
+  const dataMonth = data?.month ?? null;
+  const resolvedPrevMonth = useMemo(() => {
+    if (prevMonthCache) return prevMonthCache;
+    if (!dataMonth) return null;
+    const prevM = shiftMonthString(dataMonth, -1);
+    return (
+      getCache<AnalyticsApiResponse>(`analytics:${prevM}`)?.data ??
+      readOfflineAnalyticsSnapshot(prevM)?.data ??
+      null
+    );
+  }, [dataMonth, prevMonthCache]);
+
   const goToMonth = useCallback((next: string) => {
     const cached =
       getCache<AnalyticsApiResponse>(`analytics:${next}`)?.data ??
       readOfflineAnalyticsSnapshot(next)?.data;
-    const cachedLbEntry = getCache<LeaderboardResponse>(`leaderboard:${next}`);
-    const offlineLbEntry = readOfflineLeaderboardSnapshot(next);
-    const cachedLb = cachedLbEntry?.data ?? offlineLbEntry?.data ?? null;
+    const cachedLb =
+      getCache<LeaderboardResponse>(`leaderboard:${next}`)?.data ??
+      readOfflineLeaderboardSnapshot(next)?.data ??
+      null;
 
     setMonth(next);
     if (cachedLb) {
       setLeaderboard(cachedLb);
-      setLeaderboardOffline(!cachedLbEntry);
-      setLeaderboardCachedAt(
-        cachedLbEntry?.updatedAt ?? offlineLbEntry?.savedAt ?? null
-      );
       setLeaderboardError(false);
     }
     if (cached) {
@@ -278,246 +294,169 @@ export default function ProgressPage() {
   const canGoPrev = Boolean(month && minMonth && month > minMonth);
   const canGoNext = Boolean(month && maxMonth && month < maxMonth);
 
-  const myRank = leaderboard?.myEntry?.rank ?? null;
-  const totalParticipants = leaderboard?.totalParticipants ?? 0;
+  // Derive MalaWindow, MalaBeads & InsightStats cleanly
+  const { malaWindow, malaBeads, insightStats } = useMemo(() => {
+    const todayStr = data?.todayStr || getAmalDateString(clockNow);
+    const phaseNow = getPhase(
+      clockNow,
+      calculateJashorePrayerTimes(todayStr)
+    ).phase;
+
+    const malaWin = getMalaWindow({
+      todayStr,
+      campaign: campaign?.startDate
+        ? {
+            campaignTitle: campaign.campaignTitle,
+            campaignDays: campaign.campaignDays,
+            startDate: campaign.startDate,
+          }
+        : null,
+      joinDate: data?.joinDate ?? null,
+    });
+
+    const fajrByDate = new Map<string, MalaDayData>();
+    if (data?.fajrHistory) {
+      for (const [date, entry] of Object.entries(data.fajrHistory)) {
+        fajrByDate.set(date, {
+          date,
+          status: entry.status,
+          sunnah: entry.sunnah,
+          jamat: entry.jamat,
+          points: entry.points,
+        });
+      }
+    }
+    for (const [date, det] of Object.entries(data?.dayDetails ?? {})) {
+      if (!fajrByDate.has(date)) {
+        fajrByDate.set(date, {
+          date,
+          status: det.statuses.fajr,
+          jamat: det.jamats?.fajr,
+          points: det.fajrPoints ?? 0,
+        });
+      }
+    }
+
+    const beads = getMalaBeads(malaWin, fajrByDate, {
+      todayStr,
+      joinDate: data?.joinDate ?? null,
+      phase: phaseNow,
+      gender: data?.gender ?? "male",
+    });
+
+    // Insight days: combine current + prev month details + recentSevenDetails
+    const insightDayMap = new Map<string, InsightDay>();
+    const ingest = (
+      details?: AnalyticsApiResponse["dayDetails"],
+      dayList?: MonthlyProgressAnalytics["days"]
+    ) => {
+      for (const d of dayList ?? []) {
+        const det = details?.[d.date];
+        const logged = d.points > 0 || d.completedCount > 0 || Boolean(det);
+        insightDayMap.set(d.date, {
+          date: d.date,
+          logged,
+          statuses: det?.statuses ?? {
+            fajr: d.fajrDone ? "ontime" : "pending",
+            dhuhr: "pending",
+            asr: "pending",
+            maghrib: "pending",
+            isha: "pending",
+          },
+          quran: Boolean(det?.extras?.quran_recitation),
+        });
+      }
+    };
+    ingest(resolvedPrevMonth?.dayDetails, resolvedPrevMonth?.days);
+    ingest(data?.dayDetails, data?.days);
+    for (const [d, det] of Object.entries(data?.recentSevenDetails ?? {})) {
+      insightDayMap.set(d, {
+        date: d,
+        logged: det.points > 0 || det.completedCount > 0,
+        statuses: det.statuses,
+        quran: Boolean(det.extras.quran_recitation),
+      });
+    }
+
+    const fajrJamatThis =
+      data?.waqtStats.find((w) => w.key === "fajr")?.jamatDays ?? 0;
+    const fajrJamatPrev =
+      resolvedPrevMonth?.waqtStats.find((w) => w.key === "fajr")?.jamatDays ?? 0;
+
+    const stats: InsightStats = {
+      todayStr,
+      streak: data?.currentFajrStreak ?? 0,
+      days: [...insightDayMap.values()],
+      jamatThisMonth: fajrJamatThis,
+      jamatLastMonth: fajrJamatPrev,
+      loggedDaysLastMonth: resolvedPrevMonth?.loggedDaysCount ?? 0,
+      firstActivityDate: data?.joinDate ?? null,
+    };
+
+    return { malaWindow: malaWin, malaBeads: beads, insightStats: stats };
+  }, [data, campaign, resolvedPrevMonth, clockNow]);
+
+  if (loading && !data) {
+    return (
+      <div className="rf-page rf-today-scope min-h-dvh pb-24">
+        <div className="mx-auto max-w-[640px] space-y-4 px-4 pt-5 lg:max-w-[1100px]">
+          <div className="h-9 w-36 animate-pulse rounded-xl bg-[var(--surface)]" />
+          <div className="h-12 animate-pulse rounded-full bg-[var(--surface)]" />
+          <div className="h-[380px] animate-pulse rounded-[28px] bg-[var(--hero-900)]/20" />
+          <div className="h-24 animate-pulse rounded-[20px] bg-[var(--surface)]" />
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError && !data) {
+    return (
+      <div className="rf-page rf-today-scope flex min-h-dvh items-center justify-center px-4">
+        <div className="pg-card max-w-md p-6 text-center">
+          <p role="alert" className="text-[16px] font-semibold text-[var(--ink)]">
+            {loadError}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setRetryCount((c) => c + 1);
+            }}
+            className="rf-btn rf-btn-primary mt-4 w-full"
+          >
+            <RefreshCw className="size-4" aria-hidden="true" />
+            {bn.states.retry}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!data) return null;
 
   return (
-    <div className="space-y-4 px-4 pt-3.5 pb-12 sm:space-y-5 sm:px-8 sm:pt-5">
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-bold tracking-tight text-text sm:text-2xl">
-          অগ্রগতি
-        </h1>
-
-        <div className="segmented-rail shrink-0">
-          <button
-            type="button"
-            aria-label="আগের মাস"
-            disabled={!canGoPrev}
-            onClick={() => canGoPrev && goToMonth(shiftMonthString(month, -1))}
-            className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-full text-muted transition-colors hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <span
-            className="inline-flex items-center justify-center px-1.5 text-[12px] font-semibold text-text tabular-nums whitespace-nowrap sm:px-2.5 sm:text-[13px]"
-            aria-live="polite"
-          >
-            {month ? formatBanglaMonthYear(month) : "লোড হচ্ছে..."}
-          </span>
-          <button
-            type="button"
-            aria-label="পরের মাস"
-            disabled={!canGoNext}
-            onClick={() => canGoNext && goToMonth(shiftMonthString(month, 1))}
-            className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-full text-muted transition-colors hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label="তথ্য রিফ্রেশ করুন"
-            title="তথ্য রিফ্রেশ করুন"
-            onClick={() => {
-              setLoading(true);
-              setRetryCount((count) => count + 1);
-            }}
-            className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-full border-l border-border pl-1 text-muted transition-colors hover:text-accent"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
-          </button>
-        </div>
-      </header>
-
-      {/* 3 clean section tabs */}
-      <div
-        className="segmented-rail grid w-full grid-cols-3"
-        role="group"
-        aria-label="অগ্রগতির বিভাগ"
-      >
-        {(
-          [
-            { id: "overview", label: "সারসংক্ষেপ" },
-            { id: "prayer", label: "নামাজ ও চিত্র" },
-            {
-              id: "leaderboard",
-              label:
-                myRank && totalParticipants > 0
-                  ? `লিডারবোর্ড · #${toBanglaNumber(myRank)}`
-                  : "লিডারবোর্ড",
-            },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            aria-pressed={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className="segmented-tab min-h-10 px-2 text-[12px] whitespace-nowrap sm:text-[13px]"
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {loadError && (
-        <InlineNotice tone="error">
-          <p>{loadError}</p>
-          <button
-            type="button"
-            className="button button-secondary mt-2"
-            onClick={() => {
-              setLoading(true);
-              setRetryCount((count) => count + 1);
-            }}
-          >
-            আবার চেষ্টা করুন
-          </button>
-        </InlineNotice>
-      )}
-
-      {isOfflineNotice && !loadError && (
-        <div
-          role="status"
-          className="notice notice-warning flex flex-wrap items-center justify-between gap-3"
-        >
-          <div className="flex min-w-0 items-center gap-2.5">
-            <WifiOff
-              className="h-4 w-4 shrink-0 text-warning"
-              aria-hidden="true"
-            />
-            <p className="text-sm text-text">
-              অফলাইন মোডে আছেন — সর্বশেষ সংরক্ষিত অগ্রগতি দেখানো হচ্ছে।
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setLoading(true);
-              setRetryCount((count) => count + 1);
-            }}
-            className="action-pill shrink-0"
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            রিফ্রেশ করুন
-          </button>
-        </div>
-      )}
-
-      {loading || !data ? (
-        !loadError ? (
-          <div className="space-y-4" aria-label="অগ্রগতি লোড হচ্ছে">
-            <div className="h-36 animate-pulse rounded-2xl bg-surface-muted" />
-            <div className="h-64 animate-pulse rounded-2xl bg-surface-muted" />
-          </div>
-        ) : null
-      ) : (
-        <>
-          {data.loggedDaysCount === 0 && activeTab !== "leaderboard" && (
-            <div className="surface flex items-start gap-3.5 rounded-2xl p-5">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-                <CalendarDays className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-base font-semibold text-text">
-                  এই মাসে এখনো কোনো নামাজের হিসাব রাখা হয়নি
-                </p>
-                <p className="mt-1 text-sm leading-relaxed text-muted">
-                  আজ থেকে ৫ ওয়াক্তের হিসাব শুরু করুন। প্রতিদিনের হিসাব এখানে যোগ হবে।
-                </p>
-                <Link href="/dashboard" className="button button-primary mt-3.5 whitespace-nowrap">
-                  আজকের হিসাব শুরু করুন
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-          )}
-
-          {activeTab === "overview" && (
-            <div className="space-y-4">
-              <FajrCampaignCard
-                currentFajrStreak={data.currentFajrStreak}
-                bestFajrStreak={data.bestFajrStreak}
-                fajrGoalDays={data.fajrGoalDays}
-                fajrCompletedInWindow={data.fajrCompletedInWindow}
-              />
-
-              <StatsGrid
-                monthlyAveragePoints={data.monthlyAveragePoints ?? 0}
-                monthlyAveragePercent={data.monthlyAveragePercent}
-                monthlyTotalPoints={data.monthlyTotalPoints ?? 0}
-                monthlyQazaCount={data.monthlyQazaCount ?? 0}
-                fullDaysCount={data.fullDaysCount}
-                loggedDaysCount={data.loggedDaysCount}
-              />
-
-              <WeeklyReportCard
-                month={data.month}
-                todayStr={data.todayStr}
-                days={data.days}
-                dayDetails={data.dayDetails}
-              />
-
-              <ScoreTrendChart
-                month={data.month}
-                todayStr={data.todayStr}
-                days={data.days}
-                recentSevenDays={data.recentSevenDays}
-              />
-            </div>
-          )}
-
-          {activeTab === "prayer" && (
-            <div className="space-y-5">
-              <MonthlyHeatmap
-                key={data.month}
-                month={data.month}
-                days={data.days}
-                dayDetails={data.dayDetails}
-                todayStr={data.todayStr}
-              />
-
-              <div className="grid gap-5 lg:grid-cols-2 lg:items-stretch">
-                <WaqtProgressList
-                  waqtStats={data.waqtStats}
-                  gender={data.gender ?? "male"}
-                />
-                {data.categoryStats && data.categoryStats.length > 0 && (
-                  <CategoryBreakdownCard categoryStats={data.categoryStats} />
-                )}
-              </div>
-            </div>
-          )}
-
-          {activeTab === "leaderboard" && (
-            <div>
-              {leaderboard && leaderboard.totalParticipants > 0 ? (
-                <LeaderboardCard
-                  leaderboard={leaderboard}
-                  isOfflineCached={leaderboardOffline}
-                  cachedAt={leaderboardCachedAt}
-                />
-              ) : leaderboardError ? (
-                <div className="surface flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
-                  <p className="text-sm text-muted">
-                    লিডারবোর্ড এই মুহূর্তে লোড করা যায়নি।
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setRetryCount((count) => count + 1)}
-                    className="button button-secondary"
-                  >
-                    আবার চেষ্টা করুন
-                  </button>
-                </div>
-              ) : (
-                <div className="surface rounded-2xl p-6 text-center text-sm text-muted">
-                  এই মাসে এখনো লিডারবোর্ডের কোনো তথ্য পাওয়া যায়নি।
-                </div>
-              )}
-            </div>
-          )}
-        </>
-      )}
-    </div>
+    <ProgressScreenView
+      analytics={data}
+      monthNav={{
+        month: data.month,
+        canPrev: canGoPrev,
+        canNext: canGoNext,
+        loading,
+        onPrev: () => canGoPrev && goToMonth(shiftMonthString(month, -1)),
+        onNext: () => canGoNext && goToMonth(shiftMonthString(month, 1)),
+        onRefresh: () => setRetryCount((c) => c + 1),
+      }}
+      malaWindow={malaWindow}
+      malaBeads={malaBeads}
+      insightStats={insightStats}
+      cachedMonths={cachedMonths}
+      leaderboard={leaderboard}
+      leaderboardLoading={loading && !leaderboard}
+      leaderboardError={leaderboardError}
+      isOffline={isOfflineNotice}
+      isStale={Boolean(loadError && data)}
+      onRetryLeaderboard={() => setRetryCount((c) => c + 1)}
+      onJumpToMonth={goToMonth}
+    />
   );
 }

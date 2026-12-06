@@ -17,6 +17,7 @@ import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { invalidatePrefix } from "@/lib/clientCache";
 import { SetupBanner } from "@/components/SetupBanner";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { Gender } from "@/types/amal";
 
 function getNextPath(): string {
@@ -196,244 +197,390 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-dvh bg-canvas pb-12">
-      <div className="app-ambient" aria-hidden="true" />
+    <div className="rf-page rf-today-scope relative min-h-dvh bg-[var(--paper)] pb-12 text-[color:var(--ink)]">
       <div className="relative z-[1]">
-      <header className="border-b border-border bg-canvas px-4">
-        <div className="mx-auto flex max-w-md items-center justify-between py-3">
-          <Link href="/" className="flex min-h-11 items-center gap-3" aria-label="মূল পাতায় ফিরে যান">
-            <Image src="/images/ikss/ikss-logo.jpg" alt="JUST IKSS" width={40} height={40} className="rounded-xl border border-border object-cover" />
-            <span className="font-semibold text-text">রিজালুল-ফজর</span>
-          </Link>
-          <Link href="/" className="button button-quiet">মূল পাতা</Link>
-        </div>
-      </header>
+        <header className="sticky top-0 z-20 border-b border-[color:var(--line)] bg-[var(--paper)]/90 px-4 backdrop-blur-md">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 py-3">
+            <Link
+              href="/"
+              className="flex min-h-11 items-center gap-3"
+              aria-label="মূল পাতায় ফিরে যান"
+            >
+              <Image
+                src="/images/ikss/ikss-logo.jpg"
+                alt="JUST IKSS"
+                width={38}
+                height={38}
+                priority
+                className="rounded-xl border border-[color:var(--line-strong)] object-cover"
+              />
+              <span>
+                <span className="block font-display text-base font-bold leading-tight text-[color:var(--ink)]">
+                  রিজালুল-ফজর
+                </span>
+                <span className="block text-[12px] text-[color:var(--ink-muted)]">
+                  JUST IKSS
+                </span>
+              </span>
+            </Link>
 
-      <main id="main-content" className="mx-auto max-w-md px-4">
-        {!configured && <div className="mt-4"><SetupBanner /></div>}
-
-        <div className="py-8">
-          <div className="mb-6">
-            <p className="eyebrow">
-              <span className="eyebrow-rule" aria-hidden="true" />
-              <span>JUST IKSS · ব্যক্তিগত হিসাব</span>
-            </p>
-            <h1 className="page-title mt-1">
-              {mode === "signup"
-                ? "অ্যাকাউন্ট খুলুন"
-                : mode === "reset"
-                  ? "পাসওয়ার্ড সেট করুন"
-                  : "আসসালামু আলাইকুম"}
-            </h1>
-            <p className="mt-2 text-base text-muted">
-              আপনার নামাজ ও আমলের হিসাব ব্যক্তিগত অ্যাকাউন্টে সংরক্ষণ করুন।
-            </p>
+            <div className="flex shrink-0 items-center gap-2">
+              <ThemeToggle variant="nav" />
+              <Link
+                href="/"
+                className="inline-flex min-h-10 items-center rounded-full border border-[color:var(--line-strong)] bg-[var(--surface)] px-4 py-1.5 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:border-[var(--brand)]"
+              >
+                মূল পাতা
+              </Link>
+            </div>
           </div>
-          <div>
-            <section className="surface p-5 sm:p-6" aria-label="লগইন ও অ্যাকাউন্ট">
-          {/* Fast Google OAuth Sign-In */}
-          <button
-            type="button"
-            onClick={() => void handleGoogleLogin()}
-            disabled={googleLoading || loading || !configured}
-            className="button button-secondary mb-5 w-full"
-          >
-            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="#4285F4"
-                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-              />
-            </svg>
-            <span>
-              {googleLoading ? "গুগল লগইনে সংযোগ হচ্ছে..." : "Google দিয়ে দ্রুত প্রবেশ করুন"}
-            </span>
-          </button>
+        </header>
 
-          <div className="mb-5 flex items-center gap-3 text-[13px] font-medium text-muted">
-            <span className="h-px flex-1 bg-border" />
-            <span>অথবা ইমেইল দিয়ে</span>
-            <span className="h-px flex-1 bg-border" />
-          </div>
-
-          {/* Mode Switcher */}
-          {mode !== "reset" && (
-            <div className="segmented-rail mb-6 grid w-full grid-cols-2" aria-label="অ্যাকাউন্ট মোড">
-              <button type="button" onClick={() => switchMode("login")} aria-pressed={mode === "login"} className="segmented-tab">
-                লগইন করুন
-              </button>
-              <button type="button" onClick={() => switchMode("signup")} aria-pressed={mode === "signup"} className="segmented-tab">
-                নতুন অ্যাকাউন্ট
-              </button>
+        <main id="main-content" className="mx-auto max-w-5xl px-4">
+          {!configured && (
+            <div className="mt-4">
+              <SetupBanner />
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === "signup" && (
-              <>
-                <div>
-                  <label htmlFor="full-name" className="mb-1.5 block text-sm font-medium text-text">
-                    আপনার নাম
-                  </label>
-                  <div className="relative">
-                    <UserRound className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted" aria-hidden="true" />
-                    <input
-                      id="full-name"
-                      type="text"
-                      autoComplete="name"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="যেমন: আহসান হাবিব"
-                      className="rf-input py-2.5 pl-10 pr-4"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <fieldset>
-                    <legend className="mb-1.5 block text-sm font-medium text-text">লিঙ্গ</legend>
-                    <div className="grid grid-cols-2 gap-3">
-                      {([{ value: "male", label: "পুরুষ" }, { value: "female", label: "মহিলা" }] as const).map((option) => (
-                        <label key={option.value} className="control-option">
-                          <input type="radio" name="gender" value={option.value} checked={gender === option.value} onChange={() => setGender(option.value)} />
-                          <span className="w-full justify-center">{option.label}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                </div>
-              </>
-            )}
-
-            <div>
-              <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-text">
-                ইমেইল
-              </label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted" aria-hidden="true" />
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  className="rf-input py-2.5 pl-10 pr-4"
-                />
-              </div>
-            </div>
-
-            {mode !== "reset" && (
-              <div>
-                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                  <label htmlFor="password" className="block text-sm font-medium text-text">
-                    পাসওয়ার্ড
-                  </label>
-                  {mode === "login" && (
-                    <button
-                      type="button"
-                      onClick={() => switchMode("reset")}
-                      className="inline-flex min-h-9 items-center py-1 text-[13px] font-semibold text-accent hover:underline"
-                    >
-                      পাসওয়ার্ড ভুলে গেছেন / সেট করুন?
-                    </button>
-                  )}
-                </div>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted" aria-hidden="true" />
-                  <input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
-                    className="rf-input py-2.5 pl-10 pr-11"
+          <div className="grid items-start gap-8 py-7 lg:grid-cols-12 lg:py-12">
+            {/* Desktop Calm Editorial Left Column */}
+            <aside className="hidden lg:col-span-5 lg:block">
+              <div className="overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0e3f2d] via-[#17553e] to-[#236b50] p-6 text-white shadow-lg">
+                <div className="overflow-hidden rounded-2xl border border-white/15">
+                  <Image
+                    src="/images/ikss/central-mosque-blue-hour.png"
+                    alt="ভোরের আলোয় যবিপ্রবি কেন্দ্রীয় মসজিদ"
+                    width={1448}
+                    height={1086}
+                    priority
+                    sizes="420px"
+                    className="aspect-[16/10] w-full object-cover"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
-                    aria-pressed={showPassword}
-                    className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted hover:text-text"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <Eye className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </button>
                 </div>
-              </div>
-            )}
 
-            {mode === "reset" && (
-              <div className="notice notice-info border-accent-line bg-accent-soft text-sm leading-relaxed text-text">
-                <p>
-                  আগে Google দিয়ে লগইন করে থাকলে বা পাসওয়ার্ড ভুলে গেলে আপনার ইমেইল দিন—আমরা পাসওয়ার্ড সেট করার লিংক পাঠিয়ে দেব।
+                <p className="mt-5 text-[11px] font-bold tracking-[0.06em] text-[#f2d08a]">
+                  JUST IKSS · প্রতিদিনের মুহাসাবা
                 </p>
+                <h2 className="mt-1.5 font-display text-xl font-bold leading-snug text-white">
+                  ছোট হলেও নিয়মিত আমলই আল্লাহর কাছে সবচেয়ে প্রিয়।
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-white/80">
+                  ফজর থেকে এশা—প্রতিটি ওয়াক্ত, কুরআন, হাদীস ও সকাল-সন্ধ্যার দোয়ার
+                  শান্ত ও নির্ভুল হিসাব রাখুন।
+                </p>
+
+                <ul className="mt-5 space-y-2 border-t border-white/15 pt-4 text-[13px] text-white/85">
+                  <li>• যশোরের লাইভ ওয়াক্তের সময়সূচি</li>
+                  <li>• ইন্টারনেট ছাড়াও আমল সংরক্ষণ (অফলাইন PWA)</li>
+                  <li>• নিজের হিসাব সম্পূর্ণ ব্যক্তিগত</li>
+                </ul>
+              </div>
+            </aside>
+
+            {/* Auth Form Card */}
+            <div className="mx-auto w-full max-w-md lg:col-span-7 lg:max-w-lg">
+              <div className="mb-5">
+                <p className="inline-flex items-center gap-2 text-[12px] font-bold tracking-[0.06em] text-[color:var(--brand)]">
+                  <span
+                    className="h-0.5 w-5 rounded-full bg-[var(--brand)]"
+                    aria-hidden="true"
+                  />
+                  <span>JUST IKSS · ব্যক্তিগত হিসাব</span>
+                </p>
+                <h1 className="mt-1.5 font-display text-2xl font-bold text-[color:var(--ink)] sm:text-3xl">
+                  {mode === "signup"
+                    ? "অ্যাকাউন্ট খুলুন"
+                    : mode === "reset"
+                      ? "পাসওয়ার্ড সেট করুন"
+                      : "আসসালামু আলাইকুম"}
+                </h1>
+                <p className="mt-1.5 text-sm text-[color:var(--ink-muted)] sm:text-base">
+                  আপনার নামাজ ও আমলের হিসাব ব্যক্তিগত অ্যাকাউন্টে সংরক্ষণ করুন।
+                </p>
+              </div>
+
+              <section
+                className="rounded-[20px] border border-[color:var(--line)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6"
+                aria-label="লগইন ও অ্যাকাউন্ট"
+              >
+                {/* Fast Google OAuth Sign-In */}
                 <button
                   type="button"
-                  onClick={() => switchMode("login")}
-                  className="mt-2 font-semibold text-accent underline"
+                  onClick={() => void handleGoogleLogin()}
+                  disabled={googleLoading || loading || !configured}
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-[color:var(--line-strong)] bg-[var(--surface-quiet)] px-4 py-2.5 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:border-[var(--brand)] disabled:opacity-50"
                 >
-                  ← পাসওয়ার্ড দিয়ে লগইনে ফিরে যান
+                  <svg
+                    className="h-4 w-4 shrink-0"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill="#4285F4"
+                      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                    />
+                  </svg>
+                  <span>
+                    {googleLoading
+                      ? "গুগল লগইনে সংযোগ হচ্ছে..."
+                      : "Google দিয়ে দ্রুত প্রবেশ করুন"}
+                  </span>
                 </button>
-              </div>
-            )}
 
-            {errorMsg && (
-              <p role="alert" className="notice notice-error">
-                {errorMsg}
-              </p>
-            )}
+                <div className="my-5 flex items-center gap-3 text-[13px] font-medium text-[color:var(--ink-muted)]">
+                  <span className="h-px flex-1 bg-[var(--line)]" />
+                  <span>অথবা ইমেইল দিয়ে</span>
+                  <span className="h-px flex-1 bg-[var(--line)]" />
+                </div>
 
-            {infoMsg && (
-              <div role="status" className="notice notice-success flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{infoMsg}</span>
-              </div>
-            )}
+                {/* Mode Switcher */}
+                {mode !== "reset" && (
+                  <div
+                    className="mb-5 grid w-full grid-cols-2 rounded-full border border-[color:var(--line)] bg-[var(--surface-quiet)] p-1"
+                    aria-label="অ্যাকাউন্ট মোড"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => switchMode("login")}
+                      aria-pressed={mode === "login"}
+                      className={`min-h-10 rounded-full text-sm font-semibold transition-colors ${
+                        mode === "login"
+                          ? "bg-[var(--brand)] text-[color:var(--on-brand)] shadow-sm"
+                          : "text-[color:var(--ink-muted)] hover:text-[color:var(--ink)]"
+                      }`}
+                    >
+                      লগইন করুন
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => switchMode("signup")}
+                      aria-pressed={mode === "signup"}
+                      className={`min-h-10 rounded-full text-sm font-semibold transition-colors ${
+                        mode === "signup"
+                          ? "bg-[var(--brand)] text-[color:var(--on-brand)] shadow-sm"
+                          : "text-[color:var(--ink-muted)] hover:text-[color:var(--ink)]"
+                      }`}
+                    >
+                      নতুন অ্যাকাউন্ট
+                    </button>
+                  </div>
+                )}
 
-            <button
-              type="submit"
-              disabled={loading || googleLoading || !configured}
-              className="button button-primary w-full"
-            >
-              <span>
-                {loading
-                  ? "অপেক্ষা করুন..."
-                  : mode === "login"
-                    ? "বিসমিল্লাহ, প্রবেশ করুন"
-                    : mode === "reset"
-                      ? "পাসওয়ার্ড সেট লিংক পাঠান"
-                      : "বিসমিল্লাহ, অ্যাকাউন্ট খুলুন"}
-              </span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </form>
-          </section>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  {mode === "signup" && (
+                    <>
+                      <div>
+                        <label
+                          htmlFor="full-name"
+                          className="mb-1.5 block text-sm font-medium text-[color:var(--ink)]"
+                        >
+                          আপনার নাম
+                        </label>
+                        <div className="relative">
+                          <UserRound
+                            className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[color:var(--ink-muted)]"
+                            aria-hidden="true"
+                          />
+                          <input
+                            id="full-name"
+                            type="text"
+                            autoComplete="name"
+                            required
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            placeholder="যেমন: আহসান হাবিব"
+                            className="rf-input py-2.5 pl-10 pr-4"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <fieldset>
+                          <legend className="mb-1.5 block text-sm font-medium text-[color:var(--ink)]">
+                            লিঙ্গ
+                          </legend>
+                          <div className="grid grid-cols-2 gap-3">
+                            {(
+                              [
+                                { value: "male", label: "পুরুষ" },
+                                { value: "female", label: "মহিলা" },
+                              ] as const
+                            ).map((option) => (
+                              <label key={option.value} className="control-option">
+                                <input
+                                  type="radio"
+                                  name="gender"
+                                  value={option.value}
+                                  checked={gender === option.value}
+                                  onChange={() => setGender(option.value)}
+                                />
+                                <span className="w-full justify-center">
+                                  {option.label}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
+                      </div>
+                    </>
+                  )}
+
+                  <div>
+                    <label
+                      htmlFor="email"
+                      className="mb-1.5 block text-sm font-medium text-[color:var(--ink)]"
+                    >
+                      ইমেইল
+                    </label>
+                    <div className="relative">
+                      <Mail
+                        className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[color:var(--ink-muted)]"
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="name@example.com"
+                        className="rf-input py-2.5 pl-10 pr-4"
+                      />
+                    </div>
+                  </div>
+
+                  {mode !== "reset" && (
+                    <div>
+                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                        <label
+                          htmlFor="password"
+                          className="block text-sm font-medium text-[color:var(--ink)]"
+                        >
+                          পাসওয়ার্ড
+                        </label>
+                        {mode === "login" && (
+                          <button
+                            type="button"
+                            onClick={() => switchMode("reset")}
+                            className="inline-flex min-h-9 items-center py-1 text-[13px] font-semibold text-[color:var(--brand)] hover:underline"
+                          >
+                            পাসওয়ার্ড ভুলে গেছেন / সেট করুন?
+                          </button>
+                        )}
+                      </div>
+                      <div className="relative">
+                        <Lock
+                          className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[color:var(--ink-muted)]"
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete={
+                            mode === "signup"
+                              ? "new-password"
+                              : "current-password"
+                          }
+                          required
+                          minLength={6}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
+                          className="rf-input py-2.5 pl-10 pr-11"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={
+                            showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"
+                          }
+                          aria-pressed={showPassword}
+                          className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[color:var(--ink-muted)] hover:text-[color:var(--ink)]"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {mode === "reset" && (
+                    <div className="notice notice-info border-accent-line bg-[var(--brand-tint)] text-sm leading-relaxed text-[color:var(--ink)]">
+                      <p>
+                        আগে Google দিয়ে লগইন করে থাকলে বা পাসওয়ার্ড ভুলে গেলে
+                        আপনার ইমেইল দিন—আমরা পাসওয়ার্ড সেট করার লিংক পাঠিয়ে দেব।
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => switchMode("login")}
+                        className="mt-2 font-semibold text-[color:var(--brand)] underline"
+                      >
+                        ← পাসওয়ার্ড দিয়ে লগইনে ফিরে যান
+                      </button>
+                    </div>
+                  )}
+
+                  {errorMsg && (
+                    <p role="alert" className="notice notice-error">
+                      {errorMsg}
+                    </p>
+                  )}
+
+                  {infoMsg && (
+                    <div
+                      role="status"
+                      className="notice notice-success flex items-start gap-2"
+                    >
+                      <CheckCircle2
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>{infoMsg}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading || googleLoading || !configured}
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--brand)] px-5 py-3 text-base font-bold text-[color:var(--on-brand)] shadow-[var(--shadow-brand)] transition-opacity hover:opacity-95 disabled:opacity-50"
+                  >
+                    <span>
+                      {loading
+                        ? "অপেক্ষা করুন..."
+                        : mode === "login"
+                          ? "বিসমিল্লাহ, প্রবেশ করুন"
+                          : mode === "reset"
+                            ? "পাসওয়ার্ড সেট লিংক পাঠান"
+                            : "বিসমিল্লাহ, অ্যাকাউন্ট খুলুন"}
+                    </span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </form>
+              </section>
+            </div>
           </div>
-        </div>
-        <p className="pb-6 text-center text-sm text-muted">
-          রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society
-        </p>
-      </main>
+
+          <p className="pb-6 text-center text-sm text-[color:var(--ink-muted)]">
+            রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society
+          </p>
+        </main>
       </div>
     </div>
   );

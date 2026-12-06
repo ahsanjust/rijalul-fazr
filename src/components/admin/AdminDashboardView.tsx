@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -8,9 +8,11 @@ import {
   ChevronRight,
   Download,
   Flame,
+  HeartHandshake,
   Home,
   LogOut,
   Mail,
+  MessageSquarePlus,
   RefreshCw,
   Search,
   Sunrise,
@@ -22,8 +24,11 @@ import { createClient } from "@/lib/supabase/client";
 import { invalidatePrefix } from "@/lib/clientCache";
 import { clearOfflineDailySnapshots } from "@/lib/offlineSnapshot";
 import { downloadAdminMonthlyPdfReport } from "@/lib/pdfReport";
-import { PageHeader } from "@/components/ui";
-import { AdminCampaignAndNotifications } from "@/components/admin/AdminCampaignAndNotifications";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import {
+  AdminCampaignAndNotifications,
+  type PrefillAdminNotification,
+} from "@/components/admin/AdminCampaignAndNotifications";
 import {
   formatBanglaDateHeader,
   formatBanglaMonthYear,
@@ -47,15 +52,42 @@ type FilterMode =
   | "all"
   | "active_today"
   | "inactive_today"
+  | "inactive_3d"
   | "fajr_done"
   | "fajr_pending"
   | "male"
   | "female";
 type SortMode = "total" | "average" | "streak" | "today" | "recent";
 
+function getDaysSinceLastLog(
+  todayStr: string,
+  lastLogDate: string | null
+): number | null {
+  if (!lastLogDate || !/^\d{4}-\d{2}-\d{2}$/.test(lastLogDate)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(todayStr)) return null;
+  const [ty, tm, td] = todayStr.split("-").map(Number);
+  const [ly, lm, ld] = lastLogDate.split("-").map(Number);
+  const diffMs = Date.UTC(ty, tm - 1, td) - Date.UTC(ly, lm - 1, ld);
+  return Math.max(0, Math.round(diffMs / 86_400_000));
+}
+
 export function AdminDashboardView() {
   const router = useRouter();
   const [month, setMonth] = useState("");
+  const [showAllOutreach, setShowAllOutreach] = useState(false);
+  const [prefillNotif, setPrefillNotif] = useState<PrefillAdminNotification | null>(null);
+  const outreachNonceRef = useRef(0);
+
+  const handleQuickOutreach = useCallback((user: AdminUserStat) => {
+    outreachNonceRef.current += 1;
+    setPrefillNotif({
+      recipientId: user.id,
+      kind: "reminder",
+      title: "আপনার খোঁজ নিচ্ছি",
+      message: `আসসালামু আলাইকুম ${user.full_name}, কয়েকদিন ধরে আপনার দৈনিক আমলের হিসাব দেখা যাচ্ছে না। সব ঠিক আছে তো? সময়মতো নামাজ ও ছোট ছোট আমল দিয়ে আজ থেকেই আবার শুরু করুন।`,
+      nonce: outreachNonceRef.current,
+    });
+  }, []);
   const [data, setData] = useState<AdminOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -156,6 +188,22 @@ export function AdminDashboardView() {
     }
   }
 
+  const outreachUsers = useMemo(() => {
+    if (!data) return [];
+    return data.users
+      .map((u) => ({
+        user: u,
+        gapDays: getDaysSinceLastLog(data.todayStr, u.lastLogDate),
+      }))
+      .filter(({ gapDays }) => gapDays === null || gapDays >= 3)
+      .sort((a, b) => {
+        if (a.gapDays === null && b.gapDays === null) return 0;
+        if (a.gapDays === null) return 1;
+        if (b.gapDays === null) return -1;
+        return b.gapDays - a.gapDays;
+      });
+  }, [data]);
+
   const filteredUsers = useMemo(() => {
     if (!data) return [];
     const q = search.trim().toLowerCase();
@@ -169,6 +217,10 @@ export function AdminDashboardView() {
         }
         if (filter === "active_today") return u.todayPoints > 0;
         if (filter === "inactive_today") return u.todayPoints === 0;
+        if (filter === "inactive_3d") {
+          const gap = getDaysSinceLastLog(data.todayStr, u.lastLogDate);
+          return gap === null || gap >= 3;
+        }
         if (filter === "fajr_done") return isPrayerDone(u.todayStatuses.fajr);
         if (filter === "fajr_pending") {
           return !isPrayerDone(u.todayStatuses.fajr);
@@ -204,134 +256,288 @@ export function AdminDashboardView() {
     }
   }
 
+  const visibleOutreach = showAllOutreach
+    ? outreachUsers
+    : outreachUsers.slice(0, 6);
+
   return (
-    <div className="relative min-h-screen bg-canvas pb-12 sm:pb-16">
-      <div className="app-ambient" aria-hidden="true" />
+    <div className="rf-page rf-today-scope relative min-h-screen bg-[var(--paper)] pb-12 text-[color:var(--ink)] sm:pb-16">
       <div className="relative z-[1]">
-      <header className="border-b border-border">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <PageHeader eyebrow="JUST IKSS" title="অ্যাডমিন ড্যাশবোর্ড" description="সদস্য, ক্যাম্পেইন ও নোটিফিকেশন ব্যবস্থাপনা" />
-          <div className="flex flex-wrap items-center gap-2.5 pb-5" aria-label="অ্যাডমিন নিয়ন্ত্রণ">
-            <Link href="/" className="button button-secondary">
-              <Home className="h-4 w-4" aria-hidden="true" />
-              মূল পাতা
-            </Link>
-            <button type="button" disabled={refreshing} onClick={() => void loadStats(month, true)} className="button button-secondary">
-              <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />রিফ্রেশ
-            </button>
-            {data && data.users.length > 0 && (
+        {/* Sticky Admin Header with ThemeToggle */}
+        <header className="sticky top-0 z-30 border-b border-[color:var(--line)] bg-[var(--paper)]/90 backdrop-blur-md">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.06em] text-[color:var(--brand)]">
+                  <span
+                    className="h-0.5 w-4 rounded-full bg-[var(--brand)]"
+                    aria-hidden="true"
+                  />
+                  <span>JUST IKSS · সমন্বয় ও তদারকি</span>
+                </p>
+                <h1 className="font-display text-xl font-bold leading-tight text-[color:var(--ink)] sm:text-2xl">
+                  অ্যাডমিন ড্যাশবোর্ড
+                </h1>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <ThemeToggle variant="nav" />
+                <Link
+                  href="/"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[color:var(--line-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[color:var(--ink)] transition-colors hover:border-[var(--brand)] sm:text-sm"
+                >
+                  <Home className="h-4 w-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">মূল পাতা</span>
+                </Link>
+                <button
+                  type="button"
+                  disabled={loggingOut}
+                  onClick={() => void handleLogout()}
+                  className="button button-danger min-h-10 rounded-full px-3.5 py-1.5 text-xs sm:text-sm"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  <span>{loggingOut ? "বের হচ্ছে..." : "লগআউট"}</span>
+                </button>
+              </div>
+            </div>
+
+            <div
+              className="flex flex-wrap items-center gap-2 border-t border-[color:var(--line)] py-3"
+              aria-label="অ্যাডমিন নিয়ন্ত্রণ"
+            >
               <button
                 type="button"
-                disabled={exportingPdf}
-                onClick={() => void handleExportPdf()}
-                className="button button-secondary"
+                disabled={refreshing}
+                onClick={() => void loadStats(month, true)}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[color:var(--line-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[color:var(--ink)] transition-colors hover:border-[var(--brand)] disabled:opacity-50 sm:text-sm"
               >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                {exportingPdf ? "পিডিএফ তৈরি হচ্ছে..." : "পিডিএফ রিপোর্ট"}
+                <RefreshCw
+                  className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+                  aria-hidden="true"
+                />
+                রিফ্রেশ
               </button>
-            )}
-            <div className="segmented-rail" aria-label="মাস নির্বাচন">
-              {(() => {
-                const currentMonth = data?.todayStr ? data.todayStr.slice(0, 7) : "";
-                const { minMonth, maxMonth } = currentMonth ? getAllowedMonthRange(currentMonth) : { minMonth: "", maxMonth: "" };
-                const canPrev = Boolean(month && minMonth && month > minMonth);
-                const canNext = Boolean(month && maxMonth && month < maxMonth);
-                return (
-                  <>
-                    <button type="button" aria-label="আগের মাস" disabled={!canPrev} onClick={() => canPrev && setMonth((p) => shiftMonthString(p, -1))} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:opacity-40"><ChevronLeft className="h-4 w-4" aria-hidden="true" /></button>
-                    <span className="inline-flex min-w-32 items-center justify-center px-2 text-sm font-semibold tabular-nums text-text">{month ? formatBanglaMonthYear(month) : "লোড হচ্ছে..."}</span>
-                    <button type="button" aria-label="পরের মাস" disabled={!canNext} onClick={() => canNext && setMonth((p) => shiftMonthString(p, 1))} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:opacity-40"><ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
-                  </>
-                );
-              })()}
-            </div>
-            <button type="button" disabled={loggingOut} onClick={() => void handleLogout()} className="button button-danger ml-auto">
-              <LogOut className="h-4 w-4" aria-hidden="true" />{loggingOut ? "বের হচ্ছে..." : "লগআউট"}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main id="main-content" className="mx-auto max-w-6xl space-y-5 px-4 pt-6 sm:px-6">
-        {errorMsg && (
-          <div className="notice notice-error">
-            {errorMsg}
-          </div>
-        )}
-
-        {loading || !data ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-            {[1, 2, 3, 4].map((i) => (
+              {data && data.users.length > 0 && (
+                <button
+                  type="button"
+                  disabled={exportingPdf}
+                  onClick={() => void handleExportPdf()}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[color:var(--line-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[color:var(--ink)] transition-colors hover:border-[var(--brand)] disabled:opacity-50 sm:text-sm"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  {exportingPdf ? "পিডিএফ তৈরি হচ্ছে..." : "পিডিএফ রিপোর্ট"}
+                </button>
+              )}
               <div
-                key={i}
-                className="surface h-28 animate-pulse p-4"
-              />
-            ))}
+                className="ml-auto flex items-center rounded-full border border-[color:var(--line)] bg-[var(--surface)] p-0.5"
+                aria-label="মাস নির্বাচন"
+              >
+                {(() => {
+                  const currentMonth = data?.todayStr
+                    ? data.todayStr.slice(0, 7)
+                    : "";
+                  const { minMonth, maxMonth } = currentMonth
+                    ? getAllowedMonthRange(currentMonth)
+                    : { minMonth: "", maxMonth: "" };
+                  const canPrev = Boolean(
+                    month && minMonth && month > minMonth
+                  );
+                  const canNext = Boolean(
+                    month && maxMonth && month < maxMonth
+                  );
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="আগের মাস"
+                        disabled={!canPrev}
+                        onClick={() =>
+                          canPrev && setMonth((p) => shiftMonthString(p, -1))
+                        }
+                        className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full text-[color:var(--ink-muted)] transition-colors hover:bg-[var(--surface-quiet)] hover:text-[color:var(--ink)] disabled:opacity-35"
+                      >
+                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <span className="inline-flex min-w-28 items-center justify-center px-2 text-xs font-semibold tabular-nums text-[color:var(--ink)] sm:min-w-32 sm:text-sm">
+                        {month ? formatBanglaMonthYear(month) : "লোড হচ্ছে..."}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="পরের মাস"
+                        disabled={!canNext}
+                        onClick={() =>
+                          canNext && setMonth((p) => shiftMonthString(p, 1))
+                        }
+                        className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full text-[color:var(--ink-muted)] transition-colors hover:bg-[var(--surface-quiet)] hover:text-[color:var(--ink)] disabled:opacity-35"
+                      >
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
           </div>
-        ) : (
-          <>
-            <section className="surface overflow-hidden" aria-label="প্রতিষ্ঠানের সারসংক্ষেপ">
-              <div className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-4 sm:divide-y-0">
-              <div className="p-4 sm:p-5">
-                <p className="flex items-center gap-1.5 text-[12px] text-text-3">
-                  <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                  মোট সদস্য
-                </p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-text sm:text-2xl">
-                  {toBanglaNumber(data.totalUsers)} জন
-                </p>
-                <p className="mt-0.5 text-[13px] text-muted tabular-nums">
-                  পুরুষ {toBanglaNumber(data.maleCount)} · মহিলা{" "}
-                  {toBanglaNumber(data.femaleCount)}
-                </p>
-              </div>
+        </header>
 
-              <div className="p-4 sm:p-5">
-                <p className="flex items-center gap-1.5 text-[12px] text-text-3">
-                  <Sunrise className="h-3.5 w-3.5" aria-hidden="true" />
-                  আজ ফজর আদায়
-                </p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-text sm:text-2xl">
-                  {toBanglaNumber(data.fajrDoneTodayCount)} জন
-                </p>
-                <p className="mt-0.5 text-[13px] text-muted tabular-nums">
-                  সক্রিয় {toBanglaNumber(data.activeTodayCount)}
-                </p>
-              </div>
+        <main
+          id="main-content"
+          className="mx-auto max-w-6xl space-y-5 px-4 pt-6 sm:px-6"
+        >
+          {errorMsg && <div className="notice notice-error">{errorMsg}</div>}
 
-              <div className="p-4 sm:p-5">
-                <p className="flex items-center gap-1.5 text-[12px] text-text-3">
-                  <Target className="h-3.5 w-3.5" aria-hidden="true" />
-                  সবার মাসিক গড়
-                </p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-text sm:text-2xl">
-                  {toBanglaNumber(data.averageMonthPoints ?? 0)}/
-                  {toBanglaNumber(MAX_DAILY_POINTS)}
-                </p>
-                <p className="mt-0.5 text-[13px] text-muted tabular-nums">
-                  গড় স্কোর {toBanglaNumber(data.averageMonthScore)}%
-                </p>
-              </div>
+          {loading || !data ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="h-28 animate-pulse rounded-[20px] border border-[color:var(--line)] bg-[var(--surface)] p-4"
+                />
+              ))}
+            </div>
+          ) : (
+            <>
+              {/* Deep-Green Keepsake Summary Banner */}
+              <section
+                className="overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0e3f2d] via-[#17553e] to-[#236b50] text-white shadow-lg"
+                aria-label="প্রতিষ্ঠানের সারসংক্ষেপ"
+              >
+                <div className="grid grid-cols-2 divide-x divide-y divide-white/15 sm:grid-cols-4 sm:divide-y-0">
+                  <div className="p-4 sm:p-5">
+                    <p className="flex items-center gap-1.5 text-[12px] text-white/75">
+                      <Users className="h-3.5 w-3.5 text-[#f2d08a]" aria-hidden="true" />
+                      মোট সদস্য
+                    </p>
+                    <p className="mt-1 font-display text-xl font-bold tabular-nums text-white sm:text-2xl">
+                      {toBanglaNumber(data.totalUsers)} জন
+                    </p>
+                    <p className="mt-0.5 text-[13px] tabular-nums text-white/80">
+                      পুরুষ {toBanglaNumber(data.maleCount)} · মহিলা{" "}
+                      {toBanglaNumber(data.femaleCount)}
+                    </p>
+                  </div>
 
-              <div className="p-4 sm:p-5">
-                <p className="flex items-center gap-1.5 text-[12px] text-text-3">
-                  <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-                  পূর্ণ দিন
-                </p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-text sm:text-2xl">
-                  {toBanglaNumber(data.totalMonthFullDays)} দিন
-                </p>
-                <p className="mt-0.5 text-[13px] text-muted">
-                  এই মাসে
-                </p>
-              </div>
-              </div>
-            </section>
+                  <div className="p-4 sm:p-5">
+                    <p className="flex items-center gap-1.5 text-[12px] text-white/75">
+                      <Sunrise className="h-3.5 w-3.5 text-[#f2d08a]" aria-hidden="true" />
+                      আজ ফজর আদায়
+                    </p>
+                    <p className="mt-1 font-display text-xl font-bold tabular-nums text-white sm:text-2xl">
+                      {toBanglaNumber(data.fajrDoneTodayCount)} জন
+                    </p>
+                    <p className="mt-0.5 text-[13px] tabular-nums text-white/80">
+                      সক্রিয় {toBanglaNumber(data.activeTodayCount)} জন
+                    </p>
+                  </div>
+
+                  <div className="p-4 sm:p-5">
+                    <p className="flex items-center gap-1.5 text-[12px] text-white/75">
+                      <Target className="h-3.5 w-3.5 text-[#f2d08a]" aria-hidden="true" />
+                      সবার মাসিক গড়
+                    </p>
+                    <p className="mt-1 font-display text-xl font-bold tabular-nums text-white sm:text-2xl">
+                      {toBanglaNumber(data.averageMonthPoints ?? 0)}/
+                      {toBanglaNumber(MAX_DAILY_POINTS)}
+                    </p>
+                    <p className="mt-0.5 text-[13px] tabular-nums text-white/80">
+                      গড় স্কোর {toBanglaNumber(data.averageMonthScore)}%
+                    </p>
+                  </div>
+
+                  <div className="p-4 sm:p-5">
+                    <p className="flex items-center gap-1.5 text-[12px] text-white/75">
+                      <Trophy className="h-3.5 w-3.5 text-[#f2d08a]" aria-hidden="true" />
+                      পূর্ণ দিন
+                    </p>
+                    <p className="mt-1 font-display text-xl font-bold tabular-nums text-white sm:text-2xl">
+                      {toBanglaNumber(data.totalMonthFullDays)} দিন
+                    </p>
+                    <p className="mt-0.5 text-[13px] text-white/80">
+                      এই মাসে
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              {/* "খোঁজ নিন" — Caring Outreach for 3+ Days Inactive Members */}
+              {outreachUsers.length > 0 && (
+                <section
+                  aria-label="খোঁজ নিন"
+                  className="rounded-[20px] border border-[color:var(--line)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-tint)] text-[color:var(--brand)]">
+                        <HeartHandshake className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <h2 className="font-display text-lg font-bold text-[color:var(--ink)]">
+                          খোঁজ নিন · ৩+ দিন ধরে হিসাব লেখা হয়নি
+                        </h2>
+                        <p className="mt-0.5 text-sm text-[color:var(--ink-muted)]">
+                          এই ভাই ও বোনদের সাথে সৌজন্যমূলকভাবে খোঁজখবর নিতে পারেন (ক্লিক করলে বিস্তারিত খুলবে)
+                        </p>
+                      </div>
+                    </div>
+                    <span className="rounded-full bg-[var(--brand-tint)] px-3 py-1 text-xs font-bold tabular-nums text-[color:var(--brand)]">
+                      {toBanglaNumber(outreachUsers.length)} জন
+                    </span>
+                  </div>
+
+                  <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    {visibleOutreach.map(({ user: u, gapDays }) => (
+                      <div
+                        key={u.id}
+                        className="flex items-center justify-between gap-2 rounded-2xl border border-[color:var(--line)] bg-[var(--surface-quiet)] px-3.5 py-2.5 transition-colors hover:border-[var(--brand)]"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSelectedUser(u)}
+                          className="min-w-0 flex-1 text-left"
+                        >
+                          <p className="truncate text-sm font-semibold text-[color:var(--ink)]">
+                            {u.full_name}
+                          </p>
+                          <p className="mt-0.5 truncate text-[12px] text-[color:var(--ink-muted)]">
+                            {gapDays === null
+                              ? "এখনো প্রথম হিসাব লেখেননি"
+                              : `সর্বশেষ ${toBanglaNumber(gapDays)} দিন আগে`}
+                          </p>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleQuickOutreach(u)}
+                          aria-label={`${u.full_name}-কে খোঁজ নেওয়ার মেসেজ লিখুন`}
+                          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-[color:var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--brand)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand-tint)]"
+                        >
+                          <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>মেসেজ</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  {outreachUsers.length > 6 && (
+                    <div className="mt-3 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setShowAllOutreach((prev) => !prev)}
+                        className="text-xs font-semibold text-[color:var(--brand)] underline-offset-4 hover:underline"
+                      >
+                        {showAllOutreach
+                          ? "সংক্ষিপ্ত দেখুন"
+                          : `বাকি ${toBanglaNumber(outreachUsers.length - 6)} জনও দেখুন`}
+                      </button>
+                    </div>
+                  )}
+                </section>
+              )}
 
             {/* Admin Campaign Control & One-Way Notification Center */}
             <AdminCampaignAndNotifications
               todayStr={data.todayStr}
               users={data.users}
+              prefillNotification={prefillNotif}
               onCampaignSaved={() => void loadStats(month, true)}
             />
 
@@ -456,6 +662,7 @@ export function AdminDashboardView() {
                     { id: "all", label: "সবাই" },
                     { id: "active_today", label: "আজ সক্রিয়" },
                     { id: "inactive_today", label: "আজ নিষ্ক্রিয়" },
+                    { id: "inactive_3d", label: "খোঁজ নিন (৩+ দিন)" },
                     { id: "fajr_done", label: "আজ ফজর আদায়" },
                     { id: "fajr_pending", label: "আজ ফজর বাকি" },
                     { id: "male", label: "পুরুষ" },

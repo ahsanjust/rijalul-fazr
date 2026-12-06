@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, MoonStar, UserRound } from "lucide-react";
+import { BarChart3, CircleHelp, MoonStar, UserRound } from "lucide-react";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ScoringGuideModal } from "@/components/ScoringGuideModal";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "আজ", icon: MoonStar },
@@ -59,24 +61,41 @@ function Brand() {
   );
 }
 
-export function MobileHeader() {
+function HeaderActions({ onOpenHelp }: { onOpenHelp?: () => void }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-canvas lg:hidden">
+    <div className="flex items-center gap-1.5">
+      <ThemeToggle variant="nav" />
+      {onOpenHelp ? (
+        <button
+          type="button"
+          onClick={onOpenHelp}
+          aria-label="হিসাব ও নিয়মাবলি"
+          title="হিসাব ও নিয়মাবলি"
+          className="inline-grid size-11 place-items-center rounded-full border border-[var(--line,var(--border))] bg-[var(--surface,transparent)] text-[var(--ink,var(--text))] transition-colors hover:bg-[var(--surface-quiet,var(--surface-2))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand,var(--accent))]"
+        >
+          <CircleHelp className="size-5" aria-hidden="true" />
+        </button>
+      ) : null}
+      <NotificationBell variant="nav" />
+    </div>
+  );
+}
+
+export function MobileHeader({ onOpenHelp }: { onOpenHelp?: () => void } = {}) {
+  const pathname = usePathname();
+  if (pathname === "/dashboard") return null;
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--paper)]/95 backdrop-blur-xs lg:hidden">
       <div className="mx-auto flex h-16 w-full items-center justify-between px-4">
         <Brand />
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-muted">
-            <span className="live-dot" aria-hidden="true" />
-            <span>যশোর</span>
-          </span>
-          <NotificationBell variant="nav" />
-        </div>
+        <HeaderActions onOpenHelp={onOpenHelp} />
       </div>
     </header>
   );
 }
 
-export function DesktopTopNav() {
+export function DesktopTopNav({ onOpenHelp }: { onOpenHelp?: () => void } = {}) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -85,12 +104,17 @@ export function DesktopTopNav() {
     warmDashboardShells();
   }, [router]);
 
+  if (pathname === "/dashboard") return null;
+
   return (
-    <header className="mx-auto hidden max-w-[1360px] px-8 pt-6 lg:block">
-      <div className="flex items-center justify-between gap-6 border-b border-border pb-5">
+    <header className="border-b border-[var(--line)] bg-[var(--paper)]">
+      <div className="mx-auto hidden h-16 max-w-[1100px] items-center justify-between gap-4 px-6 lg:flex">
         <Brand />
 
-        <nav aria-label="প্রধান নেভিগেশন" className="flex items-center gap-2">
+        <nav
+          aria-label="প্রধান নেভিগেশন"
+          className="flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] p-1"
+        >
           {NAV_ITEMS.map((item) => {
             const isActive =
               item.href === "/dashboard"
@@ -101,10 +125,10 @@ export function DesktopTopNav() {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`action-pill ${
+                className={`inline-flex min-h-10 items-center rounded-full px-4 text-[15px] font-semibold transition-colors ${
                   isActive
-                    ? "border-accent-line bg-accent-soft text-accent"
-                    : ""
+                    ? "bg-[var(--brand)] text-[var(--on-brand)] shadow-xs"
+                    : "text-[var(--ink-muted)] hover:bg-[var(--surface-quiet)] hover:text-[var(--ink)]"
                 }`}
               >
                 {item.label}
@@ -113,19 +137,43 @@ export function DesktopTopNav() {
           })}
         </nav>
 
-        <div className="flex items-center gap-4">
-          <span className="inline-flex items-center gap-2 text-[13px] font-medium text-muted">
-            <span className="live-dot" aria-hidden="true" />
-            <span>আজকের হিসাব চালু</span>
-          </span>
-          <NotificationBell variant="nav" />
-        </div>
+        <HeaderActions onOpenHelp={onOpenHelp} />
       </div>
     </header>
   );
 }
 
-export function BottomNav() {
+export function DashboardFrame({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [helpOpen, setHelpOpen] = useState(false);
+  const isToday = pathname === "/dashboard";
+
+  if (isToday) {
+    return (
+      <div className="relative min-h-dvh">
+        <main id="main-content" className="w-full">
+          {children}
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rf-today-scope relative min-h-dvh bg-[var(--paper)] pb-[calc(64px+env(safe-area-inset-bottom)+12px)] lg:pb-16">
+      <div className="relative z-[1]">
+        <DesktopTopNav onOpenHelp={() => setHelpOpen(true)} />
+        <MobileHeader onOpenHelp={() => setHelpOpen(true)} />
+        <main id="main-content" className="w-full">
+          {children}
+        </main>
+      </div>
+      <BottomNav />
+      {helpOpen ? <ScoringGuideModal onClose={() => setHelpOpen(false)} /> : null}
+    </div>
+  );
+}
+
+export function BottomNav({ embedded = false }: { embedded?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -134,10 +182,12 @@ export function BottomNav() {
     warmDashboardShells();
   }, [router]);
 
+  if (!embedded && pathname === "/dashboard") return null;
+
   return (
     <nav
       aria-label="প্রধান নেভিগেশন"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-canvas pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-[var(--paper)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xs lg:hidden"
     >
       <div className="mx-auto grid h-[64px] max-w-md grid-cols-3 gap-1.5 px-3 py-1.5">
         {NAV_ITEMS.map((item) => {
@@ -151,10 +201,10 @@ export function BottomNav() {
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              className={`flex min-h-[48px] items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors ${
+              className={`flex min-h-[48px] items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-colors ${
                 isActive
-                  ? "bg-accent-soft text-accent"
-                  : "text-muted hover:text-text"
+                  ? "bg-[var(--brand-tint)] text-[var(--ink)]"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
               }`}
             >
               <Icon

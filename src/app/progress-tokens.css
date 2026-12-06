@@ -1,0 +1,614 @@
+/*
+ * progress-tokens.css — Rijalul-Fazr · Progress screen (অগ্রগতি)
+ *
+ * Import AFTER today-tokens.css (it reuses --paper, --ink, --brand, --gold, --line…):
+ *   @import "./today-tokens.css";
+ *   @import "./progress-tokens.css";
+ *
+ * Wrap the Progress page in `.rf-today-scope` so `--surface` and `--focus` resolve.
+ * The hero is deliberately theme-independent: it keeps its deep green in dark mode.
+ *
+ * Contrast notes (computed, WCAG 2.x):
+ *   white on --hero-900 10.8:1 · white on --hero-700 7.3:1
+ *   --gold-300 on --hero-900 6.6:1, on --hero-700 4.4:1  → gold is used for LARGE numerals,
+ *   bars and rings only. All small hero text is white / white-at-88%.
+ *   Heatmap: white on light level 3 is only 3.2:1, so the foreground tokens below use ink
+ *   on levels 0–3 (≥5.2:1) and white only on level 4 (7.3:1). Dark ramp mirrors this.
+ */
+
+/* ───────────────────────── Added colour tokens · light ───────────────────────── */
+:root {
+  /* Hero */
+  --hero-900: #0e4634;
+  --hero-700: #17624a;
+  --gold-300: #e4c77e;
+  --gold-500: var(--gold); /* #B8893A light, #D9A650 dark — same as Today's --gold */
+  --thread: rgba(255, 255, 255, 0.35);
+
+  /* Category colours: weekly chart, legend, category breakdown */
+  --cat-fajr: #17624a;
+  --cat-four: #4f9e7e;
+  --cat-extra: #b8893a;
+
+  /* Heatmap ramp, 5 levels (0 = no log, 1–11, 12–22, 23–33, 34–45) */
+  --hm-0: #e9e4d8;
+  --hm-1: #cfe6da;
+  --hm-2: #9fcfb6;
+  --hm-3: #4f9e7e;
+  --hm-4: #17624a;
+  --hm-fg-0: #14201b;
+  --hm-fg-1: #14201b;
+  --hm-fg-2: #14201b;
+  --hm-fg-3: #14201b;
+  --hm-fg-4: #ffffff;
+
+  /* Bead palette (fixed: the hero does not change with the theme) */
+  --bead-hi: #d3f1e3;
+  --bead-mid: #4f9e7e;
+  --bead-lo: #0b3b2a;
+  --bead-amber-hi: #f6cfa0;
+  --bead-amber-mid: #d49a5a;
+  --bead-amber-lo: #8a5522;
+  --pg-stone: #d9d2c3;
+
+  /* Hero text */
+  --pg-hero-text: #ffffff;
+  --pg-hero-text-soft: rgba(255, 255, 255, 0.88); /* ≥6:1 on both gradient ends */
+  --pg-hero-chip-bg: rgba(0, 0, 0, 0.24);
+  --pg-hero-glass: rgba(255, 255, 255, 0.1);
+  --pg-hero-glass-line: rgba(255, 255, 255, 0.16);
+
+  /* Popover on the hero (light paper in both themes) */
+  --pg-pop-bg: #fbf8f2;
+  --pg-pop-ink: #14201b;
+
+  /* 8-pointed star tile (56px). Star = {8/2} polygon R17 r8.5, plus quarter-diamonds at the
+     corners so neighbouring tiles knit into a lattice. Inline SVG data URI — no image file. */
+  --pg-star-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='white'%3E%3Cpolygon points='28,11 31.3,20.1 40,16 35.9,24.7 45,28 35.9,31.3 40,40 31.3,35.9 28,45 24.7,35.9 16,40 20.1,31.3 11,28 20.1,24.7 16,16 24.7,20.1'/%3E%3Cpath d='M0 -5L5 0L0 5L-5 0ZM56 -5L61 0L56 5L51 0ZM0 51L5 56L0 61L-5 56ZM56 51L61 56L56 61L51 56Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ───────────────────────── Added colour tokens · dark ────────────────────────── */
+html[data-theme="dark"] {
+  /* Dark surfaces need lighter category greens to keep ≥3:1 for meters and bars */
+  --cat-fajr: #52c89b; /* 7.9:1 on dark surface */
+  --cat-four: #3f9a76; /* 4.8:1 */
+  --cat-extra: #d9a650; /* 7.5:1 */
+
+  --hm-0: #26302b;
+  --hm-1: #24493a;
+  --hm-2: #2f6f55;
+  --hm-3: #3f9a76;
+  --hm-4: #6cc7a0;
+  --hm-fg-0: #eaf1ec;
+  --hm-fg-1: #eaf1ec;
+  --hm-fg-2: #eaf1ec;
+  --hm-fg-3: #06241a;
+  --hm-fg-4: #06241a;
+}
+
+/* Tailwind 4 utilities: bg-hero-900, text-gold-300, bg-hm-2, text-cat-fajr … */
+@theme inline {
+  --color-hero-900: var(--hero-900);
+  --color-hero-700: var(--hero-700);
+  --color-gold-300: var(--gold-300);
+  --color-gold-500: var(--gold-500);
+  --color-thread: var(--thread);
+  --color-cat-fajr: var(--cat-fajr);
+  --color-cat-four: var(--cat-four);
+  --color-cat-extra: var(--cat-extra);
+  --color-hm-0: var(--hm-0);
+  --color-hm-1: var(--hm-1);
+  --color-hm-2: var(--hm-2);
+  --color-hm-3: var(--hm-3);
+  --color-hm-4: var(--hm-4);
+}
+
+/* ───────────────────────────── Shared card ───────────────────────────────────── */
+/* Progress cards are flat: the hero is the only card in the app with a shadow. */
+.pg-card {
+  position: relative;
+  background: var(--surface, #ffffff);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--rf-radius-card, 20px);
+}
+
+.pg-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.pg-skeleton-bar {
+  display: inline-block;
+  height: 28px;
+  width: 60px;
+  border-radius: 8px;
+  background: var(--line-strong);
+  opacity: 0.6;
+}
+
+/* ───────────────────────────── Hero (ফজর-মালা) ───────────────────────────────── */
+.pg-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 380px;
+  padding: 20px;
+  border-radius: 28px;
+  color: var(--pg-hero-text);
+  background: linear-gradient(160deg, var(--hero-900) 0%, var(--hero-700) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 10px 30px rgba(14, 70, 52, 0.18);
+}
+html[data-theme="dark"] .pg-hero {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* Star lattice: 6% white, strongest top-right, gone behind the text */
+.pg-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--pg-star-tile);
+  background-size: 56px 56px;
+  background-position: 100% 0;
+  opacity: 0.06;
+  -webkit-mask-image: radial-gradient(
+    110% 80% at 100% 0%,
+    #000 0%,
+    rgba(0, 0, 0, 0.55) 34%,
+    transparent 64%
+  );
+  mask-image: radial-gradient(
+    110% 80% at 100% 0%,
+    #000 0%,
+    rgba(0, 0, 0, 0.55) 34%,
+    transparent 64%
+  );
+}
+
+/* A soft lamp-glow behind the numerals, so gold reads as light, not paint */
+.pg-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(60% 40% at 18% 22%, rgba(228, 199, 126, 0.12), transparent 70%);
+}
+
+.pg-hero :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.pg-hero-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 3px 14px;
+  border-radius: 9999px;
+  background: var(--pg-hero-chip-bg);
+  border: 1px solid var(--pg-hero-glass-line);
+  color: var(--pg-hero-text);
+  font: 600 14px/22px var(--font-body);
+}
+
+.pg-hero-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px -8px -6px 0;
+  border-radius: 9999px;
+  color: var(--pg-hero-text);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pg-hero-icon-btn:hover,
+.pg-hero-icon-btn:active {
+  background: var(--pg-hero-glass);
+}
+
+.pg-hero-streak {
+  font: 700 56px/60px var(--font-display);
+  color: var(--gold-300);
+  text-shadow: 0 1px 12px rgba(228, 199, 126, 0.25);
+}
+
+/* Gold call-to-action used in the new-member state */
+.pg-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 0 24px;
+  border-radius: 9999px;
+  color: #14201b;
+  font: 600 16px/26px var(--font-body);
+  background: linear-gradient(180deg, #f0d896 0%, var(--gold-300) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 0 rgba(120, 84, 20, 0.22),
+    0 8px 16px -8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pg-btn-gold:active {
+  transform: translateY(1px) scale(0.995);
+}
+
+/* Milestone banner + bar */
+.pg-milestone-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px 4px 8px 14px;
+  border-radius: 16px;
+  background: var(--pg-hero-glass);
+  border: 1px solid rgba(228, 199, 126, 0.4);
+  color: var(--pg-hero-text);
+  font: 500 14px/22px var(--font-body);
+}
+.pg-milestone-bar {
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+.pg-milestone-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold-300);
+  transition: width 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ───────────────────────────── Mala ──────────────────────────────────────────── */
+.pg-mala {
+  position: relative;
+}
+.pg-mala svg {
+  display: block;
+  overflow: visible;
+}
+
+/* Beads light one after another along the string (delay set inline per bead) */
+@keyframes pg-bead-in {
+  from {
+    opacity: 0.15;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.pg-bead-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pg-bead-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--pg-delay, 0ms);
+}
+
+/* Today's open bead: slow pulse ring */
+@keyframes pg-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  70%,
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+.pg-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pg-pulse 3.2s ease-out infinite;
+}
+
+/* Milestone shimmer: one gold highlight travels along the thread, once */
+@keyframes pg-shimmer {
+  0% {
+    stroke-dashoffset: 7;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+.pg-shimmer {
+  stroke-dasharray: 7 93;
+  stroke-dashoffset: 7;
+  animation: pg-shimmer 1600ms ease-in-out 1 both;
+  filter: drop-shadow(0 0 4px rgba(228, 199, 126, 0.9));
+}
+
+.pg-bead-hit {
+  position: absolute;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pg-bead-hit:focus-visible {
+  outline: none; /* the focus ring is drawn in the SVG around the bead itself */
+}
+
+/* Bead popover (light paper, readable on the green) */
+.pg-pop {
+  position: absolute;
+  z-index: 20;
+  width: max-content;
+  max-width: 268px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--pg-pop-bg);
+  color: var(--pg-pop-ink);
+  font: 600 14px/22px var(--font-body);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  animation: pg-fade 120ms ease-out both;
+}
+.pg-pop::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: var(--pg-arrow, 50%);
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  margin-left: -5px;
+  background: inherit;
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+
+/* ───────────────────────────── Insight card ──────────────────────────────────── */
+.pg-chip-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  border: 1px solid var(--brand);
+  background: var(--brand-tint);
+  color: var(--ink);
+  font: 600 14px/22px var(--font-body);
+  cursor: pointer;
+  transition: transform 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pg-chip-action:active {
+  transform: translateY(1px);
+}
+.pg-chip-action:focus-visible,
+.pg-text-btn:focus-visible,
+.pg-tile-btn:focus-visible {
+  outline: 2px solid var(--focus, var(--brand));
+  outline-offset: 2px;
+}
+.pg-text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--brand);
+  font: 600 14px/22px var(--font-body);
+  cursor: pointer;
+}
+.pg-text-btn:hover {
+  background: var(--brand-tint);
+}
+.pg-insight-more {
+  animation: pg-fade 160ms ease-out both;
+}
+
+/* ───────────────────────────── Month ledger ──────────────────────────────────── */
+/* "Gap trick" hairlines: the grid paints --line, tiles paint --surface on top.
+   auto-fit with a rem minimum means: 2×2 at 100% font, one column at ~130% font. */
+.pg-ledger-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+.pg-ledger-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 112px;
+  padding: 14px 14px 12px;
+  text-align: start;
+  color: var(--ink);
+  background: var(--surface, #ffffff);
+}
+.pg-tile-btn {
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  transition: background-color 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pg-tile-btn:hover,
+.pg-tile-btn:active {
+  background: var(--brand-tint);
+}
+.pg-tile-btn:focus-visible {
+  outline-offset: -3px;
+}
+.pg-ledger-value {
+  font: 700 28px/32px var(--font-display);
+  color: var(--ink);
+}
+.pg-ledger-label {
+  font: 500 14px/20px var(--font-body);
+  color: var(--ink-muted);
+}
+.pg-ledger-caption {
+  font: 400 14px/20px var(--font-body);
+  color: var(--ink-muted);
+}
+.pg-donut-arc {
+  transition: stroke-dasharray 120ms linear;
+}
+
+/* Status chips in the qaza / excused list */
+.pg-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-quiet);
+  color: var(--ink); /* ink, not --kaza: kaza text on its own tint is only ~4.2:1 */
+  font: 600 14px/20px var(--font-body);
+}
+.pg-status-chip[data-status="qaza"] {
+  border-color: var(--kaza);
+  background: color-mix(in srgb, var(--kaza) 13%, var(--surface, #fff));
+}
+
+/* ───────────────────────────── Sheet (native <dialog>) ───────────────────────── */
+.pg-sheet {
+  width: 100%;
+  max-width: 640px;
+  max-height: 85dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--surface, #ffffff);
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.22);
+}
+.pg-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  animation: pg-sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.pg-sheet::backdrop {
+  background: rgba(14, 20, 17, 0.5);
+  animation: pg-fade 160ms ease-out both;
+}
+.pg-sheet-grab {
+  width: 40px;
+  height: 4px;
+  margin: 10px auto 0;
+  border-radius: 9999px;
+  background: var(--line-strong);
+}
+.pg-sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 20px 24px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+body:has(.pg-sheet[open]) {
+  overflow: hidden;
+}
+@media (min-width: 1024px) {
+  .pg-sheet {
+    height: 100dvh;
+    max-height: 100dvh;
+    width: 360px;
+    max-width: 360px;
+    margin: 0 0 0 auto;
+    border-radius: 28px 0 0 28px;
+    box-shadow: -12px 0 40px rgba(0, 0, 0, 0.22);
+  }
+  .pg-sheet[open] {
+    animation-name: pg-sheet-in;
+  }
+  .pg-sheet-grab {
+    display: none;
+  }
+}
+
+/* ───────────────────────────── Motion keyframes ──────────────────────────────── */
+@keyframes pg-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pg-sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes pg-sheet-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Count-up itself runs in JS (useCountUp) so the final number is always real text;
+   under reduced motion the hook returns the final value immediately. */
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-bead-in,
+  .pg-pulse,
+  .pg-shimmer,
+  .pg-pop,
+  .pg-insight-more,
+  .pg-sheet[open],
+  .pg-sheet::backdrop {
+    animation: none !important;
+  }
+  .pg-pulse,
+  .pg-shimmer {
+    display: none;
+  }
+  .pg-milestone-bar > span,
+  .pg-donut-arc,
+  .pg-btn-gold,
+  .pg-chip-action,
+  .pg-hero-icon-btn,
+  .pg-tile-btn {
+    transition: none !important;
+  }
+}

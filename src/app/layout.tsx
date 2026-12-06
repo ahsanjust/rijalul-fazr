@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Hind_Siliguri } from "next/font/google";
+import { Amiri, Anek_Bangla, Hind_Siliguri } from "next/font/google";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
 import { SITE_URL } from "@/lib/siteConfig";
 import "./globals.css";
@@ -8,6 +8,18 @@ const hindSiliguri = Hind_Siliguri({
   variable: "--font-hind-siliguri",
   subsets: ["bengali", "latin"],
   weight: ["400", "500", "600", "700"],
+});
+
+const anekBangla = Anek_Bangla({
+  variable: "--font-anek",
+  subsets: ["bengali", "latin"],
+  weight: ["500", "600", "700"],
+});
+
+const amiri = Amiri({
+  variable: "--font-amiri",
+  subsets: ["arabic"],
+  weight: ["400", "700"],
 });
 
 export const metadata: Metadata = {
@@ -53,7 +65,7 @@ export default function RootLayout({
     <html
       lang="bn"
       suppressHydrationWarning
-      className={`${hindSiliguri.variable} h-full antialiased`}
+      className={`${hindSiliguri.variable} ${anekBangla.variable} ${amiri.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
