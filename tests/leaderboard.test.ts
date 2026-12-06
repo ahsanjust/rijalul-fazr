@@ -95,10 +95,11 @@ test("buildLeaderboard ranks by total monthly points and masks every other parti
   assert.equal(resForBrother.topEntries[0].displayName, "আহসান হাবিব");
   assert.equal(resForBrother.topEntries[0].monthTotalPoints, 35);
   assert.equal(resForBrother.topEntries[0].isSelf, true);
-  // Every other participant's name must be masked with a gender-neutral label
+  // Every other participant's name and gender must remain private
   assert.equal(resForBrother.topEntries[1].displayName, "সদস্য #২");
   assert.equal(resForBrother.topEntries[1].monthTotalPoints, 22);
   assert.equal(resForBrother.topEntries[1].isSelf, false);
+  assert.equal("gender" in resForBrother.topEntries[1], false);
 
   // When the sister views the leaderboard, she sees her own name & rank, and the brother's name is also masked
   const resForSister = buildLeaderboard({

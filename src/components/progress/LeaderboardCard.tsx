@@ -1,7 +1,7 @@
 "use client";
 
-import { memo, useState } from "react";
-import { Award, Flame, Trophy, Users, WifiOff } from "lucide-react";
+import { memo } from "react";
+import { Award, Flame, ShieldCheck, Trophy, Users, WifiOff } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
 import type { LeaderboardResponse } from "@/lib/leaderboard";
 
@@ -26,8 +26,6 @@ function formatCachedTimeBn(timestamp?: number | null): string {
   }
 }
 
-type GenderTab = "all" | "male" | "female";
-
 function getRankBadgeStyle(rank: number): string {
   if (rank === 1) {
     return "border-amber-400/50 bg-amber-500/15 text-amber-500";
@@ -46,17 +44,11 @@ export const LeaderboardCard = memo(function LeaderboardCard({
   isOfflineCached = false,
   cachedAt = null,
 }: LeaderboardCardProps) {
-  const [genderTab, setGenderTab] = useState<GenderTab>("all");
-
   if (!leaderboard || leaderboard.totalParticipants === 0) {
     return null;
   }
 
-  const visibleEntries = leaderboard.topEntries.filter((entry) => {
-    if (genderTab === "male") return entry.gender === "male";
-    if (genderTab === "female") return entry.gender === "female";
-    return true;
-  });
+  const entries = leaderboard.topEntries;
 
   return (
     <section className="surface rounded-2xl p-5 sm:p-6">
@@ -77,29 +69,10 @@ export const LeaderboardCard = memo(function LeaderboardCard({
           </div>
         </div>
 
-        <div
-          className="segmented-rail self-start sm:self-auto"
-          role="group"
-          aria-label="বিভাগ ফিল্টার"
-        >
-          {(
-            [
-              { id: "all", label: "সবাই" },
-              { id: "male", label: "ভাই" },
-              { id: "female", label: "বোন" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setGenderTab(tab.id)}
-              aria-pressed={genderTab === tab.id}
-              className="segmented-tab min-h-9 px-3 text-[12px]"
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-accent-line bg-accent-soft px-3 py-1.5 text-[12px] font-semibold text-accent sm:self-auto">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          অ্যানোনিমাস স্কোরবোর্ড
+        </span>
       </div>
 
       {/* Signed-in User Summary Banner */}
@@ -132,13 +105,13 @@ export const LeaderboardCard = memo(function LeaderboardCard({
         </div>
       )}
 
-      {visibleEntries.length === 0 ? (
+      {entries.length === 0 ? (
         <div className="mt-4 rounded-xl border border-dashed border-border bg-surface-2 p-6 text-center text-sm text-muted">
-          এই বিভাগে এখনো কোনো হিসাব পাওয়া যায়নি।
+          এখনো কোনো হিসাব পাওয়া যায়নি।
         </div>
       ) : (
         <div className="mt-4 space-y-2">
-          {visibleEntries.map((entry) => (
+          {entries.map((entry) => (
             <div
               key={`${entry.rank}-${entry.displayName}`}
               className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 transition-colors ${
@@ -198,7 +171,7 @@ export const LeaderboardCard = memo(function LeaderboardCard({
 
       <p className="mt-4 flex items-center gap-1.5 text-[12px] text-muted sm:text-[13px]">
         <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-        গোপনীয়তা রক্ষায় লিডারবোর্ডে অন্য সবার আসল নাম দেখানো হয় না।
+        গোপনীয়তা রক্ষায় লিডারবোর্ডে সবার পরিচয় গোপন থাকে — অন্য সবার নাম ‘সদস্য’ হিসেবে দেখানো হয়।
       </p>
 
       {isOfflineCached && (

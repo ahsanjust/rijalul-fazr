@@ -333,7 +333,6 @@ test("profile, analytics, and leaderboard offline snapshots round-trip and clear
   const selfEntry: LeaderboardResponse["topEntries"][number] = {
     rank: 1,
     displayName: "আহসান",
-    gender: "male",
     monthTotalPoints: 200,
     monthAveragePoints: 40,
     monthAverageScore: 89,

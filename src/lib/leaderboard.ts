@@ -11,7 +11,6 @@ import type { DailyPrayerLog, Gender, PrayerStatus } from "@/types/amal";
 export interface LeaderboardEntry {
   rank: number;
   displayName: string;
-  gender: Gender;
   isSelf: boolean;
   monthTotalPoints: number;
   monthAveragePoints: number;
@@ -181,7 +180,6 @@ export function buildLeaderboard(params: {
     const entry: LeaderboardEntry = {
       rank,
       displayName,
-      gender: c.gender,
       isSelf: c.isSelf,
       monthTotalPoints: c.monthTotalPoints,
       monthAveragePoints: c.monthAveragePoints,
