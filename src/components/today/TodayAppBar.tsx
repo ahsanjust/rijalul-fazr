@@ -107,16 +107,16 @@ export function TodayMobileDateChip({
       type="button"
       onClick={onOpenDatePicker}
       aria-label={`${dateLabelBn}, ${bn.appBar.pickDate}`}
-      className="rf-sky-btn rf-sky-text inline-flex min-h-10 max-w-full items-center gap-2 rounded-full bg-[var(--sky-chip-bg)] px-3.5 py-1.5 text-left"
+      className="rf-sky-btn rf-sky-pill rf-sky-text inline-flex min-h-9 max-w-full items-center gap-2 rounded-full px-3.5 py-1 text-center shadow-xs"
     >
-      <Calendar aria-hidden="true" className="size-4 shrink-0 opacity-90" />
-      <span className="min-w-0 truncate text-[13px] leading-5 font-semibold">
+      <Calendar aria-hidden="true" className="size-3.5 shrink-0 opacity-85" />
+      <span className="min-w-0 truncate text-[12.5px] leading-5 font-semibold">
         {dateLabelBn}
         {hijriLabelBn ? (
-          <span className="rf-sky-muted font-normal"> · {hijriLabelBn}</span>
+          <span className="rf-sky-muted font-normal opacity-85"> · {hijriLabelBn}</span>
         ) : null}
       </span>
-      <ChevronDown aria-hidden="true" className="size-4 shrink-0 opacity-85" />
+      <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 opacity-80" />
     </button>
   );
 }

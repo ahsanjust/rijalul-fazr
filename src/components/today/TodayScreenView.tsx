@@ -121,13 +121,15 @@ export function TodayScreenView({
             <div className="px-[var(--rf-gutter)] lg:px-0">{slots.appBar}</div>
           )}
           {slots.dateBar ? (
-            <div className="px-[var(--rf-gutter)] pt-3.5 lg:hidden">{slots.dateBar}</div>
+            <div className="flex justify-center px-[var(--rf-gutter)] pt-4 lg:hidden">
+              {slots.dateBar}
+            </div>
           ) : null}
           {slots.hero ? (
             <div
               className={cx(
-                "px-[var(--rf-gutter)] pb-2 lg:hidden",
-                slots.dateBar ? "pt-2.5" : "pt-3.5"
+                "px-[var(--rf-gutter)] pb-3 lg:hidden",
+                slots.dateBar ? "pt-3" : "pt-4"
               )}
             >
               {slots.hero}

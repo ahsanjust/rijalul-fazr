@@ -236,17 +236,16 @@ html[data-theme="dark"] [data-phase="asr"] {
   content: "";
   position: absolute;
   inset: 0;
-  opacity: var(--sky-stars);
+  opacity: calc(var(--sky-stars) * 0.72);
   background-image:
-    radial-gradient(1.4px 1.4px at 8% 20%, #fff 98%, transparent),
-    radial-gradient(1px 1px at 22% 12%, #fff 98%, transparent),
-    radial-gradient(1.2px 1.2px at 41% 26%, #fff 98%, transparent),
-    radial-gradient(1px 1px at 58% 10%, #fff 98%, transparent),
-    radial-gradient(1.6px 1.6px at 71% 22%, #fff 98%, transparent),
-    radial-gradient(1px 1px at 86% 14%, #fff 98%, transparent),
-    radial-gradient(1.2px 1.2px at 93% 34%, #fff 98%, transparent),
-    radial-gradient(1px 1px at 13% 44%, #fff 98%, transparent),
-    radial-gradient(1px 1px at 64% 46%, #fff 98%, transparent);
+    radial-gradient(1.4px 1.4px at 7% 18%, #fff 98%, transparent),
+    radial-gradient(1px 1px at 16% 36%, #fff 98%, transparent),
+    radial-gradient(1.2px 1.2px at 11% 62%, #fff 98%, transparent),
+    radial-gradient(1.5px 1.5px at 84% 16%, #fff 98%, transparent),
+    radial-gradient(1px 1px at 91% 32%, #fff 98%, transparent),
+    radial-gradient(1.2px 1.2px at 88% 58%, #fff 98%, transparent),
+    radial-gradient(1px 1px at 24% 10%, #fff 98%, transparent),
+    radial-gradient(1px 1px at 74% 11%, #fff 98%, transparent);
 }
 
 .rf-sky-text {
@@ -263,6 +262,11 @@ html[data-theme="dark"] [data-phase="asr"] {
   background: transparent;
   transition: background-color 120ms ease;
   -webkit-tap-highlight-color: transparent;
+}
+.rf-sky-pill {
+  background-color: var(--sky-chip-bg);
+  border: 1px solid color-mix(in srgb, var(--sky-text) 14%, transparent);
+  backdrop-filter: blur(8px);
 }
 .rf-sky-btn:hover,
 .rf-sky-btn:active {

@@ -54,31 +54,34 @@ export function NowHero({ phase, greetingBn, className }: NowHeroProps) {
     : `${bn.now.nextCaption(bn.waqt[phase.nextPrayer], nextTimeBn)} · ${bn.now.location}`;
 
   return (
-    <div className={cx("rf-sky-text", className)}>
-      <p className="rf-sky-muted text-[14px] leading-[22px]">{greetingBn}</p>
+    <div className={cx("rf-sky-text text-center lg:text-left", className)}>
+      <p className="rf-sky-muted text-[13px] leading-5 opacity-85">{greetingBn}</p>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 lg:justify-start">
         {meta.showNowChip ? (
           <span className="rf-now-chip">
             <span className="rf-now-dot" aria-hidden="true" />
             {bn.now.chip}
           </span>
         ) : null}
-        <h2 className="rf-display m-0 text-[32px] leading-[40px] font-semibold">
+        <h2 className="rf-display m-0 text-[28px] leading-[34px] font-semibold sm:text-[32px] sm:leading-[40px]">
           {bn.phaseTitle[phase.phase]}
         </h2>
       </div>
 
       {/* role="timer" is aria-live off, so the per-second tick is not announced. */}
-      <p role="timer" className="mt-1 flex flex-wrap items-baseline gap-x-2">
-        {prefix ? <span className="rf-sky-muted text-[16px] leading-[26px]">{prefix}</span> : null}
-        <span className="rf-display rf-num text-[28px] leading-8 font-semibold">
+      <p
+        role="timer"
+        className="mt-1 flex flex-wrap items-baseline justify-center gap-x-2 lg:justify-start"
+      >
+        {prefix ? <span className="rf-sky-muted text-[15px] leading-6 opacity-85">{prefix}</span> : null}
+        <span className="rf-display rf-num text-[26px] leading-8 font-semibold sm:text-[28px]">
           {countdown.durationBn}
         </span>
-        <span className="rf-sky-muted text-[16px] leading-[26px]">{countdown.suffixBn}</span>
+        <span className="rf-sky-muted text-[15px] leading-6 opacity-85">{countdown.suffixBn}</span>
       </p>
 
-      <p className="rf-sky-muted mt-1 text-[14px] leading-[22px]">{caption}</p>
+      <p className="rf-sky-muted mt-1 text-[13px] leading-5 opacity-80">{caption}</p>
     </div>
   );
 }
