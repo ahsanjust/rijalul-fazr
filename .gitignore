@@ -47,6 +47,7 @@ next-env.d.ts
 # local Android TWA build outputs & signing keys
 /android-release/
 *.apk
+!public/downloads/*.apk
 *.aab
 *.keystore
 *.jks

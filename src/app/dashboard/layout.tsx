@@ -4,6 +4,7 @@ import { verifyAdminSession } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { BottomNav, DesktopTopNav, MobileHeader } from "@/components/BottomNav";
 import { SetupBanner } from "@/components/SetupBanner";
+import { TwaUpdateBanner } from "@/components/TwaUpdateBanner";
 
 async function DashboardAuthGate({
   children,
@@ -44,6 +45,7 @@ export default function DashboardLayout({
         <DesktopTopNav />
         <MobileHeader />
         <main id="main-content" className="mx-auto w-full max-w-xl md:max-w-3xl lg:max-w-[1360px]">
+          <TwaUpdateBanner />
           <Suspense
             fallback={
               <div className="space-y-4 px-4 pt-8 sm:px-8" aria-label="লোড হচ্ছে">
