@@ -269,7 +269,7 @@ export function HeatmapCard({
                     tapHaptic();
                     setSelectedDay(cell.date);
                   }}
-                  className={`relative flex aspect-square items-center justify-center rounded-xl text-[14px] font-medium transition-transform active:scale-95 pg-num ${
+                  className={`relative flex aspect-square min-h-0 min-w-0 items-center justify-center rounded-xl text-[14px] font-medium transition-transform active:scale-95 pg-num ${
                     cell.isFuture
                       ? "border border-dashed border-[var(--line-strong)] bg-transparent text-[var(--ink-muted)] opacity-55"
                       : cell.isBeforeJoin

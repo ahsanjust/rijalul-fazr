@@ -135,7 +135,7 @@ export const TodayHeader = memo(function TodayHeader({
                 onClick={() => onSelectDate(day.date)}
                 aria-pressed={selected}
                 aria-label={`${day.dayShortBn}, ${day.dayNumBn}${complete ? ", সব ওয়াক্ত সম্পন্ন" : ""}`}
-                className={`flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 transition-colors sm:min-h-[52px] sm:py-1.5 ${
+                className={`flex min-h-[46px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 transition-colors sm:min-h-[52px] sm:py-1.5 ${
                   selected
                     ? "border-accent-line bg-accent-soft text-accent"
                     : complete

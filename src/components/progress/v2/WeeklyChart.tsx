@@ -294,7 +294,7 @@ export function WeeklyChart({
                     tapHaptic();
                     setPickedDate(d.date);
                   }}
-                  className={`relative flex h-full flex-1 flex-col items-center justify-end p-0 transition-opacity ${
+                  className={`relative flex h-full min-w-0 flex-1 flex-col items-center justify-end p-0 transition-opacity ${
                     mode === "week" ? "max-w-[36px]" : ""
                   } ${isSel ? "opacity-100" : "opacity-85 hover:opacity-100"}`}
                 >
@@ -376,7 +376,7 @@ export function WeeklyChart({
                 return (
                   <div
                     key={d.date}
-                    className={`flex-1 text-center leading-tight ${
+                    className={`min-w-0 flex-1 text-center leading-tight ${
                       selected?.date === d.date
                         ? "font-semibold text-[var(--ink)]"
                         : ""
@@ -389,7 +389,7 @@ export function WeeklyChart({
               }
               const show = dayNum === 1 || dayNum % 5 === 0 || idx === series.length - 1;
               return (
-                <div key={d.date} className="flex-1 text-center">
+                <div key={d.date} className="min-w-0 flex-1 text-center text-[11px]">
                   {show ? fmt.num(dayNum) : ""}
                 </div>
               );

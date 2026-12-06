@@ -96,7 +96,7 @@ export function ProgressScreenView({
         </div>
 
         {/* Sticky Segmented Control — 3 tabs on mobile, 2 tabs on desktop */}
-        <div className="sticky top-[64px] z-30 -mx-1 mt-3 bg-[var(--paper)]/90 px-1 py-2 backdrop-blur-xs lg:static lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+        <div className="sticky top-[64px] z-30 mt-3 bg-[var(--paper)]/90 py-2 backdrop-blur-xs lg:static lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
           {/* Mobile 3-segment */}
           <div
             role="tablist"
@@ -180,7 +180,7 @@ export function ProgressScreenView({
           <div className="mt-4 flex flex-col gap-5 lg:mt-6 lg:grid lg:grid-cols-[400px_minmax(0,648px)] lg:items-start lg:gap-8">
             {/* Left sticky rail on desktop (also Segment 1 top on mobile) */}
             <div
-              className={`flex flex-col gap-5 lg:sticky lg:top-6 ${
+              className={`flex min-w-0 flex-col gap-5 lg:sticky lg:top-6 ${
                 segment !== "overview" ? "hidden lg:flex" : ""
               }`}
             >

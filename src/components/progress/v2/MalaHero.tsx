@@ -277,7 +277,7 @@ export function MalaHero({
                       ?.focus();
                   }
                 }}
-                className="pg-bead-hit pointer-events-auto size-8 -translate-x-1/2 -translate-y-1/2 rounded-full"
+                className="pg-bead-hit pointer-events-auto min-h-0 min-w-0 size-8 -translate-x-1/2 -translate-y-1/2 rounded-full"
                 style={{ left: `${leftPct}%`, top: `${topPct}%` }}
               />
             );

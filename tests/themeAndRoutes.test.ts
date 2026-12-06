@@ -58,3 +58,17 @@ test("service worker excludes downloads and assetlinks while proxy preserves apk
   assert.match(proxy, /request\.nextUrl\.search/);
   assert.match(proxy, /searchParams\.get\("apk"\)/);
 });
+
+test("mobile layout prevents horizontal overflow on chart/calendar grids and root document", () => {
+  const globalsCss = readProjectFile("src/app/globals.css");
+  assert.match(globalsCss, /overflow-x:\s*clip/);
+
+  const weeklyChart = readProjectFile("src/components/progress/v2/WeeklyChart.tsx");
+  assert.match(weeklyChart, /min-w-0 flex-1 flex-col/);
+
+  const heatmapCard = readProjectFile("src/components/progress/v2/HeatmapCard.tsx");
+  assert.match(heatmapCard, /aspect-square min-h-0 min-w-0/);
+
+  const todayHeader = readProjectFile("src/components/today/TodayHeader.tsx");
+  assert.match(todayHeader, /min-h-\[46px\] min-w-0 flex-col/);
+});
