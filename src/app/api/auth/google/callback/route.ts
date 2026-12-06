@@ -1,10 +1,13 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
+  buildMobileAuthHandoffUrl,
   getGoogleOAuthConfig,
+  GOOGLE_OAUTH_MOBILE_COOKIE,
   GOOGLE_OAUTH_NEXT_COOKIE,
   GOOGLE_OAUTH_NONCE_COOKIE,
   GOOGLE_OAUTH_STATE_COOKIE,
+  resolvePostAuthDestination,
   resolveRequestOrigin,
   sanitizeAuthNextPath,
 } from "@/lib/googleOAuth";
@@ -23,11 +26,13 @@ export async function GET(request: Request) {
   const nextPath = sanitizeAuthNextPath(
     cookieStore.get(GOOGLE_OAUTH_NEXT_COOKIE)?.value
   );
+  const isMobile = cookieStore.get(GOOGLE_OAUTH_MOBILE_COOKIE)?.value === "1";
 
   // Clear temporary OAuth cookies immediately regardless of outcome.
   cookieStore.delete(GOOGLE_OAUTH_STATE_COOKIE);
   cookieStore.delete(GOOGLE_OAUTH_NONCE_COOKIE);
   cookieStore.delete(GOOGLE_OAUTH_NEXT_COOKIE);
+  cookieStore.delete(GOOGLE_OAUTH_MOBILE_COOKIE);
 
   if (
     oauthError ||
@@ -94,17 +99,21 @@ export async function GET(request: Request) {
       .maybeSingle();
 
     const isAdmin = profile?.role === "admin";
-    const parsedNext = new URL(nextPath, baseOrigin);
-    const apkParam = parsedNext.searchParams.get("apk");
+    const destination = resolvePostAuthDestination({
+      nextPath,
+      isAdmin,
+      baseOrigin,
+    });
 
-    let destination = isAdmin
-      ? "/admin"
-      : nextPath.startsWith("/admin")
-        ? "/dashboard"
-        : nextPath;
-
-    if (isAdmin && apkParam) {
-      destination = `/admin?apk=${encodeURIComponent(apkParam)}`;
+    if (isMobile && data.session) {
+      return NextResponse.redirect(
+        buildMobileAuthHandoffUrl({
+          baseOrigin,
+          accessToken: data.session.access_token,
+          refreshToken: data.session.refresh_token,
+          destination,
+        })
+      );
     }
 
     return NextResponse.redirect(`${baseOrigin}${destination}`);

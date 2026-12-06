@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 export const GOOGLE_OAUTH_STATE_COOKIE = "rf_google_oauth_state";
 export const GOOGLE_OAUTH_NONCE_COOKIE = "rf_google_oauth_nonce";
 export const GOOGLE_OAUTH_NEXT_COOKIE = "rf_google_oauth_next";
+export const GOOGLE_OAUTH_MOBILE_COOKIE = "rf_google_oauth_mobile";
 
 export interface GoogleOAuthConfig {
   clientId: string;
@@ -59,4 +60,38 @@ export function buildGoogleAuthorizeUrl(params: {
   authUrl.searchParams.set("nonce", params.hashedNonce);
   authUrl.searchParams.set("prompt", "select_account");
   return authUrl.toString();
+}
+
+export function resolvePostAuthDestination(params: {
+  nextPath: string;
+  isAdmin: boolean;
+  baseOrigin: string;
+}): string {
+  const safeNext = sanitizeAuthNextPath(params.nextPath);
+  const parsedNext = new URL(safeNext, params.baseOrigin);
+  const apkParam = parsedNext.searchParams.get("apk");
+
+  if (params.isAdmin) {
+    return apkParam ? `/admin?apk=${encodeURIComponent(apkParam)}` : "/admin";
+  }
+  return safeNext.startsWith("/admin") ? "/dashboard" : safeNext;
+}
+
+/**
+ * Builds the first-party handoff URL used by the Android Capacitor Browser tab.
+ * Session tokens are passed in the URL fragment so they do not appear in HTTP
+ * server logs during navigation.
+ */
+export function buildMobileAuthHandoffUrl(params: {
+  baseOrigin: string;
+  accessToken: string;
+  refreshToken: string;
+  destination: string;
+}): string {
+  const fragment = new URLSearchParams({
+    at: params.accessToken,
+    rt: params.refreshToken,
+    next: sanitizeAuthNextPath(params.destination),
+  });
+  return `${params.baseOrigin}/auth/mobile-complete#${fragment.toString()}`;
 }

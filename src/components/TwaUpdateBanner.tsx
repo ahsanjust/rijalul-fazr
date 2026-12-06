@@ -2,18 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { Download, Sparkles, X } from "lucide-react";
+import { isCapacitorNative } from "@/lib/capacitorClient";
 
-const LATEST_APK_VERSION = 2;
-const APK_DOWNLOAD_URL = "/downloads/rijalul-fazr-v2.apk";
+const LATEST_APK_VERSION = 3;
+const APK_DOWNLOAD_URL = "/downloads/rijalul-fazr-v3.apk";
 const TWA_PACKAGE_REFERRER = "android-app://bond.rijalul_fazr.app";
 const TWA_STORAGE_KEY = "rf_is_twa";
 const APK_VERSION_STORAGE_KEY = "rf_apk_version";
-const DISMISS_SESSION_KEY = "rf_apk_update_dismissed_v2";
+const DISMISS_SESSION_KEY = "rf_apk_update_dismissed_v3";
 
 /**
- * Detects whether the user is running inside an older Android TWA APK (`v1`)
- * and offers a 1-tap APK download to upgrade to `v2` (which launches with `?apk=2`).
- * Regular browser & web-PWA users never see this banner.
+ * Detects whether the user is running inside an older Android APK (`v1` / `v2`)
+ * and offers a 1-tap APK download to upgrade to `v3` (native Capacitor WebView, `?apk=3`).
+ * Regular browser, web-PWA, and v3 native users never see this banner.
  */
 export function TwaUpdateBanner() {
   const [visible, setVisible] = useState(false);
@@ -30,11 +31,11 @@ export function TwaUpdateBanner() {
         const params = new URLSearchParams(window.location.search);
         const apkParam = Number(params.get("apk") || "0");
 
-        if (apkParam >= LATEST_APK_VERSION) {
+        if (isCapacitorNative() || apkParam >= LATEST_APK_VERSION) {
           window.localStorage.setItem(TWA_STORAGE_KEY, "1");
           window.localStorage.setItem(
             APK_VERSION_STORAGE_KEY,
-            String(apkParam)
+            String(Math.max(apkParam, LATEST_APK_VERSION))
           );
           params.delete("apk");
           const nextQuery = params.toString();
@@ -100,12 +101,12 @@ export function TwaUpdateBanner() {
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[var(--ink)]">
-                  অ্যাপের নতুন আপডেট এসেছে (v1.0.1)
+                  অ্যাপের নতুন ভার্সন এসেছে (v1.1.0)
                 </p>
                 <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--ink-muted)]">
                   {downloadStarted
                     ? "ডাউনলোড শুরু হয়েছে — শেষ হলে ফোনের নোটিফিকেশন বা Files/Downloads ফোল্ডার থেকে ফাইলটি খুলে ইনস্টল করুন।"
-                    : "নতুন ডিজাইন, দ্রুত থিম সুইচ ও অফলাইন উন্নতি পেতে এক ক্লিকেই আপডেট করে নিন।"}
+                    : "ব্রাউজার ছাড়াই সরাসরি নেটিভ অ্যাপ অভিজ্ঞতা ও দ্রুত লোডিং পেতে আপডেট করে নিন।"}
                 </p>
               </div>
             </div>
@@ -113,7 +114,7 @@ export function TwaUpdateBanner() {
             <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
               <a
                 href={APK_DOWNLOAD_URL}
-                download="rijalul-fazr-v2.apk"
+                download="rijalul-fazr-v3.apk"
                 onClick={() => {
                   setDownloadStarted(true);
                   setShowHelp(true);
@@ -121,7 +122,7 @@ export function TwaUpdateBanner() {
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--brand)] px-4 py-2 text-[13px] font-semibold whitespace-nowrap text-[var(--on-brand)] shadow-[var(--shadow-brand)] transition-opacity hover:opacity-95"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
-                আপডেট করুন (১.৫ MB)
+                আপডেট করুন (৩.৪ MB)
               </a>
               <button
                 type="button"
@@ -149,7 +150,7 @@ export function TwaUpdateBanner() {
               <p>
                 ১. আগের <strong className="text-[var(--ink)]">রিজালুল-ফজর</strong> অ্যাপটি
                 আগে <strong className="text-[var(--ink)]">Uninstall</strong> করুন, এরপর
-                ডাউনলোড করা <code className="text-[var(--ink)]">rijalul-fazr-v2.apk</code>{" "}
+                ডাউনলোড করা <code className="text-[var(--ink)]">rijalul-fazr-v3.apk</code>{" "}
                 নতুন করে ইনস্টল করুন।
               </p>
               <p>

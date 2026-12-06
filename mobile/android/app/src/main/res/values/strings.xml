@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Rijalul Fazr</string>
+    <string name="title_activity_main">Rijalul Fazr</string>
+    <string name="package_name">bond.rijalul_fazr.app</string>
+    <string name="custom_url_scheme">bond.rijalul_fazr.app</string>
+</resources>

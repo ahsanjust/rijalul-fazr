@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>ইন্টারনেট সংযোগ নেই — রিজালুল-ফজর</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle at top, #176049 0%, #0e3f2d 55%, #09291d 100%);
+        color: #f4f7f5;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        padding: 24px;
+      }
+      .card {
+        width: 100%;
+        max-width: 360px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 20px;
+        padding: 28px 22px;
+        text-align: center;
+        backdrop-filter: blur(10px);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        background: rgba(52, 211, 153, 0.16);
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        font-size: 26px;
+        margin-bottom: 14px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+        font-weight: 700;
+        color: #ffffff;
+      }
+      p {
+        margin: 0 0 20px;
+        font-size: 14px;
+        line-height: 1.65;
+        color: #d6e4dc;
+      }
+      button {
+        width: 100%;
+        border: 0;
+        border-radius: 12px;
+        padding: 13px 18px;
+        font-size: 15px;
+        font-weight: 700;
+        color: #09291d;
+        background: #6ee7b7;
+        cursor: pointer;
+      }
+      button:active {
+        opacity: 0.9;
+      }
+      .sub {
+        margin-top: 14px;
+        font-size: 12px;
+        color: #9ec0af;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="badge" aria-hidden="true">📶</div>
+      <h1>সার্ভারে সংযোগ পাওয়া যায়নি</h1>
+      <p>
+        রিজালুল-ফজর অ্যাপটি খুলতে ফোনের মোবাইল ডাটা বা ওয়াইফাই চালু করে নিচের বাটনে ট্যাপ করুন।
+      </p>
+      <button type="button" onclick="retryLoad()">আবার চেষ্টা করুন</button>
+      <div class="sub">রিজালুল-ফজর • JUST IKSS</div>
+    </main>
+    <script>
+      function retryLoad() {
+        window.location.replace("https://www.rijalul-fazr.bond/dashboard?apk=3");
+      }
+    </script>
+  </body>
+</html>

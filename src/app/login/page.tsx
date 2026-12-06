@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isCapacitorNative } from "@/lib/capacitorClient";
 import { invalidatePrefix } from "@/lib/clientCache";
 import { SetupBanner } from "@/components/SetupBanner";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -72,8 +73,38 @@ export default function LoginPage() {
       return;
     }
 
+    const nextPath = getNextPath();
+    if (isCapacitorNative()) {
+      const browserPlugin = window.Capacitor?.Plugins?.Browser;
+      if (browserPlugin?.open) {
+        e.preventDefault();
+        setGoogleLoading(true);
+
+        let finishedHandle: { remove: () => Promise<void> } | null = null;
+        if (browserPlugin.addListener) {
+          void Promise.resolve(
+            browserPlugin.addListener("browserFinished", () => {
+              setGoogleLoading(false);
+              void finishedHandle?.remove();
+            })
+          ).then((h) => {
+            finishedHandle = h;
+          });
+        }
+
+        const authUrl = `${window.location.origin}/api/auth/google?mobile=1&next=${encodeURIComponent(nextPath)}`;
+        void browserPlugin
+          .open({ url: authUrl, toolbarColor: "#0e3f2d" })
+          .catch(() => {
+            setGoogleLoading(false);
+            setErrorMsg("গুগল লগইন খোলা যায়নি। আবার চেষ্টা করুন।");
+          });
+        return;
+      }
+    }
+
     setGoogleLoading(true);
-    e.currentTarget.href = `/api/auth/google?next=${encodeURIComponent(getNextPath())}`;
+    e.currentTarget.href = `/api/auth/google?next=${encodeURIComponent(nextPath)}`;
   }
 
   async function handleSubmit(e: FormEvent) {

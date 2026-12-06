@@ -486,6 +486,16 @@ class PdfPageBuilder {
       doc.addImage(imgData, "JPEG", 0, 0, pdfW, pdfH, undefined, "FAST");
     });
 
+    const bridge = typeof window !== "undefined" ? window.RfAndroidBridge : undefined;
+    if (bridge?.saveBase64File) {
+      const dataUri = doc.output("datauristring", { filename });
+      const commaIdx = dataUri.indexOf(",");
+      if (commaIdx > -1) {
+        bridge.saveBase64File(dataUri.slice(commaIdx + 1), filename, "application/pdf");
+        return;
+      }
+    }
+
     doc.save(filename);
   }
 }

@@ -44,10 +44,17 @@ Reference images/
 *.tsbuildinfo
 next-env.d.ts
 
-# local Android TWA build outputs & signing keys
+# local Android / Capacitor build outputs & signing keys
 /android-release/
+/mobile/node_modules/
+/mobile/android/.gradle/
+/mobile/android/build/
+/mobile/android/app/build/
+/mobile/android/capacitor-cordova-android-plugins/
+/mobile/android/local.properties
 *.apk
 !public/downloads/*.apk
 *.aab
+*.idsig
 *.keystore
 *.jks

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Amiri, Anek_Bangla, Hind_Siliguri } from "next/font/google";
+import { CapacitorBridge } from "@/components/CapacitorBridge";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
 import { SITE_URL } from "@/lib/siteConfig";
 import "./globals.css";
@@ -75,6 +76,7 @@ export default function RootLayout({
           মূল অংশে যান
         </a>
         <PwaRegistrar />
+        <CapacitorBridge />
         {children}
       </body>
     </html>

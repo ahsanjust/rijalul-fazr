@@ -48,7 +48,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Content-Disposition",
-            value: 'attachment; filename="rijalul-fazr-v2.apk"',
+            value: "attachment",
           },
           { key: "Cache-Control", value: "public, max-age=3600" },
         ],

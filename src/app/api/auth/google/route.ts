@@ -4,6 +4,7 @@ import {
   buildGoogleAuthorizeUrl,
   generateOAuthToken,
   getGoogleOAuthConfig,
+  GOOGLE_OAUTH_MOBILE_COOKIE,
   GOOGLE_OAUTH_NEXT_COOKIE,
   GOOGLE_OAUTH_NONCE_COOKIE,
   GOOGLE_OAUTH_STATE_COOKIE,
@@ -17,6 +18,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const baseOrigin = resolveRequestOrigin(request);
   const nextPath = sanitizeAuthNextPath(searchParams.get("next"));
+  const isMobile = searchParams.get("mobile") === "1";
   const googleConfig = getGoogleOAuthConfig();
 
   // When GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET are configured, run direct
@@ -40,6 +42,7 @@ export async function GET(request: Request) {
     cookieStore.set(GOOGLE_OAUTH_STATE_COOKIE, state, cookieOpts);
     cookieStore.set(GOOGLE_OAUTH_NONCE_COOKIE, rawNonce, cookieOpts);
     cookieStore.set(GOOGLE_OAUTH_NEXT_COOKIE, nextPath, cookieOpts);
+    cookieStore.set(GOOGLE_OAUTH_MOBILE_COOKIE, isMobile ? "1" : "0", cookieOpts);
 
     const authorizeUrl = buildGoogleAuthorizeUrl({
       clientId: googleConfig.clientId,
@@ -56,7 +59,11 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${baseOrigin}/login?error=oauth`);
   }
 
-  const redirectTo = `${baseOrigin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
+  const callbackQuery = new URLSearchParams({ next: nextPath });
+  if (isMobile) {
+    callbackQuery.set("mobile", "1");
+  }
+  const redirectTo = `${baseOrigin}/auth/callback?${callbackQuery.toString()}`;
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {

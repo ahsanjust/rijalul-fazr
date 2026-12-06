@@ -1,19 +1,18 @@
 import { NextResponse } from "next/server";
+import {
+  buildMobileAuthHandoffUrl,
+  resolvePostAuthDestination,
+  resolveRequestOrigin,
+  sanitizeAuthNextPath,
+} from "@/lib/googleOAuth";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
-  const rawNext = searchParams.get("next") ?? "/dashboard";
-  const next =
-    rawNext.startsWith("/") && !rawNext.startsWith("//")
-      ? rawNext
-      : "/dashboard";
-
-  const forwardedHost = request.headers.get("x-forwarded-host");
-  const isLocal = process.env.NODE_ENV === "development";
-  const baseOrigin =
-    !isLocal && forwardedHost ? `https://${forwardedHost}` : origin;
+  const next = sanitizeAuthNextPath(searchParams.get("next"));
+  const isMobile = searchParams.get("mobile") === "1";
+  const baseOrigin = resolveRequestOrigin(request);
 
   if (code) {
     const supabase = await createClient();
@@ -26,12 +25,23 @@ export async function GET(request: Request) {
           .eq("id", data.user.id)
           .maybeSingle();
 
-        const isAdmin = profile?.role === "admin";
-        const destination = isAdmin
-          ? "/admin"
-          : next.startsWith("/admin")
-            ? "/dashboard"
-            : next;
+        const destination = resolvePostAuthDestination({
+          nextPath: next,
+          isAdmin: profile?.role === "admin",
+          baseOrigin,
+        });
+
+        if (isMobile && data.session) {
+          return NextResponse.redirect(
+            buildMobileAuthHandoffUrl({
+              baseOrigin,
+              accessToken: data.session.access_token,
+              refreshToken: data.session.refresh_token,
+              destination,
+            })
+          );
+        }
+
         return NextResponse.redirect(`${baseOrigin}${destination}`);
       }
     }

@@ -24,6 +24,11 @@ interface PersonalAmalsAndBackupProps {
 const EMPTY_LIST: CustomAmalItem[] = [];
 
 function triggerDownload(filename: string, content: string, mimeType: string) {
+  const bridge = typeof window !== "undefined" ? window.RfAndroidBridge : undefined;
+  if (bridge?.saveTextFile && bridge.saveTextFile(content, filename, mimeType)) {
+    return;
+  }
+
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
