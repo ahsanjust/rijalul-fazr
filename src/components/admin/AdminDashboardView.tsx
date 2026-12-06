@@ -21,6 +21,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { invalidatePrefix } from "@/lib/clientCache";
 import { clearOfflineDailySnapshots } from "@/lib/offlineSnapshot";
+import { downloadAdminMonthlyPdfReport } from "@/lib/pdfReport";
 import { PageHeader } from "@/components/ui";
 import { AdminCampaignAndNotifications } from "@/components/admin/AdminCampaignAndNotifications";
 import {
@@ -58,6 +59,7 @@ export function AdminDashboardView() {
   const [data, setData] = useState<AdminOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -188,68 +190,18 @@ export function AdminDashboardView() {
       });
   }, [data, search, filter, sortBy]);
 
-  function handleExportCsv() {
-    if (!data || filteredUsers.length === 0) return;
-    const headers = [
-      "Name",
-      "Email",
-      "AuthProvider",
-      "Gender",
-      "JoinedAt",
-      "LastSignIn",
-      "LastLogDate",
-      "GoalDays",
-      "TodayCompletedWaqts",
-      "TodayPoints45",
-      "TodayScorePct",
-      "MonthTotalPoints",
-      "MonthAvgPoints45",
-      "MonthAvgScorePct",
-      "MonthLoggedDays",
-      "MonthFullDays",
-      "QuranDays",
-      "HadithDays",
-      "NaflDays",
-      "WitrDays",
-      "CurrentFajrStreak",
-      "BestFajrStreak",
-      "MonthJamatCount",
-    ];
-    const rows = filteredUsers.map((u) => [
-      `"${u.full_name.replace(/"/g, '""')}"`,
-      `"${(u.email ?? "").replace(/"/g, '""')}"`,
-      u.authProvider ?? "email",
-      u.gender,
-      u.joined_at ? u.joined_at.slice(0, 10) : "",
-      u.lastSignInAt ? u.lastSignInAt.slice(0, 10) : "",
-      u.lastLogDate ?? "",
-      u.fajr_goal_days,
-      u.todayCompletedCount,
-      u.todayPoints,
-      u.todayScore,
-      u.monthTotalPoints ?? 0,
-      u.monthAveragePoints,
-      u.monthAverageScore,
-      u.monthLoggedDays,
-      u.monthFullDays,
-      u.monthExtraCounts?.quran_recitation ?? 0,
-      u.monthExtraCounts?.hadith_reading ?? 0,
-      u.monthExtraCounts?.nafl_prayer ?? 0,
-      u.monthWitrCount ?? 0,
-      u.currentFajrStreak,
-      u.bestFajrStreak,
-      u.monthJamatCount,
-    ]);
-    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `rijalul-fazr-users-${data.month}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
+  async function handleExportPdf() {
+    if (!data || filteredUsers.length === 0 || exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      await downloadAdminMonthlyPdfReport(data, filteredUsers);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "পিডিএফ রিপোর্ট তৈরি করা যায়নি।"
+      );
+    } finally {
+      setExportingPdf(false);
+    }
   }
 
   return (
@@ -268,8 +220,14 @@ export function AdminDashboardView() {
               <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />রিফ্রেশ
             </button>
             {data && data.users.length > 0 && (
-              <button type="button" onClick={handleExportCsv} className="button button-secondary">
-                <Download className="h-4 w-4" aria-hidden="true" />রিপোর্ট ডাউনলোড
+              <button
+                type="button"
+                disabled={exportingPdf}
+                onClick={() => void handleExportPdf()}
+                className="button button-secondary"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {exportingPdf ? "পিডিএফ তৈরি হচ্ছে..." : "পিডিএফ রিপোর্ট"}
               </button>
             )}
             <div className="segmented-rail" aria-label="মাস নির্বাচন">

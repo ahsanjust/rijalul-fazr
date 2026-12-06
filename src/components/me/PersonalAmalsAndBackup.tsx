@@ -1,7 +1,7 @@
 "use client";
 
 import { ChangeEvent, FormEvent, memo, useCallback, useRef, useState, useSyncExternalStore } from "react";
-import { Download, FileSpreadsheet, ListPlus, Plus, Trash2, Upload } from "lucide-react";
+import { Download, FileText, ListPlus, Plus, Trash2, Upload } from "lucide-react";
 import {
   CustomAmalItem,
   addCustomAmal,
@@ -11,12 +11,14 @@ import {
   serializeCustomAmalsBackup,
   subscribeCustomAmals,
 } from "@/lib/customAmals";
+import { downloadUserMonthlyPdfReport } from "@/lib/pdfReport";
 import { readOfflineAnalyticsSnapshot } from "@/lib/offlineSnapshot";
 import { toBanglaNumber } from "@/lib/scoring";
 import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
 
 interface PersonalAmalsAndBackupProps {
   userId: string;
+  userName?: string;
 }
 
 const EMPTY_LIST: CustomAmalItem[] = [];
@@ -35,6 +37,7 @@ function triggerDownload(filename: string, content: string, mimeType: string) {
 
 export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
   userId,
+  userName,
 }: PersonalAmalsAndBackupProps) {
   const getSnapshot = useCallback(() => readCustomAmals(userId), [userId]);
   const items = useSyncExternalStore(
@@ -45,7 +48,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
 
   const [newTitle, setNewTitle] = useState("");
   const [formMsg, setFormMsg] = useState<string | null>(null);
-  const [exportingCsv, setExportingCsv] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -64,8 +67,8 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
     setNewTitle("");
   }
 
-  async function handleExportMonthlyCsv() {
-    setExportingCsv(true);
+  async function handleExportMonthlyPdf() {
+    setExportingPdf(true);
     setBackupMsg(null);
     try {
       let json: AnalyticsApiResponse | null = null;
@@ -87,52 +90,14 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
         );
       }
 
-      const headers = [
-        "Date",
-        "Points45",
-        "Percent",
-        "CompletedWaqts",
-        "Fajr",
-        "Dhuhr",
-        "Asr",
-        "Maghrib",
-        "Isha",
-        "Quran",
-        "Hadith",
-        "Nafl",
-      ];
-      const rows = json.days.map((d) => {
-        const detail = json.dayDetails?.[d.date];
-        return [
-          d.date,
-          d.points,
-          d.score,
-          d.completedCount,
-          detail?.statuses.fajr ?? "pending",
-          detail?.statuses.dhuhr ?? "pending",
-          detail?.statuses.asr ?? "pending",
-          detail?.statuses.maghrib ?? "pending",
-          detail?.statuses.isha ?? "pending",
-          detail?.extras.quran_recitation ? "Yes" : "No",
-          detail?.extras.hadith_reading ? "Yes" : "No",
-          detail?.extras.nafl_prayer ? "Yes" : "No",
-        ];
-      });
-      const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join(
-        "\n"
-      );
-      triggerDownload(
-        `rijalul-fazr-report-${json.month}.csv`,
-        csv,
-        "text/csv;charset=utf-8;"
-      );
-      setBackupMsg("মাসিক রিপোর্ট ডাউনলোড হয়েছে।");
+      await downloadUserMonthlyPdfReport(json, { userName });
+      setBackupMsg("মাসিক পিডিএফ রিপোর্ট ডাউনলোড হয়েছে।");
     } catch (error) {
       setBackupMsg(
-        error instanceof Error ? error.message : "ডাউনলোড ব্যর্থ হয়েছে।"
+        error instanceof Error ? error.message : "পিডিএফ তৈরি ব্যর্থ হয়েছে।"
       );
     } finally {
-      setExportingCsv(false);
+      setExportingPdf(false);
     }
   }
 
@@ -255,12 +220,12 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
       <section className="surface rounded-2xl p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-            <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
+            <FileText className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
             <h2 className="section-title">রিপোর্ট ও ব্যাকআপ</h2>
             <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
-              আপনার চলতি মাসের নামাজের রিপোর্ট ডাউনলোড করুন এবং ব্যক্তিগত আমলের
+              আপনার চলতি মাসের নামাজের পিডিএফ রিপোর্ট ডাউনলোড করুন এবং ব্যক্তিগত আমলের
               তালিকা ব্যাকআপ রাখুন।
             </p>
           </div>
@@ -269,12 +234,12 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
         <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
           <button
             type="button"
-            disabled={exportingCsv}
-            onClick={() => void handleExportMonthlyCsv()}
+            disabled={exportingPdf}
+            onClick={() => void handleExportMonthlyPdf()}
             className="button border-accent-line bg-accent-soft px-3 py-2 text-[13px] font-semibold text-accent hover:opacity-90"
           >
-            <FileSpreadsheet className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {exportingCsv ? "তৈরি হচ্ছে..." : "মাসিক রিপোর্ট"}
+            <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {exportingPdf ? "পিডিএফ তৈরি হচ্ছে..." : "মাসিক পিডিএফ রিপোর্ট"}
           </button>
 
           <button

@@ -1018,7 +1018,10 @@ export function ProfileView() {
           )}
 
           {activeTab === "amals" && (
-            <PersonalAmalsAndBackup userId={savedProfile?.id ?? "local"} />
+            <PersonalAmalsAndBackup
+              userId={savedProfile?.id ?? "local"}
+              userName={displayName}
+            />
           )}
 
           {activeTab === "settings" && (
