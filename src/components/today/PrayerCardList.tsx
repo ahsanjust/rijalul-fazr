@@ -239,8 +239,8 @@ export const PrayerCardList = memo(function PrayerCardList({
 
   const statusChoices: PrayerStatus[] =
     gender === "female"
-      ? ["ontime", "late", "qaza", "excused"]
-      : ["ontime", "late", "qaza"];
+      ? ["ontime", "qaza", "excused"]
+      : ["ontime", "qaza"];
 
   function updatePrayerStatus(prayer: PrayerName, status: PrayerStatus) {
     if (readOnly) return;

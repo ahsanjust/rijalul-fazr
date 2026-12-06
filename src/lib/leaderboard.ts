@@ -1,8 +1,8 @@
 import {
   calculateDailyPoints,
+  computeFajrStreakStats,
   countCompletedWaqts,
   isDayLogged,
-  isPrayerDone,
   pointsToPercent,
   toBanglaNumber,
 } from "@/lib/scoring";
@@ -40,16 +40,6 @@ export interface LeaderboardFajrLog {
   fajr_status: PrayerStatus;
 }
 
-function addDays(dateStr: string, delta: number): string {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
-  dt.setUTCDate(dt.getUTCDate() + delta);
-  const yyyy = dt.getUTCFullYear();
-  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
-  const dd = String(dt.getUTCDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
-}
-
 /**
  * Computes privacy-safe Rijalul-Fazr campaign rankings sorted by total monthly
  * points (with Fajr streak & daily average as tie-breakers).
@@ -83,12 +73,11 @@ export function buildLeaderboard(params: {
     logsByUser.set(row.user_id, list);
   }
 
-  const fajrDatesByUser = new Map<string, Set<string>>();
+  const fajrStatusByUser = new Map<string, Map<string, PrayerStatus>>();
   for (const row of streakLogs) {
-    if (!isPrayerDone(row.fajr_status)) continue;
-    const set = fajrDatesByUser.get(row.user_id) ?? new Set<string>();
-    set.add(row.log_date);
-    fajrDatesByUser.set(row.user_id, set);
+    const map = fajrStatusByUser.get(row.user_id) ?? new Map<string, PrayerStatus>();
+    map.set(row.log_date, row.fajr_status);
+    fajrStatusByUser.set(row.user_id, map);
   }
 
   interface RawCandidate {
@@ -129,13 +118,13 @@ export function buildLeaderboard(params: {
 
     if (monthLoggedDays === 0 && !isSelf) continue;
 
-    const fajrSet = fajrDatesByUser.get(p.id) ?? new Set<string>();
-    let currentFajrStreak = 0;
-    let cursor = fajrSet.has(todayStr) ? todayStr : addDays(todayStr, -1);
-    while (fajrSet.has(cursor)) {
-      currentFajrStreak += 1;
-      cursor = addDays(cursor, -1);
-    }
+    const fajrMap = fajrStatusByUser.get(p.id) ?? new Map<string, PrayerStatus>();
+    const { currentFajrStreak } = computeFajrStreakStats({
+      todayStr,
+      gender,
+      statusByDate: fajrMap,
+      lookbackDays: 90,
+    });
 
     candidates.push({
       userId: p.id,

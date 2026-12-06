@@ -839,6 +839,23 @@ export default function DashboardTodayPage() {
     [handleChangeLog, sealed]
   );
 
+  const handleToggleFullDayExcused = useCallback(() => {
+    if (sealed || gender !== "female") return;
+    handleChangeLog((prev) => {
+      const allExcused = WAQT_ORDER.every(
+        (prayer) => prev[getStatusField(prayer)] === "excused"
+      );
+      const nextStatus: PrayerStatus = allExcused ? "pending" : "excused";
+      const next = { ...prev };
+      for (const prayer of WAQT_ORDER) {
+        next[getStatusField(prayer)] = nextStatus;
+        next[getSunnahField(prayer)] = false;
+        next[getJamatField(prayer)] = false;
+      }
+      return next;
+    });
+  }, [gender, handleChangeLog, sealed]);
+
   const handleQuickLog = useCallback(
     (prayer: PrayerName) => {
       if (sealed) return;
@@ -1028,6 +1045,7 @@ export default function DashboardTodayPage() {
           onExpandedChange: setExpandedWaqt,
           onPatch: handlePatchWaqt,
           onQuickLog: handleQuickLog,
+          onToggleFullDayExcused: handleToggleFullDayExcused,
         }}
         extra={{
           quran: Boolean(log.quran_recitation),

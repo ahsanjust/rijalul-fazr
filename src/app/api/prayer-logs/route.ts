@@ -29,6 +29,7 @@ const VALID_STATUSES = new Set<PrayerStatus>([
 ]);
 
 function normalizeStatus(val: unknown): PrayerStatus {
+  if (val === "late") return "ontime";
   if (typeof val === "string" && VALID_STATUSES.has(val as PrayerStatus)) {
     return val as PrayerStatus;
   }
@@ -186,32 +187,35 @@ export async function POST(request: NextRequest) {
   const normalizedNaflDetails = normalizeNaflDetails(body.nafl_details);
   const hasNaflSub = Object.values(normalizedNaflDetails).some(Boolean);
 
-  const normalized = sanitizeWaqtInvariants({
-    log_date: logDate,
-    fajr_status: normalizeStatus(body.fajr_status),
-    fajr_sunnah: Boolean(body.fajr_sunnah),
-    fajr_jamat: Boolean(body.fajr_jamat),
-    dhuhr_status: normalizeStatus(body.dhuhr_status),
-    dhuhr_sunnah: Boolean(body.dhuhr_sunnah),
-    dhuhr_jamat: Boolean(body.dhuhr_jamat),
-    asr_status: normalizeStatus(body.asr_status),
-    asr_sunnah: Boolean(body.asr_sunnah),
-    asr_jamat: Boolean(body.asr_jamat),
-    maghrib_status: normalizeStatus(body.maghrib_status),
-    maghrib_sunnah: Boolean(body.maghrib_sunnah),
-    maghrib_jamat: Boolean(body.maghrib_jamat),
-    isha_status: normalizeStatus(body.isha_status),
-    isha_sunnah: Boolean(body.isha_sunnah),
-    isha_jamat: Boolean(body.isha_jamat),
-    quran_recitation: Boolean(body.quran_recitation),
-    hadith_reading: Boolean(body.hadith_reading),
-    nafl_prayer: Boolean(body.nafl_prayer) || hasNaflSub,
-    nafl_details: normalizedNaflDetails,
-    witr_done: Boolean(body.witr_done),
-    daily_points: 0,
-    daily_score: 0,
-    note: typeof body.note === "string" ? body.note.slice(0, 500) : "",
-  });
+  const normalized = sanitizeWaqtInvariants(
+    {
+      log_date: logDate,
+      fajr_status: normalizeStatus(body.fajr_status),
+      fajr_sunnah: Boolean(body.fajr_sunnah),
+      fajr_jamat: Boolean(body.fajr_jamat),
+      dhuhr_status: normalizeStatus(body.dhuhr_status),
+      dhuhr_sunnah: Boolean(body.dhuhr_sunnah),
+      dhuhr_jamat: Boolean(body.dhuhr_jamat),
+      asr_status: normalizeStatus(body.asr_status),
+      asr_sunnah: Boolean(body.asr_sunnah),
+      asr_jamat: Boolean(body.asr_jamat),
+      maghrib_status: normalizeStatus(body.maghrib_status),
+      maghrib_sunnah: Boolean(body.maghrib_sunnah),
+      maghrib_jamat: Boolean(body.maghrib_jamat),
+      isha_status: normalizeStatus(body.isha_status),
+      isha_sunnah: Boolean(body.isha_sunnah),
+      isha_jamat: Boolean(body.isha_jamat),
+      quran_recitation: Boolean(body.quran_recitation),
+      hadith_reading: Boolean(body.hadith_reading),
+      nafl_prayer: Boolean(body.nafl_prayer) || hasNaflSub,
+      nafl_details: normalizedNaflDetails,
+      witr_done: Boolean(body.witr_done),
+      daily_points: 0,
+      daily_score: 0,
+      note: typeof body.note === "string" ? body.note.slice(0, 500) : "",
+    },
+    gender
+  );
 
   const dailyPoints = calculateDailyPoints(normalized, gender);
   normalized.daily_points = dailyPoints;

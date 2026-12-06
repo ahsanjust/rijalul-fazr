@@ -37,7 +37,7 @@ export const bn = {
   status: {
     pending: "বাকি",
     ontime: "সময়মতো",
-    late: "দেরিতে",
+    late: "সময়মতো",
     qaza: "কাজা",
     excused: "ওজর",
   } satisfies Record<PrayerStatus, string>,
@@ -101,19 +101,29 @@ export const bn = {
     pastUnlogged: "এখনও লেখা হয়নি",
     pastPartial: "আংশিক",
     kazaOption: "কাজা পড়েছি",
+    excusedDayAction: "আজ শরীয়তসম্মত ওজর · সব ওয়াক্তে দিন",
+    excusedDayActive: "আজকের ৫ ওয়াক্ত ওজর হিসেবে সংরক্ষিত (স্ট্রিক অটুট থাকবে)",
+    excusedDayUndo: "ওজর সরান",
   },
 
   chip: {
     fard: (points: number) => `ফরজ +${num(points)}`,
     sunnah: (points: number) => `সুন্নত +${num(points)}`,
     jamat: (points: number) => `জামাত +${num(points)}`,
-    /** For late / qaza / excused fard options: "দেরিতে +৭". */
+    jamatOption: (points: number) => `জামাতে +${num(points)}`,
+    ontimeOption: (points: number) => `সময়মতো +${num(points)}`,
+    qazaOption: (points: number) => `কাজা +${num(points)}`,
+    excusedOption: (points: number) => `ওজর +${num(points)}`,
+    /** For qaza / excused fard options: "কাজা +৫". */
     fardStatus: (status: Exclude<PrayerStatus, "pending">, points: number) =>
       `${bn.status[status]} +${num(points)}`,
     /** 320px screens drop the points suffix; the points move into aria-label. */
     fardShort: "ফরজ",
     sunnahShort: "সুন্নত",
-    jamatShort: "জামাত",
+    jamatShort: "জামাতে",
+    ontimeShort: "সময়মতো",
+    qazaShort: "কাজা",
+    excusedShort: "ওজর",
     aria: (label: string, points: number, done: boolean) =>
       `${label}, ${num(points)} পয়েন্ট${done ? ", সম্পন্ন" : ""}`,
   },

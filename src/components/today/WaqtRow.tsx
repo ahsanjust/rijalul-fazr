@@ -79,7 +79,15 @@ const DOT_BY_VISUAL: Record<WaqtRowVisual, StatusDotKind> = {
   "past-unlogged": "unlogged",
 };
 
-const STRIP_STATUSES = ["late", "qaza", "excused"] as const;
+interface FardChipOption {
+  key: string;
+  label: string;
+  shortLabel: string;
+  pts: number;
+  pressed: boolean;
+  tone: "brand" | "kaza";
+  onToggle: () => void;
+}
 
 function WaqtRowImpl({
   prayer,
@@ -139,33 +147,100 @@ function WaqtRowImpl({
         : null;
 
   /* ── patches ─────────────────────────────────────────────────────────── */
-  const setStatus = (next: PrayerStatus) => {
-    // Jamat is only scored on an on-time fard (scoring.ts clears it otherwise),
-    // so leaving "ontime" also clears the stored flag to keep the log honest.
-    const patch: Record<string, unknown> = { [statusField]: next };
-    if (next !== "ontime") patch[jamatField] = false;
+  const setMode = (nextStatus: PrayerStatus, nextJamat: boolean) => {
+    const patch: Record<string, unknown> = {
+      [statusField]: nextStatus,
+      [jamatField]: nextStatus === "ontime" ? nextJamat : false,
+    };
+    if (nextStatus === "pending" || nextStatus === "excused") {
+      patch[sunnahField] = false;
+    }
     onPatch(prayer, patch as Partial<DailyPrayerLog>);
   };
-  const toggleSunnah = () =>
+  const toggleSunnah = () => {
+    if (status === "excused") return;
     onPatch(prayer, { [sunnahField]: !sunnah } as Partial<DailyPrayerLog>);
-  const toggleJamat = () =>
-    onPatch(prayer, { [jamatField]: !jamat } as Partial<DailyPrayerLog>);
+  };
 
   /* ── chip model ──────────────────────────────────────────────────────── */
-  const fardPressed = status !== "pending";
-  const fardPoints = status === "pending" ? values.fard.ontime : values.fard[status];
-  const fardIsOnTime = status === "pending" || status === "ontime";
-  const fardLabel = fardIsOnTime
-    ? bn.chip.fard(fardPoints)
-    : bn.chip.fardStatus(status, fardPoints);
-  const fardShort = fardIsOnTime ? bn.chip.fardShort : bn.status[status];
+  const jamatPressed = (status === "ontime" || status === "late") && jamat;
+  const ontimeSoloPressed =
+    (status === "ontime" && (!values.hasJamatChip || !jamat)) ||
+    status === "late";
+  const qazaPressed = status === "qaza";
+  const excusedPressed = !values.hasJamatChip && status === "excused";
 
-  const jamatPressed = status === "ontime" && jamat;
-  const chipCount = values.hasJamatChip ? 3 : 2;
-  const gridStyle = { "--cols": chipCount } as CSSProperties;
+  const jamatTotalPts = values.fard.ontime + values.jamatBonus;
+  const fardOptions: FardChipOption[] = values.hasJamatChip
+    ? [
+        {
+          key: "jamat",
+          label: bn.chip.jamatOption(jamatTotalPts),
+          shortLabel: bn.chip.jamatShort,
+          pts: jamatTotalPts,
+          pressed: jamatPressed,
+          tone: "brand",
+          onToggle: () => setMode(jamatPressed ? "pending" : "ontime", !jamatPressed),
+        },
+        {
+          key: "ontime",
+          label: bn.chip.ontimeOption(values.fard.ontime),
+          shortLabel: bn.chip.ontimeShort,
+          pts: values.fard.ontime,
+          pressed: ontimeSoloPressed,
+          tone: "brand",
+          onToggle: () => setMode(ontimeSoloPressed ? "pending" : "ontime", false),
+        },
+        ...(qazaEnabled
+          ? [
+              {
+                key: "qaza",
+                label: bn.chip.qazaOption(values.fard.qaza),
+                shortLabel: bn.chip.qazaShort,
+                pts: values.fard.qaza,
+                pressed: qazaPressed,
+                tone: "kaza" as const,
+                onToggle: () => setMode(qazaPressed ? "pending" : "qaza", false),
+              },
+            ]
+          : []),
+      ]
+    : [
+        {
+          key: "ontime",
+          label: bn.chip.ontimeOption(values.fard.ontime),
+          shortLabel: bn.chip.ontimeShort,
+          pts: values.fard.ontime,
+          pressed: ontimeSoloPressed,
+          tone: "brand",
+          onToggle: () => setMode(ontimeSoloPressed ? "pending" : "ontime", false),
+        },
+        ...(qazaEnabled
+          ? [
+              {
+                key: "qaza",
+                label: bn.chip.qazaOption(values.fard.qaza),
+                shortLabel: bn.chip.qazaShort,
+                pts: values.fard.qaza,
+                pressed: qazaPressed,
+                tone: "kaza" as const,
+                onToggle: () => setMode(qazaPressed ? "pending" : "qaza", false),
+              },
+            ]
+          : []),
+        {
+          key: "excused",
+          label: bn.chip.excusedOption(values.fard.excused),
+          shortLabel: bn.chip.excusedShort,
+          pts: values.fard.excused,
+          pressed: excusedPressed,
+          tone: "brand",
+          onToggle: () => setMode(excusedPressed ? "pending" : "excused", false),
+        },
+      ];
 
-  const stripStatuses = STRIP_STATUSES.filter((s) => qazaEnabled || s !== "qaza");
-  const stripStyle = { "--cols": stripStatuses.length } as CSSProperties;
+  const gridStyle = { "--cols": fardOptions.length } as CSSProperties;
+  const sunnahStripStyle = { "--cols": 1 } as CSSProperties;
 
   /* ── header ──────────────────────────────────────────────────────────── */
   const dotTone = visual === "done-full" && status === "qaza" ? "kaza" : "brand";
@@ -187,11 +262,21 @@ function WaqtRowImpl({
   );
 
   /* ── sealed static marks ─────────────────────────────────────────────── */
+  const fardPoints =
+    status === "pending"
+      ? values.fard.ontime
+      : jamatPressed
+        ? jamatTotalPts
+        : values.fard[status];
+  const sealedFardLabel = jamatPressed
+    ? bn.chip.jamatShort
+    : status === "pending"
+      ? bn.chip.fardShort
+      : bn.status[status];
   const marks = [
-    { label: bn.chip.fardShort, done: status !== "pending", pts: fardPoints },
-    { label: bn.chip.sunnahShort, done: sunnah, pts: values.sunnah },
-    ...(values.hasJamatChip
-      ? [{ label: bn.chip.jamatShort, done: jamatPressed, pts: values.jamatBonus }]
+    { label: sealedFardLabel, done: status !== "pending", pts: fardPoints },
+    ...(status !== "excused"
+      ? [{ label: bn.chip.sunnahShort, done: sunnah, pts: values.sunnah }]
       : []),
   ];
 
@@ -239,37 +324,43 @@ function WaqtRowImpl({
         <div id={bodyId} className="rf-collapse" data-open={open} inert={!open}>
           <div className="rf-collapse-inner">
             <div className="rf-row-body">
-              <div className="rf-chip-grid" style={gridStyle} role="group" aria-label={waqtName}>
+              <div
+                className="rf-chip-grid"
+                style={gridStyle}
+                role="group"
+                aria-label={`${waqtName} · ${bnP2.row.fardGroup}`}
+              >
+                {fardOptions.map((opt, idx) => (
+                  <TodayChip
+                    key={opt.key}
+                    firstChip={idx === 0}
+                    label={opt.label}
+                    shortLabel={opt.shortLabel}
+                    ariaLabel={bn.chip.aria(opt.shortLabel, opt.pts, opt.pressed)}
+                    floatLabel={bn.now.gain(opt.pts)}
+                    pressed={opt.pressed}
+                    tone={opt.tone}
+                    onToggle={opt.onToggle}
+                  />
+                ))}
+              </div>
+
+              <div
+                className="rf-strip"
+                style={sunnahStripStyle}
+                role="group"
+                aria-label={`${waqtName} · ${bnP2.row.statusGroup}`}
+              >
                 <TodayChip
-                  firstChip
-                  label={fardLabel}
-                  shortLabel={fardShort}
-                  ariaLabel={bn.chip.aria(fardShort, fardPoints, fardPressed)}
-                  floatLabel={bn.now.gain(fardPoints)}
-                  pressed={fardPressed}
-                  tone={status === "qaza" ? "kaza" : "brand"}
-                  onToggle={() => setStatus(fardPressed ? "pending" : "ontime")}
-                />
-                <TodayChip
+                  variant="quiet"
                   label={bn.chip.sunnah(values.sunnah)}
                   shortLabel={bn.chip.sunnahShort}
                   ariaLabel={bn.chip.aria(bn.chip.sunnahShort, values.sunnah, sunnah)}
                   floatLabel={bn.now.gain(values.sunnah)}
                   pressed={sunnah}
+                  disabled={status === "excused"}
                   onToggle={toggleSunnah}
                 />
-                {values.hasJamatChip ? (
-                  <TodayChip
-                    label={bn.chip.jamat(values.jamatBonus)}
-                    shortLabel={bn.chip.jamatShort}
-                    ariaLabel={bn.chip.aria(bn.chip.jamatShort, values.jamatBonus, jamatPressed)}
-                    floatLabel={bn.now.gain(values.jamatBonus)}
-                    pressed={jamatPressed}
-                    // Jamat only scores on an on-time fard, so it waits for that tick.
-                    disabled={status !== "ontime"}
-                    onToggle={toggleJamat}
-                  />
-                ) : null}
               </div>
 
               {logState === "none" ? (
@@ -285,37 +376,6 @@ function WaqtRowImpl({
                   {values.hasJamatChip ? bn.now.quickLog.withJamat : bn.now.quickLog.onTime}
                   <span className="rf-btn-gain rf-gain-tonal">{bn.now.gain(values.max)}</span>
                 </button>
-              ) : null}
-
-              {stripStatuses.length > 0 ? (
-                <div
-                  className="rf-strip"
-                  style={stripStyle}
-                  role="group"
-                  aria-label={`${waqtName} · ${bnP2.row.statusGroup}`}
-                >
-                  {stripStatuses.map((s) => {
-                    const pts = values.fard[s];
-                    const pressed = status === s;
-                    // On a past, unlogged waqt the qaza option reads "কাজা পড়েছি" (spec 5.4).
-                    const kazaPrompt = s === "qaza" && timing === "past" && status === "pending";
-                    const label = kazaPrompt ? bn.row.kazaOption : bn.chip.fardStatus(s, pts);
-                    const short = kazaPrompt ? bn.row.kazaOption : bn.status[s];
-                    return (
-                      <TodayChip
-                        key={s}
-                        variant="quiet"
-                        tone={s === "qaza" ? "kaza" : "brand"}
-                        label={label}
-                        shortLabel={short}
-                        ariaLabel={bn.chip.aria(short, pts, pressed)}
-                        floatLabel={bn.now.gain(pts)}
-                        pressed={pressed}
-                        onToggle={() => setStatus(pressed ? "pending" : s)}
-                      />
-                    );
-                  })}
-                </div>
               ) : null}
             </div>
           </div>

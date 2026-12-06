@@ -236,7 +236,7 @@ describe("getMalaBeads / summarizeMala", () => {
       beads.map((b) => b.points),
       [20, 5, 15, 7, null]
     );
-    assert.equal(summarizeMala(beads).fajrDays, 4);
+    assert.equal(summarizeMala(beads).fajrDays, 2);
   });
 });
 

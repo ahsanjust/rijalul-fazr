@@ -2,8 +2,11 @@
 
 import { useCallback, useImperativeHandle, useRef, type Ref } from "react";
 import type { PhaseKey } from "@/lib/prayerPhase";
+import { bn } from "@/lib/i18n/todayBn";
+import { getStatusField } from "@/lib/scoring";
 import { getWaqtLogState } from "@/lib/todayPoints";
 import type { DailyPrayerLog, Gender, PrayerName } from "@/types/amal";
+import { TodayChip } from "./TodayChip";
 import { WaqtRow, type WaqtTiming } from "./WaqtRow";
 
 export interface WaqtListItem {
@@ -35,6 +38,7 @@ export interface WaqtListProps {
   onExpandedChange: (prayer: PrayerName | null) => void;
   onPatch: (prayer: PrayerName, patch: Partial<DailyPrayerLog>) => void;
   onQuickLog: (prayer: PrayerName) => void;
+  onToggleFullDayExcused?: () => void;
   ref?: Ref<WaqtListHandle>;
 }
 
@@ -66,6 +70,7 @@ export function WaqtList({
   onExpandedChange,
   onPatch,
   onQuickLog,
+  onToggleFullDayExcused,
   ref,
 }: WaqtListProps) {
   const listRef = useRef<HTMLUListElement>(null);
@@ -109,29 +114,46 @@ export function WaqtList({
     [onExpandedChange, sealed]
   );
 
+  const allExcused =
+    gender === "female" &&
+    items.every((item) => item.log[getStatusField(item.prayer)] === "excused");
+
   return (
-    <ul
-      ref={listRef}
-      style={{ display: "flex", flexDirection: "column", gap: 8, margin: 0, padding: 0, listStyle: "none" }}
-    >
-      {items.map((item) => (
-        <WaqtRow
-          key={item.prayer}
-          prayer={item.prayer}
-          gender={gender}
-          timing={item.timing}
-          log={item.log}
-          points={item.points}
-          rangeBn={item.rangeBn}
-          startBn={item.startBn}
-          expanded={expanded === item.prayer}
-          sealed={sealed}
-          qazaEnabled={qazaEnabled}
-          onExpandedChange={handleExpandedChange}
-          onPatch={onPatch}
-          onQuickLog={onQuickLog}
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <ul
+        ref={listRef}
+        style={{ display: "flex", flexDirection: "column", gap: 8, margin: 0, padding: 0, listStyle: "none" }}
+      >
+        {items.map((item) => (
+          <WaqtRow
+            key={item.prayer}
+            prayer={item.prayer}
+            gender={gender}
+            timing={item.timing}
+            log={item.log}
+            points={item.points}
+            rangeBn={item.rangeBn}
+            startBn={item.startBn}
+            expanded={expanded === item.prayer}
+            sealed={sealed}
+            qazaEnabled={qazaEnabled}
+            onExpandedChange={handleExpandedChange}
+            onPatch={onPatch}
+            onQuickLog={onQuickLog}
+          />
+        ))}
+      </ul>
+
+      {gender === "female" && !sealed && onToggleFullDayExcused ? (
+        <TodayChip
+          variant="quiet"
+          label={allExcused ? bn.row.excusedDayActive : bn.row.excusedDayAction}
+          shortLabel={allExcused ? bn.row.excusedDayUndo : bn.chip.excusedShort}
+          ariaLabel={allExcused ? bn.row.excusedDayUndo : bn.row.excusedDayAction}
+          pressed={allExcused}
+          onToggle={onToggleFullDayExcused}
         />
-      ))}
-    </ul>
+      ) : null}
+    </div>
   );
 }

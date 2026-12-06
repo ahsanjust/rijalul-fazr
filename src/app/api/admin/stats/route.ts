@@ -10,10 +10,12 @@ import {
   calculateDailyPoints,
   calculateWaqtPoints,
   clampValidMonth,
+  computeFajrStreakStats,
   countCompletedWaqts,
   getJamatField,
   getStatusField,
   isDayLogged,
+  isFajrStreakStatus,
   isPrayerDone,
   pointsToPercent,
 } from "@/lib/scoring";
@@ -179,12 +181,11 @@ export async function GET(request: NextRequest) {
     logsByUser.set(row.user_id, list);
   }
 
-  const fajrDatesByUser = new Map<string, Set<string>>();
+  const fajrStatusByUser = new Map<string, Map<string, PrayerStatus>>();
   for (const row of streakLogs) {
-    if (!isPrayerDone(row.fajr_status)) continue;
-    const set = fajrDatesByUser.get(row.user_id) ?? new Set<string>();
-    set.add(row.log_date);
-    fajrDatesByUser.set(row.user_id, set);
+    const map = fajrStatusByUser.get(row.user_id) ?? new Map<string, PrayerStatus>();
+    map.set(row.log_date, row.fajr_status);
+    fajrStatusByUser.set(row.user_id, map);
   }
 
   let maleCount = 0;
@@ -348,7 +349,7 @@ export async function GET(request: NextRequest) {
     };
 
     if (todayRow && isDayLogged(todayRow)) activeTodayCount += 1;
-    if (isPrayerDone(todayStatuses.fajr)) fajrDoneTodayCount += 1;
+    if (isFajrStreakStatus(todayStatuses.fajr)) fajrDoneTodayCount += 1;
 
     const monthAveragePoints =
       monthLoggedDays > 0
@@ -365,25 +366,13 @@ export async function GET(request: NextRequest) {
     }
     totalMonthFullDays += monthFullDays;
 
-    const fajrSet = fajrDatesByUser.get(p.id) ?? new Set<string>();
-    let currentFajrStreak = 0;
-    let cursor = fajrSet.has(todayStr) ? todayStr : addDays(todayStr, -1);
-    while (fajrSet.has(cursor)) {
-      currentFajrStreak += 1;
-      cursor = addDays(cursor, -1);
-    }
-
-    let bestFajrStreak = 0;
-    let running = 0;
-    for (let i = 90; i >= 0; i -= 1) {
-      const d = addDays(todayStr, -i);
-      if (fajrSet.has(d)) {
-        running += 1;
-        if (running > bestFajrStreak) bestFajrStreak = running;
-      } else {
-        running = 0;
-      }
-    }
+    const fajrMap = fajrStatusByUser.get(p.id) ?? new Map<string, PrayerStatus>();
+    const { currentFajrStreak, bestFajrStreak } = computeFajrStreakStats({
+      todayStr,
+      gender,
+      statusByDate: fajrMap,
+      lookbackDays: 90,
+    });
 
     const authInfo = authUserMap.get(p.id);
 

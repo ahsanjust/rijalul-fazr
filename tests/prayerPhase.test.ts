@@ -84,7 +84,7 @@ test("scoring match: male chips", () => {
   assert.equal(fajr.jamatBonus, 5);
   assert.equal(fajr.sunnah, 5);
   assert.equal(fajr.max, 20);
-  assert.deepEqual([fajr.fard.late, fajr.fard.qaza, fajr.fard.excused], [7, 5, 15]);
+  assert.deepEqual([fajr.fard.late, fajr.fard.qaza, fajr.fard.excused], [10, 5, 15]);
 
   const dhuhr = getWaqtPointValues("dhuhr", "male");
   assert.equal(dhuhr.fard.ontime, 2);
@@ -126,8 +126,10 @@ test("log state: none / partial / full", () => {
   assert.equal(getWaqtLogState(solo, "fajr", "male"), "partial");
   const female = normalizePrayerLog({ fajr_status: "ontime", fajr_sunnah: true }, DATE, "female");
   assert.equal(getWaqtLogState(female, "fajr", "female"), "full");
-  const excused = normalizePrayerLog({ asr_status: "excused" }, DATE, "male");
-  assert.equal(getWaqtLogState(excused, "asr", "male"), "full");
+  const excusedFemale = normalizePrayerLog({ asr_status: "excused" }, DATE, "female");
+  assert.equal(getWaqtLogState(excusedFemale, "asr", "female"), "full");
+  const excusedMale = normalizePrayerLog({ asr_status: "excused" }, DATE, "male");
+  assert.equal(getWaqtLogState(excusedMale, "asr", "male"), "none");
 });
 
 test("DayArc layout: nodes ordered, >= minGap apart, inside the viewBox", () => {

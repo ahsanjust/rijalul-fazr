@@ -10,10 +10,12 @@ import {
   calculateSalahPoints,
   calculateWaqtPoints,
   clampValidMonth,
+  computeFajrStreakStats,
   countCompletedWaqts,
   getStatusField,
   getJamatField,
   isDayLogged,
+  isFajrStreakStatus,
   isPrayerDone,
   pointsToPercent,
 } from "@/lib/scoring";
@@ -273,7 +275,7 @@ export async function GET(request: NextRequest) {
       scoreSum += score;
       salahPointsSum += calculateSalahPoints(row, gender);
       fajrPointsSum += calculateWaqtPoints("fajr", row, gender);
-      if (isPrayerDone(row.fajr_status)) fajrCompletedDays += 1;
+      if (isFajrStreakStatus(row.fajr_status)) fajrCompletedDays += 1;
       for (const meta of PRAYER_METADATA) {
         if (row[getStatusField(meta.key)] === "qaza") {
           monthlyQazaCount += 1;
@@ -323,7 +325,7 @@ export async function GET(request: NextRequest) {
       completedCount,
       points,
       score,
-      fajrDone: isPrayerDone(row.fajr_status),
+      fajrDone: isFajrStreakStatus(row.fajr_status),
     };
   });
 
@@ -421,11 +423,13 @@ export async function GET(request: NextRequest) {
 
   // Compute current & best Fajr streak + 120d Fajr bead history
   const fajrDoneDates = new Set<string>();
+  const fajrStatusByDate = new Map<string, PrayerStatus>();
   const fajrHistory: Record<string, FajrHistoryEntry> = {};
   for (const row of streakLogsRes.data ?? []) {
     const status = row.fajr_status as PrayerStatus;
     const sunnah = Boolean((row as { fajr_sunnah?: boolean }).fajr_sunnah);
     const jamat = Boolean((row as { fajr_jamat?: boolean }).fajr_jamat);
+    fajrStatusByDate.set(row.log_date, status);
     fajrHistory[row.log_date] = {
       status,
       sunnah,
@@ -436,35 +440,23 @@ export async function GET(request: NextRequest) {
         gender
       ),
     };
-    if (isPrayerDone(status)) {
+    if (isFajrStreakStatus(status)) {
       fajrDoneDates.add(row.log_date);
     }
   }
 
-  let currentFajrStreak = 0;
-  let cursor = fajrDoneDates.has(todayStr) ? todayStr : addDays(todayStr, -1);
-  while (fajrDoneDates.has(cursor)) {
-    currentFajrStreak += 1;
-    cursor = addDays(cursor, -1);
-  }
+  const { currentFajrStreak, bestFajrStreak } = computeFajrStreakStats({
+    todayStr,
+    gender,
+    statusByDate: fajrStatusByDate,
+    lookbackDays: streakLookbackDays - 1,
+  });
 
-  // Fajr days completed inside the campaign window (today and the days before).
+  // On-time/Jamat Fajr days completed inside the campaign window (today and the days before).
   let fajrCompletedInWindow = 0;
   for (let offset = 0; offset < fajrGoalDays; offset += 1) {
     if (fajrDoneDates.has(addDays(todayStr, -offset))) {
       fajrCompletedInWindow += 1;
-    }
-  }
-
-  let bestFajrStreak = 0;
-  let running = 0;
-  for (let i = streakLookbackDays - 1; i >= 0; i -= 1) {
-    const d = addDays(todayStr, -i);
-    if (fajrDoneDates.has(d)) {
-      running += 1;
-      if (running > bestFajrStreak) bestFajrStreak = running;
-    } else {
-      running = 0;
     }
   }
 
@@ -519,7 +511,7 @@ export async function GET(request: NextRequest) {
       completedCount,
       points,
       score,
-      fajrDone: isPrayerDone(row.fajr_status),
+      fajrDone: isFajrStreakStatus(row.fajr_status),
     };
   });
 

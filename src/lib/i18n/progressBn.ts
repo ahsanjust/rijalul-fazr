@@ -76,9 +76,9 @@ export const prayerBn: Record<PrayerName, string> = {
 
 const BEAD_LEGEND = {
   full: "জামাতসহ পূর্ণ (ফরজ, সুন্নত ও জামাত)",
-  fard: "ফরজ আদায়",
-  qaza: "কাজা",
-  excused: "ওজর",
+  fard: "সময়মতো (ওয়াক্তের মধ্যে আদায়)",
+  qaza: "কাজা (পয়েন্ট যুক্ত, স্ট্রিকে গণনা হয় না)",
+  excused: "ওজর (বোনদের জন্য · স্ট্রিক অটুট থাকে)",
   none: "লেখা হয়নি",
   future: "আসছে, অথবা যুক্ত হওয়ার আগের দিন",
   "today-open": "আজকের ফজর, এখনও লেখা হয়নি",
@@ -87,7 +87,7 @@ const BEAD_LEGEND = {
 /** Short result words used in the bead popover. */
 const BEAD_RESULT = {
   full: "জামাতসহ পূর্ণ",
-  fard: "ফরজ আদায়",
+  fard: "ওয়াক্তের মধ্যে আদায়",
   qaza: "কাজা",
   excused: "ওজর",
   none: "লেখা হয়নি",
@@ -114,12 +114,12 @@ export const bn = {
     chipEnded: "ক্যাম্পেইন শেষ",
     streakLabel: "দিন টানা ফজর",
     streakSub: (best: number, inWindow: number) =>
-      `সর্বোচ্চ ${n(best)} দিন · শেষ ৩০ দিনে ${n(inWindow)} দিন ফজর`,
+      `সর্বোচ্চ ${n(best)} দিন · শেষ ৩০ দিনে ${n(inWindow)} দিন সময়মতো ফজর`,
     streakSubCampaign: (best: number, inCampaign: number) =>
-      `সর্বোচ্চ ${n(best)} দিন · ক্যাম্পেইনে ${n(inCampaign)} দিন ফজর`,
+      `সর্বোচ্চ ${n(best)} দিন · ক্যাম্পেইনে ${n(inCampaign)} দিন সময়মতো ফজর`,
     campaignEndedLine: (done: number, total: number) =>
-      `ক্যাম্পেইনে ফজর: ${n(done)}/${n(total)} দিন`,
-    miniLegend: { full: "জামাতসহ পূর্ণ", fard: "ফরজ আদায়", open: "বাকি" },
+      `ক্যাম্পেইনে সময়মতো ফজর: ${n(done)}/${n(total)} দিন`,
+    miniLegend: { full: "জামাতসহ পূর্ণ", fard: "সময়মতো আদায়", open: "বাকি" },
     nextMilestone: (next: number, remaining: number) =>
       `পরের মাইলফলক: ${n(next)} দিন ফজর · আর ${n(remaining)} দিন`,
     allMilestonesDone: "সব মাইলফলক অর্জিত, আলহামদুলিল্লাহ",
@@ -246,7 +246,7 @@ export const bn = {
       excused: "ওজর",
       qaza: "কাজা",
       jamat: "জামাতে",
-      solo: "একা",
+      solo: "সময়মতো",
       pending: "বাকি",
     } satisfies Record<string, string>,
     dayExtras: { quran: "কুরআন", hadith: "হাদীস", nafl: "নফল" },

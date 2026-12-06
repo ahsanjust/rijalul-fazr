@@ -10,6 +10,8 @@ export interface UserProfile {
   id: string;
   full_name: string;
   gender: Gender;
+  name_locked?: boolean;
+  email_locked?: boolean;
   gender_locked?: boolean;
   role?: UserRole;
   fajr_goal_days: number;
@@ -307,8 +309,8 @@ export const PRAYER_STATUS_LABELS: Record<
     pillClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
   },
   late: {
-    labelBn: "দেরিতে",
-    pillClass: "bg-amber-50 text-amber-800 border-amber-200",
+    labelBn: "সময়মতো",
+    pillClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
   },
   qaza: {
     labelBn: "কাজা",

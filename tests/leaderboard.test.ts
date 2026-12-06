@@ -120,6 +120,39 @@ test("buildLeaderboard ranks by total monthly points and masks every other parti
   assert.equal(resForSister.topEntries[0].isSelf, false);
 });
 
+test("buildLeaderboard excludes Qaza Fajr from streaks and bridges female excused days", () => {
+  const logBro = createEmptyPrayerLog("2026-12-03");
+  logBro.user_id = "bro-qaza";
+  logBro.fajr_status = "qaza"; // 5 pts
+
+  const logSis = createEmptyPrayerLog("2026-12-03");
+  logSis.user_id = "sis-bridge";
+  logSis.fajr_status = "ontime"; // 15 pts
+
+  const res = buildLeaderboard({
+    month: "2026-12",
+    todayStr: "2026-12-03",
+    currentUserId: "bro-qaza",
+    profiles: [
+      { id: "bro-qaza", full_name: "ভাই", gender: "male" },
+      { id: "sis-bridge", full_name: "বোন", gender: "female" },
+    ],
+    monthLogs: [logBro, logSis],
+    streakLogs: [
+      { user_id: "bro-qaza", log_date: "2026-12-01", fajr_status: "ontime" },
+      { user_id: "bro-qaza", log_date: "2026-12-02", fajr_status: "ontime" },
+      { user_id: "bro-qaza", log_date: "2026-12-03", fajr_status: "qaza" },
+      { user_id: "sis-bridge", log_date: "2026-12-01", fajr_status: "ontime" },
+      { user_id: "sis-bridge", log_date: "2026-12-02", fajr_status: "excused" },
+      { user_id: "sis-bridge", log_date: "2026-12-03", fajr_status: "ontime" },
+    ],
+  });
+
+  const sisEntry = res.topEntries.find((e) => !e.isSelf);
+  assert.equal(res.myEntry?.currentFajrStreak, 0);
+  assert.equal(sisEntry?.currentFajrStreak, 2);
+});
+
 test("customAmals manages additions, removals, backups, and restore cleanly", () => {
   const uid = "user-123";
   assert.equal(readCustomAmals(uid).length, 0);

@@ -115,11 +115,8 @@ export function formatPdfPrayerStatus(
   lang: ReportLanguage = "bn"
 ): { text: string; color: string } {
   const isBn = lang === "bn";
-  if (status === "ontime") {
+  if (status === "ontime" || status === "late") {
     return { text: isBn ? "সময়মতো" : "On time", color: COLORS.emerald };
-  }
-  if (status === "late") {
-    return { text: isBn ? "দেরিতে" : "Late", color: COLORS.amber };
   }
   if (status === "qaza") {
     return { text: isBn ? "কাজা" : "Qaza", color: COLORS.amber };

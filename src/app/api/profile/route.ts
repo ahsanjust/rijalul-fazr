@@ -1,12 +1,21 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceAdminClient } from "@/lib/supabase/admin";
+import { evaluateProfileUpdate, readProfileLocks } from "@/lib/profileLocks";
 import {
+  addDaysToDateStr,
   calculateDailyPoints,
   countCompletedWaqts,
   isDayLogged,
-  isPrayerDone,
+  isFajrStreakBridgeStatus,
+  isFajrStreakStatus,
 } from "@/lib/scoring";
-import type { DailyPrayerLog, Gender, UserProfile } from "@/types/amal";
+import type {
+  DailyPrayerLog,
+  Gender,
+  PrayerStatus,
+  UserProfile,
+} from "@/types/amal";
 
 export interface ProfileLifetimeSummary {
   totalLoggedDays: number;
@@ -14,16 +23,6 @@ export interface ProfileLifetimeSummary {
   totalFullDays: number;
   totalFajrDays: number;
   bestFajrStreak: number;
-}
-
-function addOneDay(dateStr: string): string {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
-  dt.setUTCDate(dt.getUTCDate() + 1);
-  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(
-    2,
-    "0"
-  )}-${String(dt.getUTCDate()).padStart(2, "0")}`;
 }
 
 function computeProfileSummary(
@@ -34,9 +33,7 @@ function computeProfileSummary(
   let totalPoints = 0;
   let totalFullDays = 0;
   let totalFajrDays = 0;
-  let bestFajrStreak = 0;
-  let currentRun = 0;
-  let prevFajrDate = "";
+  const fajrStatusByDate = new Map<string, PrayerStatus>();
 
   for (const row of logs) {
     if (isDayLogged(row)) {
@@ -46,15 +43,26 @@ function computeProfileSummary(
     if (countCompletedWaqts(row) === 5) {
       totalFullDays += 1;
     }
-    if (isPrayerDone(row.fajr_status)) {
+    fajrStatusByDate.set(row.log_date, row.fajr_status);
+    if (isFajrStreakStatus(row.fajr_status)) {
       totalFajrDays += 1;
-      if (prevFajrDate && addOneDay(prevFajrDate) === row.log_date) {
-        currentRun += 1;
-      } else {
-        currentRun = 1;
+    }
+  }
+
+  let bestFajrStreak = 0;
+  if (logs.length > 0) {
+    let cursor = logs[0].log_date;
+    const endDate = logs[logs.length - 1].log_date;
+    let running = 0;
+    while (cursor <= endDate) {
+      const st = fajrStatusByDate.get(cursor) ?? "pending";
+      if (isFajrStreakStatus(st)) {
+        running += 1;
+        if (running > bestFajrStreak) bestFajrStreak = running;
+      } else if (!isFajrStreakBridgeStatus(st, gender)) {
+        running = 0;
       }
-      prevFajrDate = row.log_date;
-      if (currentRun > bestFajrStreak) bestFajrStreak = currentRun;
+      cursor = addDaysToDateStr(cursor, 1);
     }
   }
 
@@ -154,12 +162,15 @@ export async function GET() {
     genderForSummary
   );
 
-  const genderLocked = Boolean(
-    profile.gender_locked || user.user_metadata?.gender_locked
-  );
+  const locks = readProfileLocks(user.app_metadata, user.user_metadata);
 
   return NextResponse.json({
-    profile: { ...profile, gender_locked: genderLocked },
+    profile: {
+      ...profile,
+      name_locked: locks.nameLocked,
+      email_locked: locks.emailLocked,
+      gender_locked: Boolean(profile.gender_locked || locks.genderLocked),
+    },
     email: user.email ?? "",
     summary,
   });
@@ -167,7 +178,9 @@ export async function GET() {
 
 /**
  * PATCH /api/profile
- * Updates full_name, gender and fajr_goal_days for the signed-in user.
+ * Updates full_name, email, gender and fajr_goal_days for the signed-in user.
+ * Enforces strict one-time-only changes for name, email, and gender after
+ * initial login/registration.
  */
 export async function PATCH(request: Request) {
   const supabase = await createClient();
@@ -197,48 +210,139 @@ export async function PATCH(request: Request) {
 
   const payload = body as Record<string, unknown>;
 
-  if (typeof payload.full_name !== "string") {
-    return jsonError("নাম অবশ্যই টেক্সট হতে হবে।", 400);
-  }
-  const fullName = payload.full_name.trim();
-  if (!fullName) {
-    return jsonError("নাম খালি রাখা যাবে না।", 400);
-  }
-  if (fullName.length > 80) {
-    return jsonError("নাম ৮০ অক্ষরের মধ্যে হতে হবে।", 400);
-  }
-
-  if (payload.gender !== "male" && payload.gender !== "female") {
-    return jsonError("লিঙ্গ পুরুষ অথবা মহিলা হতে হবে।", 400);
-  }
-  const gender: Gender = payload.gender === "female" ? "female" : "male";
-
-  const goalDays = payload.fajr_goal_days;
-  if (
-    typeof goalDays !== "number" ||
-    !Number.isInteger(goalDays) ||
-    goalDays < 1 ||
-    goalDays > 365
-  ) {
-    return jsonError("ফজর লক্ষ্য ১ থেকে ৩৬৫ দিনের মধ্যে হতে হবে।", 400);
-  }
-
   const { data: currentRow } = await supabase
     .from("profiles")
-    .select("gender")
+    .select("full_name, gender")
     .eq("id", user.id)
     .maybeSingle();
 
-  const currentGender: Gender =
-    currentRow?.gender === "female" ? "female" : "male";
-  const alreadyLocked = Boolean(user.user_metadata?.gender_locked);
-  const isChangingGender = Boolean(currentRow) && gender !== currentGender;
+  const locks = readProfileLocks(user.app_metadata, user.user_metadata);
+  const evaluation = evaluateProfileUpdate({
+    currentName: typeof currentRow?.full_name === "string" ? currentRow.full_name : "",
+    currentEmail: user.email ?? "",
+    currentGender: currentRow?.gender === "female" ? "female" : "male",
+    hasExistingProfile: Boolean(currentRow),
+    locks,
+    payload,
+  });
 
-  if (alreadyLocked && isChangingGender) {
-    return jsonError(
-      "লিঙ্গ সর্বোচ্চ একবারই পরিবর্তন করা যায়। পরিবর্তনের প্রয়োজন হলে অ্যাডমিনের সাথে যোগাযোগ করুন।",
-      403
-    );
+  if (!evaluation.ok) {
+    return jsonError(evaluation.error, evaluation.status);
+  }
+
+  const {
+    fullName,
+    email: nextEmail,
+    gender,
+    goalDays,
+    isChangingName,
+    isChangingEmail,
+    isChangingGender,
+    nextLocks,
+  } = evaluation;
+
+  const serviceDb = createServiceAdminClient();
+  let effectiveEmail = user.email ?? "";
+  let effectiveEmailLocked = nextLocks.emailLocked;
+  let emailPendingVerification = false;
+
+  const lockFlags = {
+    name_locked: nextLocks.nameLocked,
+    email_locked: nextLocks.emailLocked,
+    gender_locked: nextLocks.genderLocked,
+  };
+
+  if (isChangingEmail) {
+    if (serviceDb) {
+      const { data: adminUpdated, error: adminEmailErr } =
+        await serviceDb.auth.admin.updateUserById(user.id, {
+          email: nextEmail,
+          email_confirm: true,
+          app_metadata: {
+            ...(user.app_metadata ?? {}),
+            ...lockFlags,
+          },
+          user_metadata: {
+            ...(user.user_metadata ?? {}),
+            full_name: fullName,
+            ...lockFlags,
+          },
+        });
+
+      if (adminEmailErr) {
+        const msg = adminEmailErr.message.toLowerCase();
+        const isDuplicate =
+          msg.includes("already") ||
+          msg.includes("exists") ||
+          msg.includes("registered") ||
+          msg.includes("duplicate");
+        return jsonError(
+          isDuplicate
+            ? "এই ইমেইল অ্যাড্রেসটি ইতিমধ্যে অন্য একটি অ্যাকাউন্টে ব্যবহৃত হচ্ছে।"
+            : "ইমেইল অ্যাড্রেস পরিবর্তন করা যায়নি। অনুগ্রহ করে পরে আবার চেষ্টা করুন।",
+          isDuplicate ? 409 : 400
+        );
+      }
+
+      effectiveEmail = adminUpdated.user?.email ?? nextEmail;
+    } else {
+      const { data: authUpdated, error: emailErr } =
+        await supabase.auth.updateUser({
+          email: nextEmail,
+          data: {
+            full_name: fullName,
+            name_locked: nextLocks.nameLocked,
+            gender_locked: nextLocks.genderLocked,
+          },
+        });
+
+      if (emailErr) {
+        const msg = emailErr.message.toLowerCase();
+        const isDuplicate =
+          msg.includes("already") ||
+          msg.includes("exists") ||
+          msg.includes("registered");
+        return jsonError(
+          isDuplicate
+            ? "এই ইমেইল অ্যাড্রেসটি ইতিমধ্যে অন্য একটি অ্যাকাউন্টে ব্যবহৃত হচ্ছে।"
+            : "ইমেইল অ্যাড্রেস পরিবর্তন করা যায়নি।",
+          isDuplicate ? 409 : 400
+        );
+      }
+
+      const confirmedNow =
+        authUpdated.user?.email?.trim().toLowerCase() === nextEmail;
+      if (confirmedNow) {
+        effectiveEmail = authUpdated.user?.email ?? nextEmail;
+        await supabase.auth.updateUser({
+          data: { email_locked: true },
+        });
+      } else {
+        effectiveEmailLocked = locks.emailLocked;
+        emailPendingVerification = true;
+      }
+    }
+  } else if (isChangingName || isChangingGender) {
+    if (serviceDb) {
+      await serviceDb.auth.admin.updateUserById(user.id, {
+        app_metadata: {
+          ...(user.app_metadata ?? {}),
+          ...lockFlags,
+        },
+        user_metadata: {
+          ...(user.user_metadata ?? {}),
+          full_name: fullName,
+          ...lockFlags,
+        },
+      });
+    } else {
+      await supabase.auth.updateUser({
+        data: {
+          full_name: fullName,
+          ...lockFlags,
+        },
+      });
+    }
   }
 
   const updates = {
@@ -275,16 +379,14 @@ export async function PATCH(request: Request) {
     profile = created as UserProfile;
   }
 
-  if (isChangingGender && !alreadyLocked) {
-    await supabase.auth.updateUser({
-      data: { gender_locked: true },
-    });
-  }
-
   return NextResponse.json({
     profile: {
       ...profile,
-      gender_locked: alreadyLocked || isChangingGender,
+      name_locked: nextLocks.nameLocked,
+      email_locked: effectiveEmailLocked,
+      gender_locked: nextLocks.genderLocked,
     },
+    email: effectiveEmail,
+    emailPendingVerification,
   });
 }

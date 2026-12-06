@@ -4,15 +4,28 @@ A Bangla-first, mobile-friendly **permanent daily Amal & *Muhasabah* tracker** b
 
 ---
 
+## Core Idea & Philosophy
+
+Rijalul-Fazr is designed around one primary habit-building goal: **helping members wake up for Fajr on time (within its waqt or in congregation) and maintain consistency across all five daily prayers**.
+
+- **3 Clear Prayer States per Waqt**: Every prayer is recorded honestly in three clear categories (plus Sunnah):
+  1. **জামাতে আদায় (In Jamat)** — Prayed within the waqt in congregation (highest priority & points).
+  2. **সময়মতো আদায় (On Time / Within Waqt)** — Prayed solo within the valid waqt window.
+  3. **কাজা আদায় (Qaza)** — Prayed after the waqt ended.
+- **Fair Fajr Streak Policy**: Daily Fajr streaks ("টানা ৩ দিন ফজর", "৭ দিন ফজর", campaign beads, and leaderboard tie-breakers) count **only on-time or Jamat Fajr prayers**. If a member prays Fajr as **Qaza**, they still earn the Qaza points (`+5`) in their daily Muhasabah score, **but it does not count toward the Fajr streak**—keeping the streak focused on waking up within Fajr time.
+- **Thoughtful Support for Sisters**: Female members do not have a Jamat requirement, so praying on time within the waqt awards full Fard points (`15` for Fajr, `3` for other waqts). During Shariah-excused days (`ওজর`, visible only on female profiles, with a 1-tap full-day toggle), they retain Fard-equivalent points (`15` / `3`) while their **Fajr streak stays paused (neither broken nor artificially incremented)**.
+
+---
+
 ## Key Features
 
-- **45-Point Daily Muhasabah**: Track 5 daily prayers (Fard, Sunnah, Jamat), Quran recitation, Hadith reading, Nafl prayers (Tahajjud, Ishraq, Duha, Awwabin), and optional daily reflections.
+- **45-Point Daily Muhasabah**: Track 5 daily prayers (Jamat / On-time / Qaza + Sunnah), Quran recitation, Hadith reading, Nafl prayers (Tahajjud, Ishraq, Duha, Awwabin, Tahiyyatul Wudu), and optional daily reflections.
 - **Fajr-to-Fajr Day Boundary**: Each Amal day runs from **Jashore Fajr start time** until right before the next day's Fajr. Once the next Fajr begins, the previous day's log locks automatically to preserve accountability.
 - **Live Jashore Prayer Clock**: Real-time astronomical prayer schedule (Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha) calibrated for JUST Campus, Jashore with a live waqt countdown.
 - **Built-in Readers & Personal Amals**: Read Surah Yasin, Al-Waqiah, and Al-Mulk, morning/evening Adhkar sets, and manage personal custom amals with local backup/restore.
-- **Progress, Streaks & Leaderboard**: Track Fajr campaign streaks, monthly calendar heatmaps, 7-day score trends, category breakdowns, and the community leaderboard (with privacy masking).
+- **Progress, Streaks & Leaderboard**: Track on-time/Jamat Fajr campaign streaks, monthly calendar heatmaps, 7-day score trends, category breakdowns, PDF weekly reports, and the privacy-masked community leaderboard.
 - **Admin Dashboard**: Manage campaign duration, start dates, announcements, member statistics, and broadcast/direct notifications.
-- **Installable PWA**: Works seamlessly on mobile and desktop with offline draft protection.
+- **Installable PWA & Android Support**: Works seamlessly on mobile and desktop with offline draft protection.
 
 ---
 
@@ -20,10 +33,12 @@ A Bangla-first, mobile-friendly **permanent daily Amal & *Muhasabah* tracker** b
 
 | Category | Breakdown | Max Points |
 | --- | --- | --- |
-| **Fajr** | Fard (`10`) + Sunnah (`5`) + Jamat (`5`) | **20** |
-| **Dhuhr, Asr, Maghrib, Isha** | Fard (`3`) + Sunnah (`1`) + Jamat (`1`) per waqt (`5 × 4`) | **20** |
+| **Fajr** | Fard: Jamat (`15`) / On-time Solo (`10`) / Qaza (`5`) + Sunnah (`5`) | **20** |
+| **Dhuhr, Asr, Maghrib, Isha** | Per waqt — Fard: Jamat (`3`) / On-time Solo (`2`) / Qaza (`1`) + Sunnah (`2`) (`5 × 4`) | **20** |
 | **Extra Amals** | Quran (`2`) + Hadith (`2`) + Nafl (`1`) | **5** |
 | **Total** | | **45** |
+
+> **Note:** Female members earn full on-time Fard points (`15` for Fajr, `3` per other waqt) without needing Jamat. Shariah-excused (`ওজর`) waqts earn `15` (Fajr) and `3` (others) without Sunnah (`27/45`) and keep Fajr streaks paused.
 
 ---
 

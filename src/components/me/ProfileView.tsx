@@ -71,7 +71,14 @@ function getServerThemePreference(): ThemePreference {
 
 type LoadedProfile = Pick<
   UserProfile,
-  "id" | "full_name" | "gender" | "gender_locked" | "fajr_goal_days" | "role"
+  | "id"
+  | "full_name"
+  | "gender"
+  | "name_locked"
+  | "email_locked"
+  | "gender_locked"
+  | "fajr_goal_days"
+  | "role"
 >;
 
 interface ProfileApiResponse {
@@ -95,6 +102,8 @@ function toLoadedProfile(profile: UserProfile): LoadedProfile {
     id: profile.id ?? "local",
     full_name: profile.full_name ?? "",
     gender: profile.gender === "female" ? "female" : "male",
+    name_locked: Boolean(profile.name_locked),
+    email_locked: Boolean(profile.email_locked),
     gender_locked: Boolean(profile.gender_locked),
     fajr_goal_days: Number(profile.fajr_goal_days) || DEFAULT_GOAL,
     role: profile.role === "admin" ? "admin" : "member",
@@ -181,6 +190,7 @@ export function ProfileView() {
   const [isOfflineMode, setIsOfflineMode] = useState(false);
 
   const [email, setEmail] = useState(boot?.email ?? "");
+  const [editEmail, setEditEmail] = useState(boot?.email ?? "");
   const [savedProfile, setSavedProfile] = useState<LoadedProfile | null>(() =>
     boot ? toLoadedProfile(boot.profile) : null
   );
@@ -200,6 +210,7 @@ export function ProfileView() {
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -218,6 +229,7 @@ export function ProfileView() {
       hasProfileDataRef.current = true;
       setSavedProfile(toLoadedProfile(profile));
       setEmail(nextEmail);
+      setEditEmail(nextEmail);
       setFullName(profile.full_name ?? "");
       setGender(profile.gender === "female" ? "female" : "male");
       setGoalDays(Number(profile.fajr_goal_days) || DEFAULT_GOAL);
@@ -392,11 +404,19 @@ export function ProfileView() {
   async function handleSave(event: FormEvent) {
     event.preventDefault();
     setSaveError(null);
+    setSaveNotice(null);
     setSaved(false);
 
     const trimmedName = fullName.trim();
     if (!trimmedName) {
       setSaveError("নাম খালি রাখা যাবে না।");
+      return;
+    }
+
+    const trimmedEmail = editEmail.trim().toLowerCase();
+    const hasEmailField = Boolean(email);
+    if (hasEmailField && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setSaveError("অনুগ্রহ করে একটি সঠিক ইমেইল অ্যাড্রেস লিখুন।");
       return;
     }
 
@@ -415,6 +435,7 @@ export function ProfileView() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           full_name: trimmedName,
+          ...(hasEmailField ? { email: trimmedEmail } : {}),
           gender,
           fajr_goal_days: goalDays,
         }),
@@ -428,14 +449,29 @@ export function ProfileView() {
       }
 
       const profile = data.profile as UserProfile;
+      const nextEmail =
+        typeof data.email === "string" && data.email ? data.email : email;
+      const pendingVerify = Boolean(data.emailPendingVerification);
+
       setSavedProfile(toLoadedProfile(profile));
       setFullName(profile.full_name ?? trimmedName);
+      setEmail(nextEmail);
+      setEditEmail(nextEmail);
+      setGender(profile.gender === "female" ? "female" : "male");
       setGoalDays(Number(profile.fajr_goal_days) || goalDays);
       setIsOfflineMode(false);
-      setCache(PROFILE_CACHE_KEY, { profile, email, summary });
-      saveOfflineProfileSnapshot({ profile, email, summary });
+
+      invalidatePrefix("");
+      setCache(PROFILE_CACHE_KEY, { profile, email: nextEmail, summary });
+      saveOfflineProfileSnapshot({ profile, email: nextEmail, summary });
       setSaved(true);
-      setEditModalOpen(false);
+      if (pendingVerify) {
+        setSaveNotice(
+          "নতুন ইমেইলে একটি নিশ্চিতকরণ লিংক পাঠানো হয়েছে। লিংকটি নিশ্চিত করার পর নতুন ইমেইল কার্যকর হবে।"
+        );
+      } else {
+        setEditModalOpen(false);
+      }
     } catch (error) {
       setSaveError(
         error instanceof TypeError
@@ -485,9 +521,23 @@ export function ProfileView() {
   const currentGender: Gender = savedProfile?.gender ?? gender;
   const genderLabel = currentGender === "female" ? "বোন" : "ভাই";
   const currentGoalDays = savedProfile?.fajr_goal_days ?? goalDays;
+  const isNameLocked = Boolean(savedProfile?.name_locked);
+  const isEmailLocked = Boolean(savedProfile?.email_locked);
+  const isGenderLocked = Boolean(savedProfile?.gender_locked);
+  const allPersonalInfoLocked = isNameLocked && isEmailLocked && isGenderLocked;
+  const isChangingName =
+    !isNameLocked &&
+    fullName.trim() !== (savedProfile?.full_name ?? "").trim();
+  const isChangingEmail =
+    !isEmailLocked &&
+    Boolean(email) &&
+    editEmail.trim().toLowerCase() !== email.trim().toLowerCase();
+  const isChangingGender =
+    !isGenderLocked && gender !== savedProfile?.gender;
   const dirty =
-    fullName.trim() !== (savedProfile?.full_name ?? "").trim() ||
-    gender !== savedProfile?.gender ||
+    isChangingName ||
+    isChangingEmail ||
+    isChangingGender ||
     goalDays !== savedProfile?.fajr_goal_days;
 
   const badges = [
@@ -625,6 +675,10 @@ export function ProfileView() {
                     type="button"
                     onClick={() => {
                       setSaveError(null);
+                      setSaveNotice(null);
+                      setFullName(savedProfile?.full_name ?? "");
+                      setEditEmail(email);
+                      setGender(savedProfile?.gender ?? "male");
                       setEditModalOpen(true);
                     }}
                     aria-label="আমার তথ্য সম্পাদনা করুন"
@@ -856,13 +910,33 @@ export function ProfileView() {
           onClose={() => setEditModalOpen(false)}
         >
           <form onSubmit={handleSave} className="space-y-4">
+            <div className="rounded-xl border border-accent-line bg-accent-soft px-3.5 py-2.5 text-[12.5px] leading-relaxed text-text">
+              <strong className="font-semibold text-accent">নিয়মাবলি:</strong>{" "}
+              প্রথমবার লগইন বা রেজিস্ট্রেশনের পর আপনার ব্যক্তিগত তথ্য (নাম, ইমেইল
+              অ্যাড্রেস ও লিঙ্গ) <strong>সর্বোচ্চ একবারই</strong> পরিবর্তন করা
+              যাবে। একবার পরিবর্তন করে সংরক্ষণ করলে সেটি স্থায়ীভাবে লক হয়ে যাবে
+              এবং দ্বিতীয়বার আর পরিবর্তন করা যাবে না।
+            </div>
+
             <div>
-              <label
-                htmlFor="full-name"
-                className="mb-1.5 block text-sm font-medium text-text"
-              >
-                নাম
-              </label>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="full-name"
+                  className="block text-sm font-medium text-text"
+                >
+                  নাম
+                </label>
+                {isNameLocked ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-warning/35 bg-warning-bg px-2.5 py-0.5 text-[12px] font-semibold text-warning">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    পরিবর্তন লক করা
+                  </span>
+                ) : (
+                  <span className="text-[12px] font-medium text-muted">
+                    সর্বোচ্চ একবার পরিবর্তনযোগ্য
+                  </span>
+                )}
+              </div>
               <div className="relative">
                 <UserRound
                   className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted"
@@ -871,29 +945,96 @@ export function ProfileView() {
                 <input
                   id="full-name"
                   type="text"
+                  disabled={isNameLocked}
                   value={fullName}
                   onChange={(event) => {
+                    if (isNameLocked) return;
                     setFullName(event.target.value);
                     setSaved(false);
                   }}
                   maxLength={80}
                   placeholder="যেমন: আহসান হাবিব"
-                  className="rf-input py-2.5 pl-10 pr-4"
+                  className={`rf-input py-2.5 pl-10 pr-4 ${
+                    isNameLocked ? "cursor-not-allowed opacity-70" : ""
+                  }`}
                 />
               </div>
+              {isNameLocked ? (
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
+                  নাম একবার পরিবর্তনের পর লক করা হয়েছে; দ্বিতীয়বার পরিবর্তন করা যাবে না।
+                </p>
+              ) : isChangingName ? (
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-warning">
+                  সতর্কতা: সংরক্ষণ করলে নাম স্থায়ীভাবে লক হয়ে যাবে এবং পরবর্তীতে আর পরিবর্তন করা যাবে না।
+                </p>
+              ) : null}
             </div>
+
+            {email ? (
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="profile-email"
+                    className="block text-sm font-medium text-text"
+                  >
+                    ইমেইল অ্যাড্রেস
+                  </label>
+                  {isEmailLocked ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-warning/35 bg-warning-bg px-2.5 py-0.5 text-[12px] font-semibold text-warning">
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                      পরিবর্তন লক করা
+                    </span>
+                  ) : (
+                    <span className="text-[12px] font-medium text-muted">
+                      সর্বোচ্চ একবার পরিবর্তনযোগ্য
+                    </span>
+                  )}
+                </div>
+                <div className="relative">
+                  <Mail
+                    className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="profile-email"
+                    type="email"
+                    disabled={isEmailLocked}
+                    value={editEmail}
+                    onChange={(event) => {
+                      if (isEmailLocked) return;
+                      setEditEmail(event.target.value);
+                      setSaved(false);
+                    }}
+                    maxLength={254}
+                    placeholder="example@email.com"
+                    className={`rf-input py-2.5 pl-10 pr-4 ${
+                      isEmailLocked ? "cursor-not-allowed opacity-70" : ""
+                    }`}
+                  />
+                </div>
+                {isEmailLocked ? (
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
+                    ইমেইল একবার পরিবর্তনের পর লক করা হয়েছে; দ্বিতীয়বার পরিবর্তন করা যাবে না।
+                  </p>
+                ) : isChangingEmail ? (
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-warning">
+                    সতর্কতা: সংরক্ষণ করলে ইমেইল স্থায়ীভাবে লক হয়ে যাবে এবং পরবর্তীতে আর পরিবর্তন করা যাবে না।
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <span className="block text-sm font-medium text-text">লিঙ্গ</span>
-                {savedProfile?.gender_locked ? (
+                {isGenderLocked ? (
                   <span className="inline-flex items-center gap-1 rounded-full border border-warning/35 bg-warning-bg px-2.5 py-0.5 text-[12px] font-semibold text-warning">
                     <Lock className="h-3 w-3" aria-hidden="true" />
                     পরিবর্তন লক করা
                   </span>
                 ) : (
                   <span className="text-[12px] font-medium text-muted">
-                    একবারই পরিবর্তন করা যাবে
+                    সর্বোচ্চ একবার পরিবর্তনযোগ্য
                   </span>
                 )}
               </div>
@@ -903,41 +1044,44 @@ export function ProfileView() {
                     { value: "male" as Gender, label: "পুরুষ" },
                     { value: "female" as Gender, label: "মহিলা" },
                   ] as const
-                ).map((option) => {
-                  const isLocked = Boolean(savedProfile?.gender_locked);
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      disabled={isLocked}
-                      onClick={() => {
-                        if (isLocked) return;
-                        setGender(option.value);
-                        setSaved(false);
-                      }}
-                      className={`min-h-11 rounded-xl border py-2.5 text-sm font-semibold transition-colors ${
-                        isLocked
-                          ? "cursor-not-allowed opacity-70"
-                          : "active:scale-[0.98]"
-                      } ${
-                        gender === option.value
-                          ? "border-accent bg-accent-soft text-accent"
-                          : "border-border bg-surface-2 text-muted hover:text-text"
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  );
-                })}
+                ).map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    disabled={isGenderLocked}
+                    onClick={() => {
+                      if (isGenderLocked) return;
+                      setGender(option.value);
+                      setSaved(false);
+                    }}
+                    className={`min-h-11 rounded-xl border py-2.5 text-sm font-semibold transition-colors ${
+                      isGenderLocked
+                        ? "cursor-not-allowed opacity-70"
+                        : "active:scale-[0.98]"
+                    } ${
+                      gender === option.value
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-border bg-surface-2 text-muted hover:text-text"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
               </div>
               <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                {savedProfile?.gender_locked
-                  ? "লিঙ্গ একবার পরিবর্তনের পর স্থায়ীভাবে লক করা হয়েছে। প্রয়োজনে অ্যাডমিনের সাথে যোগাযোগ করুন।"
-                  : gender !== savedProfile?.gender
+                {isGenderLocked
+                  ? "লিঙ্গ একবার পরিবর্তনের পর স্থায়ীভাবে লক করা হয়েছে; দ্বিতীয়বার পরিবর্তন করা যাবে না।"
+                  : isChangingGender
                     ? "সতর্কতা: সংরক্ষণ করলে লিঙ্গ স্থায়ীভাবে লক হয়ে যাবে এবং পরবর্তীতে আর পরিবর্তন করা যাবে না।"
                     : "‘পুরুষ’ নির্বাচন করলে প্রতিটি ওয়াক্তে জামাতে আদায়ের অপশন দেখাবে; ‘মহিলা’ নির্বাচন করলে ওজর অপশন পাওয়া যাবে।"}
               </p>
             </div>
+
+            {saveNotice && (
+              <p role="status" className="notice notice-success">
+                {saveNotice}
+              </p>
+            )}
 
             {saveError && (
               <p role="alert" className="notice notice-error">
@@ -947,7 +1091,7 @@ export function ProfileView() {
 
             <button
               type="submit"
-              disabled={saving || !dirty}
+              disabled={saving || !dirty || allPersonalInfoLocked}
               className="button button-primary w-full"
             >
               {saving ? (
@@ -955,6 +1099,8 @@ export function ProfileView() {
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   সংরক্ষণ হচ্ছে...
                 </>
+              ) : allPersonalInfoLocked ? (
+                "সব তথ্য লক করা হয়েছে"
               ) : (
                 "সংরক্ষণ করুন"
               )}

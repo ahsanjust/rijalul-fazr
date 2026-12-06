@@ -29,7 +29,7 @@ const FAJR_POINTS_RULE: WaqtPointsRule = {
   sunnah: 5,
   ontimeJamat: 15,
   ontimeSolo: 10,
-  late: 7,
+  late: 10,
   qaza: 5,
   excused: 15,
 };
@@ -45,6 +45,88 @@ const OTHER_WAQT_POINTS_RULE: WaqtPointsRule = {
 
 export function isPrayerDone(status: PrayerStatus): boolean {
   return status !== "pending";
+}
+
+/**
+ * Returns true when a prayer status counts toward the Fajr streak
+ * (on-time within the waqt or with Jamat; legacy "late" maps to on-time).
+ * Qaza and Excused do NOT increment the Fajr streak.
+ */
+export function isFajrStreakStatus(status: PrayerStatus): boolean {
+  return status === "ontime" || status === "late";
+}
+
+/**
+ * Returns true when an excused (ওজর) Fajr day for a female member pauses/bridges
+ * the Fajr streak without breaking it or incrementing the streak count.
+ */
+export function isFajrStreakBridgeStatus(
+  status: PrayerStatus,
+  gender: Gender = "male"
+): boolean {
+  return gender === "female" && status === "excused";
+}
+
+/**
+ * Shifts a YYYY-MM-DD date string by `delta` calendar days using UTC arithmetic.
+ */
+export function addDaysToDateStr(dateStr: string, delta: number): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  dt.setUTCDate(dt.getUTCDate() + delta);
+  const yyyy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getUTCDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+/**
+ * Computes current and best Fajr streaks across a lookback window.
+ * Only on-time / Jamat Fajr days increment the streak; Qaza breaks it while
+ * still earning daily Qaza points. Female Shariah-excused (ওজর) days bridge
+ * the streak so it neither breaks nor artificially increments.
+ */
+export function computeFajrStreakStats(params: {
+  todayStr: string;
+  gender: Gender;
+  statusByDate: ReadonlyMap<string, PrayerStatus>;
+  lookbackDays?: number;
+}): { currentFajrStreak: number; bestFajrStreak: number } {
+  const { todayStr, gender, statusByDate, lookbackDays = 90 } = params;
+
+  const todayStatus = statusByDate.get(todayStr) ?? "pending";
+  // Before today is logged (pending), check whether yesterday's streak is active.
+  // If today is explicitly logged as Qaza (or male excused), the streak breaks today.
+  let cursor =
+    todayStatus === "pending" ? addDaysToDateStr(todayStr, -1) : todayStr;
+
+  let currentFajrStreak = 0;
+  for (let steps = 0; steps <= lookbackDays + 2; steps += 1) {
+    const st = statusByDate.get(cursor) ?? "pending";
+    if (isFajrStreakStatus(st)) {
+      currentFajrStreak += 1;
+      cursor = addDaysToDateStr(cursor, -1);
+    } else if (isFajrStreakBridgeStatus(st, gender)) {
+      cursor = addDaysToDateStr(cursor, -1);
+    } else {
+      break;
+    }
+  }
+
+  let bestFajrStreak = 0;
+  let running = 0;
+  for (let i = lookbackDays; i >= 0; i -= 1) {
+    const d = addDaysToDateStr(todayStr, -i);
+    const st = statusByDate.get(d) ?? "pending";
+    if (isFajrStreakStatus(st)) {
+      running += 1;
+      if (running > bestFajrStreak) bestFajrStreak = running;
+    } else if (!isFajrStreakBridgeStatus(st, gender)) {
+      running = 0;
+    }
+  }
+
+  return { currentFajrStreak, bestFajrStreak };
 }
 
 export function getStatusField(prayer: PrayerName) {
@@ -206,21 +288,42 @@ export function calculatePrayerScore(
 }
 
 /**
- * Enforces logical waqt state invariants so pending prayers never keep stale
- * sunnah/jamat bonuses and excused prayers never retain jamat flags.
+ * Enforces logical waqt state invariants:
+ * - Legacy "late" statuses are normalized to "ontime" (solo, without jamat).
+ * - "excused" (ওজর) is only permitted for female profiles and clears sunnah/jamat.
+ * - "pending" prayers never keep stale sunnah/jamat bonuses.
+ * - Only "ontime" prayers may retain a jamat flag.
  */
 export function sanitizeWaqtInvariants(
-  log: DailyPrayerLog
+  log: DailyPrayerLog,
+  gender?: Gender
 ): DailyPrayerLog {
   const next: DailyPrayerLog = { ...log };
   for (const meta of PRAYER_METADATA) {
-    const status = next[getStatusField(meta.key)];
+    const statusField = getStatusField(meta.key);
     const sunnahField = getSunnahField(meta.key);
     const jamatField = getJamatField(meta.key);
+    let status = next[statusField];
+
+    if (status === "late") {
+      status = "ontime";
+      next[statusField] = "ontime";
+      next[jamatField] = false;
+    }
+
     if (status === "pending") {
       next[sunnahField] = false;
       next[jamatField] = false;
     } else if (status === "excused") {
+      if (gender === "male") {
+        next[statusField] = "pending";
+        next[sunnahField] = false;
+        next[jamatField] = false;
+      } else {
+        next[sunnahField] = false;
+        next[jamatField] = false;
+      }
+    } else if (status !== "ontime") {
       next[jamatField] = false;
     }
   }
@@ -239,16 +342,19 @@ export function normalizePrayerLog(
   const naflDetails = normalizeNaflDetails(raw?.nafl_details);
   const naflPrayer =
     Boolean(raw?.nafl_prayer) || Object.values(naflDetails).some(Boolean);
-  const merged = sanitizeWaqtInvariants({
-    ...base,
-    ...(raw ?? {}),
-    quran_recitation: Boolean(raw?.quran_recitation),
-    hadith_reading: Boolean(raw?.hadith_reading),
-    nafl_prayer: naflPrayer,
-    nafl_details: naflDetails,
-    witr_done: Boolean(raw?.witr_done),
-    note: typeof raw?.note === "string" ? raw.note : "",
-  });
+  const merged = sanitizeWaqtInvariants(
+    {
+      ...base,
+      ...(raw ?? {}),
+      quran_recitation: Boolean(raw?.quran_recitation),
+      hadith_reading: Boolean(raw?.hadith_reading),
+      nafl_prayer: naflPrayer,
+      nafl_details: naflDetails,
+      witr_done: Boolean(raw?.witr_done),
+      note: typeof raw?.note === "string" ? raw.note : "",
+    },
+    gender
+  );
   const points = calculateDailyPoints(merged, gender);
   merged.daily_points = points;
   merged.daily_score = pointsToPercent(points);

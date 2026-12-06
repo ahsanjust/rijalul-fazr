@@ -129,11 +129,9 @@ export function getFajrBeadState(day: FajrBeadDay, ctx: BeadContext): BeadState 
   return "none";
 }
 
-/** True for states that count as "Fajr done" (same notion as isPrayerDone / streaks). */
+/** True for states that count toward on-time / Jamat Fajr totals (excludes Qaza and Excused). */
 export function isFajrDoneState(state: BeadState): boolean {
-  return (
-    state === "fard" || state === "full" || state === "qaza" || state === "excused"
-  );
+  return state === "fard" || state === "full";
 }
 
 /* ───────────────────────────── Mala window ───────────────────────────── */

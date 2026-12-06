@@ -24,8 +24,9 @@ export const bnP2 = {
   close: "বন্ধ করুন",
 
   row: {
-    /** Accessible name suffix for the late / qaza / excused strip. */
-    statusGroup: "অন্য অবস্থা",
+    /** Accessible name suffix for the sunnah / secondary row. */
+    statusGroup: "সুন্নত ও অন্যান্য",
+    fardGroup: "নামাজ আদায়ের ধরন",
     notDone: (label: string) => `${label}, সম্পন্ন হয়নি`,
   },
 

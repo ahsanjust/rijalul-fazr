@@ -9,6 +9,7 @@ import {
   calculateSalahPoints,
   calculateWaqtPoints,
   clampValidMonth,
+  computeFajrStreakStats,
   countCompletedWaqts,
   formatBanglaDateHeader,
   formatBanglaHijriDate,
@@ -106,11 +107,11 @@ test("45-point scoring rubric matches Rijalul-Fazr campaign rules", () => {
   assert.equal(calculateWaqtPoints("dhuhr", femaleDay, "female"), 5);
   assert.equal(calculateDailyPoints(femaleDay, "female"), 45);
 
-  // Late & Qaza points
+  // Legacy "late" maps to on-time solo; Qaza keeps Qaza points
   const late = createEmptyPrayerLog("2026-12-01");
   late.fajr_status = "late";
   late.dhuhr_status = "late";
-  assert.equal(calculateWaqtPoints("fajr", late, "male"), 7);
+  assert.equal(calculateWaqtPoints("fajr", late, "male"), 10);
   assert.equal(calculateWaqtPoints("dhuhr", late, "male"), 2);
 
   const qaza = createEmptyPrayerLog("2026-12-01");
@@ -282,4 +283,103 @@ test("computeWeeklyReport compares last 7 days against previous 7 days", () => {
   assert.equal(report.hasPreviousComparison, true);
   assert.equal(report.fajrDelta, 7);
   assert.equal(report.avgPointsDelta, 20);
+});
+
+test("computeFajrStreakStats excludes Qaza from Fajr streak while pausing on female excused days", () => {
+  // 3 days ontime, then Qaza today -> current streak breaks at 0, best is 3
+  const maleQazaToday = new Map<string, "ontime" | "qaza">([
+    ["2026-12-01", "ontime"],
+    ["2026-12-02", "ontime"],
+    ["2026-12-03", "ontime"],
+    ["2026-12-04", "qaza"],
+  ]);
+  assert.deepEqual(
+    computeFajrStreakStats({
+      todayStr: "2026-12-04",
+      gender: "male",
+      statusByDate: maleQazaToday,
+      lookbackDays: 10,
+    }),
+    { currentFajrStreak: 0, bestFajrStreak: 3 }
+  );
+
+  // If today is still pending (unlogged), yesterday's on-time streak remains active
+  const malePendingToday = new Map<string, "ontime" | "qaza">([
+    ["2026-12-01", "qaza"],
+    ["2026-12-02", "ontime"],
+    ["2026-12-03", "ontime"],
+  ]);
+  assert.deepEqual(
+    computeFajrStreakStats({
+      todayStr: "2026-12-04",
+      gender: "male",
+      statusByDate: malePendingToday,
+      lookbackDays: 10,
+    }),
+    { currentFajrStreak: 2, bestFajrStreak: 2 }
+  );
+
+  // Female Shariah-excused (ওজর) days bridge without breaking or incrementing streak
+  const femaleBridged = new Map<string, "ontime" | "qaza" | "excused">([
+    ["2026-12-01", "ontime"],
+    ["2026-12-02", "ontime"],
+    ["2026-12-03", "excused"],
+    ["2026-12-04", "excused"],
+    ["2026-12-05", "ontime"],
+  ]);
+  assert.deepEqual(
+    computeFajrStreakStats({
+      todayStr: "2026-12-05",
+      gender: "female",
+      statusByDate: femaleBridged,
+      lookbackDays: 10,
+    }),
+    { currentFajrStreak: 3, bestFajrStreak: 3 }
+  );
+
+  // Female with only excused days and no on-time Fajr has 0 streak
+  const femaleOnlyExcused = new Map<string, "excused">([
+    ["2026-12-04", "excused"],
+    ["2026-12-05", "excused"],
+  ]);
+  assert.deepEqual(
+    computeFajrStreakStats({
+      todayStr: "2026-12-05",
+      gender: "female",
+      statusByDate: femaleOnlyExcused,
+      lookbackDays: 10,
+    }),
+    { currentFajrStreak: 0, bestFajrStreak: 0 }
+  );
+});
+
+test("normalizePrayerLog migrates legacy late to ontime and restricts excused to female", () => {
+  const maleNormalized = normalizePrayerLog(
+    {
+      fajr_status: "late",
+      fajr_jamat: true,
+      dhuhr_status: "excused",
+      dhuhr_sunnah: true,
+    },
+    "2026-12-05",
+    "male"
+  );
+  assert.equal(maleNormalized.fajr_status, "ontime");
+  assert.equal(maleNormalized.fajr_jamat, false);
+  assert.equal(maleNormalized.dhuhr_status, "pending");
+  assert.equal(maleNormalized.dhuhr_sunnah, false);
+
+  const femaleNormalized = normalizePrayerLog(
+    {
+      fajr_status: "excused",
+      fajr_sunnah: true,
+      fajr_jamat: true,
+    },
+    "2026-12-05",
+    "female"
+  );
+  assert.equal(femaleNormalized.fajr_status, "excused");
+  assert.equal(femaleNormalized.fajr_sunnah, false);
+  assert.equal(femaleNormalized.fajr_jamat, false);
+  assert.equal(femaleNormalized.daily_points, 15);
 });
