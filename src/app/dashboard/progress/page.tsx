@@ -18,6 +18,7 @@ import {
 import { FajrCampaignCard } from "@/components/progress/FajrCampaignCard";
 import { StatsGrid } from "@/components/progress/StatsGrid";
 import { ScoreTrendChart } from "@/components/progress/ScoreTrendChart";
+import { WeeklyReportCard } from "@/components/progress/WeeklyReportCard";
 import { MonthlyHeatmap } from "@/components/progress/MonthlyHeatmap";
 import { WaqtProgressList } from "@/components/progress/WaqtProgressList";
 import { CategoryBreakdownCard } from "@/components/progress/CategoryBreakdownCard";
@@ -429,6 +430,13 @@ export default function ProgressPage() {
             todayStr={data.todayStr}
             days={data.days}
             recentSevenDays={data.recentSevenDays}
+          />
+
+          <WeeklyReportCard
+            month={data.month}
+            todayStr={data.todayStr}
+            days={data.days}
+            dayDetails={data.dayDetails}
           />
 
           <FajrCampaignCard

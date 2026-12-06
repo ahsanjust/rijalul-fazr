@@ -5,6 +5,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { BottomNav, DesktopTopNav, MobileHeader } from "@/components/BottomNav";
 import { SetupBanner } from "@/components/SetupBanner";
 import { TwaUpdateBanner } from "@/components/TwaUpdateBanner";
+import { ReminderScheduler } from "@/components/ReminderScheduler";
 
 async function DashboardAuthGate({
   children,
@@ -45,6 +46,7 @@ export default function DashboardLayout({
         <DesktopTopNav />
         <MobileHeader />
         <main id="main-content" className="mx-auto w-full max-w-xl md:max-w-3xl lg:max-w-[1360px]">
+          <ReminderScheduler />
           <TwaUpdateBanner />
           <Suspense
             fallback={

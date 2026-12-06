@@ -34,6 +34,7 @@ import {
 } from "@/lib/offlineSnapshot";
 import { toBanglaNumber } from "@/lib/scoring";
 import { PersonalAmalsAndBackup } from "@/components/me/PersonalAmalsAndBackup";
+import { ReminderSettingsCard } from "@/components/me/ReminderSettingsCard";
 import { InstallAndGuideCard } from "@/components/InstallAppCard";
 import { PasswordManagerCard } from "@/components/me/PasswordManagerCard";
 import { DEFAULT_CAMPAIGN_DAYS } from "@/lib/campaign";
@@ -855,6 +856,9 @@ export function ProfileView() {
             </div>
 
             <div className="space-y-4">
+              {/* Prayer & Sleep Reminders */}
+              <ReminderSettingsCard />
+
               {/* Personal Custom Amals & Backup */}
               <PersonalAmalsAndBackup userId={savedProfile?.id ?? "local"} />
 

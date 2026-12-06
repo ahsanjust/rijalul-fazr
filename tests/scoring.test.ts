@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { computeWeeklyReport } from "@/lib/weeklyReport";
+import type { AnalyticsDayDetail } from "@/app/api/analytics/route";
 import {
   calculateDailyPoints,
   calculateExtraAmalsPoints,
@@ -233,4 +235,51 @@ test("month range helpers block future months and limit history to 3 months back
   assert.equal(clampValidMonth("2026-12", "2026-12"), "2026-12");
   assert.equal(clampValidMonth("invalid", "2026-12"), "2026-12");
   assert.equal(clampValidMonth(null, "2026-12"), "2026-12");
+});
+
+test("computeWeeklyReport compares last 7 days against previous 7 days", () => {
+  const days = Array.from({ length: 14 }, (_, idx) => {
+    const dayNum = String(idx + 1).padStart(2, "0");
+    const isSecondWeek = idx >= 7;
+    return {
+      date: `2026-12-${dayNum}`,
+      completedCount: isSecondWeek ? 5 : 3,
+      points: isSecondWeek ? 40 : 20,
+      score: isSecondWeek ? 89 : 44,
+      fajrDone: isSecondWeek,
+    };
+  });
+
+  const dayDetails: Record<string, AnalyticsDayDetail> = {};
+  for (const d of days) {
+    const isSecondWeek = d.date >= "2026-12-08";
+    dayDetails[d.date] = {
+      date: d.date,
+      points: d.points,
+      score: d.score,
+      completedCount: d.completedCount,
+      statuses: {
+        fajr: isSecondWeek ? "ontime" : "pending",
+        dhuhr: "ontime",
+        asr: "ontime",
+        maghrib: isSecondWeek ? "ontime" : "pending",
+        isha: isSecondWeek ? "ontime" : "ontime",
+      },
+      extras: {
+        quran_recitation: false,
+        hadith_reading: false,
+        nafl_prayer: false,
+      },
+    };
+  }
+
+  const report = computeWeeklyReport(days, dayDetails, "2026-12-14");
+  assert.ok(report);
+  assert.equal(report.current.fajrDays, 7);
+  assert.equal(report.current.fullDays, 7);
+  assert.equal(report.current.avgPoints, 40);
+  assert.equal(report.previous.fajrDays, 0);
+  assert.equal(report.hasPreviousComparison, true);
+  assert.equal(report.fajrDelta, 7);
+  assert.equal(report.avgPointsDelta, 20);
 });

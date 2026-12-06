@@ -1,16 +1,22 @@
 "use client";
 
-import { memo, useState, type ReactNode } from "react";
+import { memo, useEffect, useState, type ReactNode } from "react";
 import {
   BookOpen,
   BookOpenText,
   Check,
   ChevronDown,
+  Clock3,
   FileText,
   Lock,
   Sparkles,
 } from "lucide-react";
 import { SmoothCollapse } from "@/components/ui";
+import {
+  formatMinutesRemainingBn,
+  getActivePrayerInfo,
+  type ActivePrayerInfo,
+} from "@/lib/prayerTimes";
 import {
   calculateExtraAmalsPoints,
   calculateWaqtPoints,
@@ -141,7 +147,31 @@ export const PrayerCardList = memo(function PrayerCardList({
   const [naflExpanded, setNaflExpanded] = useState(false);
   const [isNoteOpen, setIsNoteOpen] = useState(() => Boolean(log.note));
   const [activeSurah, setActiveSurah] = useState<SurahKey | null>(null);
+  const [livePrayerInfo, setLivePrayerInfo] = useState<ActivePrayerInfo | null>(
+    null
+  );
   const note = log.note ?? "";
+
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      if (active) setLivePrayerInfo(getActivePrayerInfo(new Date()));
+    };
+    queueMicrotask(refresh);
+    const id = setInterval(refresh, 30_000);
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
+  }, []);
+
+  const pendingReminderKey =
+    !readOnly &&
+    livePrayerInfo?.currentKey &&
+    livePrayerInfo.secondsRemaining <= 45 * 60 &&
+    log[getStatusField(livePrayerInfo.currentKey)] === "pending"
+      ? livePrayerInfo.currentKey
+      : null;
 
   const extraPoints = calculateExtraAmalsPoints(log);
   const allPrayersOpen = PRAYER_METADATA.every(
@@ -439,6 +469,51 @@ export const PrayerCardList = memo(function PrayerCardList({
                 {allPrayersOpen ? "সব বন্ধ করুন" : "সব খুলুন"}
               </button>
             )}
+          </div>
+        )}
+
+        {/* Pending active waqt ending-soon reminder banner */}
+        {showSalah && pendingReminderKey && livePrayerInfo && (
+          <div
+            role="status"
+            className={`mt-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 text-[13px] ${
+              livePrayerInfo.secondsRemaining <= 15 * 60
+                ? "border-danger/40 bg-danger-bg text-text"
+                : "border-warning/35 bg-warning-bg text-text"
+            }`}
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <Clock3
+                className={`h-4 w-4 shrink-0 ${
+                  livePrayerInfo.secondsRemaining <= 15 * 60
+                    ? "text-danger"
+                    : "text-warning"
+                }`}
+                aria-hidden="true"
+              />
+              <p className="min-w-0 leading-snug">
+                <strong>
+                  {
+                    PRAYER_METADATA.find((m) => m.key === pendingReminderKey)
+                      ?.labelBn
+                  }
+                </strong>
+                -এর ওয়াক্ত শেষ হতে আর{" "}
+                <strong className="tabular-nums">
+                  {formatMinutesRemainingBn(
+                    Math.ceil(livePrayerInfo.secondsRemaining / 60)
+                  )}
+                </strong>{" "}
+                বাকি — এখনো আদায় চিহ্নিত হয়নি।
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => toggleQuickDone(pendingReminderKey)}
+              className="button button-primary min-h-9 shrink-0 px-3 py-1.5 text-[12px]"
+            >
+              আদায় করেছি ✓
+            </button>
           </div>
         )}
 
