@@ -244,7 +244,7 @@ export function HeatmapCard({
       {view === "month" ? (
         <div className="mt-4">
           {/* Weekday header */}
-          <div className="mb-1.5 grid grid-cols-7 gap-1.5 text-center text-[13px] font-medium text-[var(--ink-muted)]">
+          <div className="mb-2 grid grid-cols-7 gap-1.5 text-center text-[13px] font-semibold text-[var(--ink-muted)]">
             {bn.weekdaysShortMon.map((w) => (
               <span key={w}>{w}</span>
             ))}
@@ -269,13 +269,13 @@ export function HeatmapCard({
                     tapHaptic();
                     setSelectedDay(cell.date);
                   }}
-                  className={`relative flex aspect-square min-h-0 min-w-0 items-center justify-center rounded-xl text-[14px] font-medium transition-transform active:scale-95 pg-num ${
+                  className={`rf-display relative flex aspect-square min-h-0 min-w-0 items-center justify-center rounded-xl text-[16px] leading-none font-semibold transition-transform active:scale-95 sm:text-[17px] ${
                     cell.isFuture
-                      ? "border border-dashed border-[var(--line-strong)] bg-transparent text-[var(--ink-muted)] opacity-55"
+                      ? "border border-dashed border-[var(--line-strong)] bg-[var(--surface-quiet)]/45 text-[var(--ink-muted)]"
                       : cell.isBeforeJoin
-                        ? "bg-transparent text-[var(--ink-muted)] opacity-45"
+                        ? "bg-[var(--surface-quiet)]/30 text-[var(--ink-muted)]/75"
                         : ""
-                  } ${cell.isToday ? "ring-2 ring-[var(--brand)] ring-offset-1 ring-offset-[var(--surface)]" : ""}`}
+                  } ${cell.isToday ? "font-bold ring-2 ring-[var(--brand)] ring-offset-1 ring-offset-[var(--surface)]" : ""}`}
                   style={
                     disabled
                       ? undefined

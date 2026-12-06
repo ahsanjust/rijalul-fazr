@@ -108,82 +108,6 @@ function Brand() {
   );
 }
 
-/**
- * Compact non-interactive preview of the Today Sky Clock + DayArc experience.
- */
-function TodaySkyPreviewCard() {
-  const previewWaqts = [
-    { key: "fajr", label: "ফজর", done: true, active: false },
-    { key: "dhuhr", label: "যোহর", done: true, active: false },
-    { key: "asr", label: "আসর", done: false, active: true },
-    { key: "maghrib", label: "মাগরিব", done: false, active: false },
-    { key: "isha", label: "এশা", done: false, active: false },
-  ];
-
-  return (
-    <div
-      aria-hidden="true"
-      className="overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#0e3f2d] via-[#17553e] to-[#236b50] p-4 text-white shadow-lg"
-    >
-      <div className="flex items-center justify-between gap-2 text-[12px] text-white/80">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-white">
-          <span className="h-2 w-2 rounded-full bg-[#6fe3b5]" />
-          এখন আসর
-        </span>
-        <span className="tabular-nums text-[#f2d08a]">
-          {toBanglaNumber(30)}/{toBanglaNumber(45)} পয়েন্ট
-        </span>
-      </div>
-
-      {/* Mini DayArc preview */}
-      <div className="mt-2.5 flex items-center justify-between gap-1.5">
-        {previewWaqts.map((w, idx) => (
-          <div key={w.key} className="flex flex-1 flex-col items-center gap-1">
-            <div className="flex w-full items-center">
-              <div
-                className={`h-0.5 flex-1 rounded-full ${
-                  idx === 0
-                    ? "bg-transparent"
-                    : w.done || w.active
-                      ? "bg-[#6fe3b5]"
-                      : "bg-white/20"
-                }`}
-              />
-              <span
-                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
-                  w.done
-                    ? "bg-[#6fe3b5] text-[#082c1f]"
-                    : w.active
-                      ? "border-2 border-[#f2d08a] bg-[#f2d08a]/25 text-white"
-                      : "border border-white/30 bg-white/10 text-white/60"
-                }`}
-              >
-                {w.done ? "✓" : toBanglaNumber(idx + 1)}
-              </span>
-              <div
-                className={`h-0.5 flex-1 rounded-full ${
-                  idx === previewWaqts.length - 1
-                    ? "bg-transparent"
-                    : w.done
-                      ? "bg-[#6fe3b5]"
-                      : "bg-white/20"
-                }`}
-              />
-            </div>
-            <span
-              className={`text-[11px] ${
-                w.active ? "font-semibold text-[#f2d08a]" : "text-white/80"
-              }`}
-            >
-              {w.label}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 async function HomeContent() {
   const [campaignSettings, { signedIn, isAdmin }] = await Promise.all([
     getCampaignSettingsServer().catch(() => ({
@@ -306,8 +230,8 @@ async function HomeContent() {
             </p>
           </div>
 
-          <div className="md:col-span-6">
-            <div className="space-y-3 rounded-[24px] border border-[color:var(--line)] bg-[var(--surface)] p-3 shadow-[var(--shadow-card)] sm:p-4">
+          <figure className="md:col-span-6">
+            <div className="rounded-[24px] border border-[color:var(--line)] bg-[var(--surface)] p-3 shadow-[var(--shadow-card)] sm:p-4">
               <div className="overflow-hidden rounded-2xl border border-[color:var(--line)]">
                 <Image
                   src="/images/ikss/central-mosque-blue-hour.png"
@@ -316,15 +240,27 @@ async function HomeContent() {
                   height={1086}
                   priority
                   sizes="(max-width: 768px) 100vw, 50vw"
-                  className="aspect-[16/10] w-full object-cover"
+                  className="aspect-[4/3] w-full object-cover"
                 />
               </div>
-              <TodaySkyPreviewCard />
-              <p className="px-1 text-[13px] text-[color:var(--ink-muted)]">
-                যশোরের লাইভ ওয়াক্তের সময়সূচি অনুযায়ী দিনভর আকাশের রঙ ও পরবর্তী ওয়াক্তের হিসাব।
-              </p>
+
+              <figcaption className="mt-3.5 flex flex-col gap-2.5 px-1 pb-0.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="font-display text-[16px] font-bold leading-snug text-[color:var(--ink)] sm:text-[17px]">
+                    মসজিদ এখান থেকে আমাদের পথ চলা শুরু
+                  </p>
+                  <p className="mt-0.5 text-[13px] text-[color:var(--ink-muted)]">
+                    যবিপ্রবি কেন্দ্রীয় মসজিদ · ভোরের জামাত ও ঈমানী প্রশান্তির ঠিকানা
+                  </p>
+                </div>
+
+                <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border border-[color:var(--line)] bg-[var(--surface-quiet)] px-3 py-1 text-[12px] font-semibold text-[color:var(--brand)]">
+                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>যবিপ্রবি ক্যাম্পাস</span>
+                </span>
+              </figcaption>
             </div>
-          </div>
+          </figure>
         </section>
 
         {/* Section: A Day in Rijalul-Fazr */}
