@@ -111,7 +111,7 @@ export function TwaUpdateBanner() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+            <div className="flex w-full flex-nowrap items-center gap-1.5 sm:w-auto sm:gap-2">
               <a
                 href={APK_DOWNLOAD_URL}
                 download="rijalul-fazr-v3.apk"
@@ -119,15 +119,15 @@ export function TwaUpdateBanner() {
                   setDownloadStarted(true);
                   setShowHelp(true);
                 }}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--brand)] px-4 py-2 text-[13px] font-semibold whitespace-nowrap text-[var(--on-brand)] shadow-[var(--shadow-brand)] transition-opacity hover:opacity-95"
+                className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--brand)] px-3 py-2 text-[12px] font-semibold whitespace-nowrap text-[var(--on-brand)] shadow-[var(--shadow-brand)] transition-opacity hover:opacity-95 sm:flex-initial sm:px-4 sm:text-[13px]"
               >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                আপডেট করুন (৩.৪ MB)
+                <Download className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+                <span>আপডেট করুন (৩.৪ MB)</span>
               </a>
               <button
                 type="button"
                 onClick={() => setShowHelp((prev) => !prev)}
-                className="inline-flex min-h-10 items-center rounded-full border border-[var(--line-strong)] bg-[var(--surface-quiet)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--brand)]"
+                className="inline-flex !min-h-10 !min-w-0 shrink-0 items-center whitespace-nowrap rounded-full border border-[var(--line-strong)] bg-[var(--surface-quiet)] px-2.5 py-1.5 text-[11.5px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--brand)] sm:px-3 sm:text-[12px]"
               >
                 {showHelp ? "সহায়তা লুকান" : "ইনস্টল সমস্যা?"}
               </button>
@@ -135,7 +135,7 @@ export function TwaUpdateBanner() {
                 type="button"
                 onClick={handleDismiss}
                 aria-label="আপডেট বার্তা বন্ধ করুন"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-quiet)] hover:text-[var(--ink)]"
+                className="flex !min-h-9 !min-w-9 h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--line-strong)] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-quiet)] hover:text-[var(--ink)] sm:!min-h-10 sm:!min-w-10 sm:h-10 sm:w-10"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
