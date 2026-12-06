@@ -114,6 +114,8 @@ function WaqtRowImpl({
   const status = (log[statusField] ?? "pending") as PrayerStatus;
   const sunnah = Boolean(log[sunnahField]);
   const jamat = Boolean(log[jamatField]);
+  const showWitr = prayer === "isha" && values.hasWitrChip;
+  const witr = showWitr && Boolean(log.witr_done);
 
   const logState = getWaqtLogState(log, prayer, gender);
   const visual = getWaqtRowVisual(timing, logState);
@@ -155,11 +157,18 @@ function WaqtRowImpl({
     if (nextStatus === "pending" || nextStatus === "excused") {
       patch[sunnahField] = false;
     }
+    if (showWitr && nextStatus === "excused") {
+      patch.witr_done = false;
+    }
     onPatch(prayer, patch as Partial<DailyPrayerLog>);
   };
   const toggleSunnah = () => {
     if (status === "excused") return;
     onPatch(prayer, { [sunnahField]: !sunnah } as Partial<DailyPrayerLog>);
+  };
+  const toggleWitr = () => {
+    if (!showWitr || status === "excused") return;
+    onPatch(prayer, { witr_done: !witr });
   };
 
   /* ── chip model ──────────────────────────────────────────────────────── */
@@ -240,7 +249,7 @@ function WaqtRowImpl({
       ];
 
   const gridStyle = { "--cols": fardOptions.length } as CSSProperties;
-  const sunnahStripStyle = { "--cols": 1 } as CSSProperties;
+  const secondaryStripStyle = { "--cols": showWitr ? 2 : 1 } as CSSProperties;
 
   /* ── header ──────────────────────────────────────────────────────────── */
   const dotTone = visual === "done-full" && status === "qaza" ? "kaza" : "brand";
@@ -277,6 +286,9 @@ function WaqtRowImpl({
     { label: sealedFardLabel, done: status !== "pending", pts: fardPoints },
     ...(status !== "excused"
       ? [{ label: bn.chip.sunnahShort, done: sunnah, pts: values.sunnah }]
+      : []),
+    ...(showWitr && status !== "excused"
+      ? [{ label: bn.chip.witrShort, done: witr, pts: values.witr }]
       : []),
   ];
 
@@ -347,7 +359,7 @@ function WaqtRowImpl({
 
               <div
                 className="rf-strip"
-                style={sunnahStripStyle}
+                style={secondaryStripStyle}
                 role="group"
                 aria-label={`${waqtName} · ${bnP2.row.statusGroup}`}
               >
@@ -361,6 +373,18 @@ function WaqtRowImpl({
                   disabled={status === "excused"}
                   onToggle={toggleSunnah}
                 />
+                {showWitr ? (
+                  <TodayChip
+                    variant="quiet"
+                    label={bn.chip.witr(values.witr)}
+                    shortLabel={bn.chip.witrShort}
+                    ariaLabel={bn.chip.aria(bn.chip.witrShort, values.witr, witr)}
+                    floatLabel={bn.now.gain(values.witr)}
+                    pressed={witr}
+                    disabled={status === "excused"}
+                    onToggle={toggleWitr}
+                  />
+                ) : null}
               </div>
 
               {logState === "none" ? (

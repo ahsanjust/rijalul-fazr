@@ -24,7 +24,7 @@ export function TodayDatePickerDialog({
     <DialogShell title="তারিখ নির্বাচন করুন" onClose={onClose}>
       <div className="space-y-4">
         <p className="text-[14px] leading-[22px] text-[var(--ink-muted)]">
-          আগের কোনো দিনের আমল দেখতে তারিখ বেছে নিন। পরবর্তী ফজর শুরু হয়ে যাওয়ায় আগের দিনের খাতা সীলকৃত (শুধুমাত্র দেখার জন্য) থাকবে।
+          আগের কোনো দিনের আমল দেখতে বা ভুলে যাওয়া আমল আপডেট করতে তারিখ বেছে নিন।
         </p>
 
         <label className="block space-y-1.5">

@@ -21,9 +21,12 @@ export interface UserProfile {
 
 export type ExtraAmalKey = "quran_recitation" | "hadith_reading" | "nafl_prayer";
 
-export const MAX_DAILY_POINTS = 45;
+export const MAX_DAILY_POINTS = 46;
 export const FAJR_MAX_POINTS = 20;
 export const OTHER_WAQT_MAX_POINTS = 5;
+export const ISHA_MAX_POINTS = 6;
+export const WITR_POINTS = 1;
+export const SALAH_MAX_POINTS = 41;
 export const EXTRA_AMALS_MAX_POINTS = 5;
 
 export interface AdminUserDayLog {
@@ -50,7 +53,7 @@ export interface AdminUserStat {
   joined_at: string;
   todayCompletedCount: number;
   todayPoints: number;
-  todayScore: number; // 0..100 percentage of 45 pts
+  todayScore: number; // 0..100 percentage of 46 pts
   todayStatuses: Record<PrayerName, PrayerStatus>;
   todayWaqtPoints: Record<PrayerName, number>;
   todayExtras: Record<ExtraAmalKey, boolean>;
@@ -60,7 +63,7 @@ export interface AdminUserStat {
   monthFullDays: number;
   monthTotalPoints: number;
   monthAveragePoints: number;
-  monthAverageScore: number; // 0..100 percentage of 45 pts
+  monthAverageScore: number; // 0..100 percentage of 46 pts
   monthJamatCount: number;
   monthWitrCount: number;
   monthExtraCounts: Record<ExtraAmalKey, number>;
@@ -129,7 +132,7 @@ export interface DailyPrayerLog {
   nafl_details: NaflDetailsMap;
   witr_done: boolean;
 
-  daily_points: number; // 0..45
+  daily_points: number; // 0..46
   daily_score: number; // 0..100 percentage
   note: string;
   updated_at?: string;

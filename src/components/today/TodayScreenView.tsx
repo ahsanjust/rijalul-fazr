@@ -40,14 +40,18 @@ export interface TodayScreenSlots {
 
 export interface TodayScreenViewProps {
   phase: PhaseKey;
-  /** The viewed day is sealed: read-only everywhere. */
-  sealed: boolean;
-  /** True from Isha start until the day seals; swaps the note row for the Muhasabah card. */
+  /** The viewed day is strictly read-only (kept false for editable past days). */
+  sealed?: boolean;
+  /** True when viewing a previous Amal day (shows editable past-day banner). */
+  isPastDay?: boolean;
+  /** Optional quick jump back to today when viewing a past day. */
+  onBackToToday?: () => void;
+  /** True from Isha start until the day ends; swaps the note row for the Muhasabah card. */
   showEndOfDay: boolean;
   slots: TodayScreenSlots;
 
-  /** Desktop heading: Bangla and Hijri dates under "আজকের আমল". */
-  heading: { dateBn: string; hijriBn: string };
+  /** Desktop heading: Bangla and Hijri dates under "আজকের আমল" / "পূর্বের দিনের আমল". */
+  heading: { titleBn?: string; dateBn: string; hijriBn: string };
   /** null / undefined when no campaign is active: nothing renders, nothing shifts. */
   campaign?: CampaignStripProps | null;
   dateStrip: DateStripProps;
@@ -75,7 +79,9 @@ export interface TodayScreenViewProps {
  */
 export function TodayScreenView({
   phase,
-  sealed,
+  sealed = false,
+  isPastDay = false,
+  onBackToToday,
   showEndOfDay,
   slots,
   heading,
@@ -133,7 +139,7 @@ export function TodayScreenView({
       <main
         className={cx(
           "relative z-10 mx-auto flex w-full max-w-[640px] flex-col gap-6",
-          "px-[var(--rf-gutter)] pb-[calc(64px+env(safe-area-inset-bottom,0px)+24px)]",
+          "px-[var(--rf-gutter)] pb-[calc(64px+env(safe-area-inset-bottom,0px)+16px)]",
           // NowCard overlaps the lower 40px of the band; on desktop both columns
           // start 88px from the top (64px bar + 24px) and straddle the band edge.
           "-mt-[var(--rf-sky-overlap)]",
@@ -162,7 +168,7 @@ export function TodayScreenView({
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
           <header className="rf-sky-text order-first hidden lg:block">
             <h1 className="rf-display m-0 text-[28px] font-semibold leading-9">
-              {bn.sections.desktopHeading}
+              {heading.titleBn ?? bn.sections.desktopHeading}
             </h1>
             <p className="rf-sky-muted m-0 text-[14px] leading-[22px]">
               {heading.dateBn} · {heading.hijriBn}
@@ -174,9 +180,9 @@ export function TodayScreenView({
             <DateStrip {...dateStrip} />
           </div>
 
-          {sealed ? (
+          {sealed || isPastDay ? (
             <div className="order-3">
-              <SealedBanner />
+              <SealedBanner onBackToToday={onBackToToday} />
             </div>
           ) : null}
 

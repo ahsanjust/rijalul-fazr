@@ -10,7 +10,7 @@
  * campaign days do not read "১তম দিন".
  */
 import { formatBanglaMonthYear, toBanglaNumber as n } from "@/lib/scoring";
-import type { PrayerName, PrayerStatus } from "@/types/amal";
+import { MAX_DAILY_POINTS, type PrayerName, type PrayerStatus } from "@/types/amal";
 import type { BeadState, InsightId, Milestone } from "@/lib/progressHelpers";
 
 /* ───────────────────────────── Calendar words ───────────────────────────── */
@@ -97,9 +97,9 @@ const BEAD_RESULT = {
 
 export const bn = {
   /* Header and segments */
-  page: { title: "অগ্রগতি" },
+  page: { title: "মুহাসাবা" },
   segments: {
-    mobile: { overview: "সারসংক্ষেপ", analysis: "বিশ্লেষণ", community: "কমিউনিটি" },
+    mobile: { overview: "সারসংক্ষেপ", analysis: "ক্যালেন্ডার", community: "কমিউনিটি" },
     desktop: { mine: "আমার হিসাব", community: "কমিউনিটি" },
   },
   monthNav: { prev: "আগের মাস", next: "পরের মাস", refresh: "রিফ্রেশ করুন" },
@@ -119,7 +119,12 @@ export const bn = {
       `সর্বোচ্চ ${n(best)} দিন · ক্যাম্পেইনে ${n(inCampaign)} দিন সময়মতো ফজর`,
     campaignEndedLine: (done: number, total: number) =>
       `ক্যাম্পেইনে সময়মতো ফজর: ${n(done)}/${n(total)} দিন`,
-    miniLegend: { full: "জামাতসহ পূর্ণ", fard: "সময়মতো আদায়", open: "বাকি" },
+    miniLegend: {
+      full: "জামাতে আদায়",
+      fard: "সময়মতো আদায়",
+      qaza: "কাজা আদায়",
+      open: "বাকি",
+    },
     nextMilestone: (next: number, remaining: number) =>
       `পরের মাইলফলক: ${n(next)} দিন ফজর · আর ${n(remaining)} দিন`,
     allMilestonesDone: "সব মাইলফলক অর্জিত, আলহামদুলিল্লাহ",
@@ -200,11 +205,11 @@ export const bn = {
       totalPoints: "মাসিক মোট পয়েন্ট",
       qazaExcused: "কাজা ও ওজর",
     },
-    average: (x: string) => `${x}/${n(45)}`,
+    average: (x: string) => `${x}/${n(MAX_DAILY_POINTS)}`,
     averageCaption: (percent: number) => `${n(percent)}% দৈনিক স্কোর`,
     loggedDays: (count: number) => `${n(count)} দিন`,
     loggedDaysCaption: (full: number) => `পূর্ণ ৫ ওয়াক্ত: ${n(full)} দিন`,
-    totalPointsCaption: "প্রতিদিন সর্বোচ্চ ৪৫",
+    totalPointsCaption: `প্রতিদিন সর্বোচ্চ ${n(MAX_DAILY_POINTS)}`,
     qaza: (count: number) => `${n(count)} ওয়াক্ত`,
     qazaCaption: (excused: number) => `ওজর: ${n(excused)} ওয়াক্ত`,
     emptyCaption: "এই মাসে কোনো হিসাব নেই",
@@ -221,11 +226,11 @@ export const bn = {
     title: "দৈনিক পয়েন্টের ধারা",
     toggle: { week: "৭ দিন", month: "পুরো মাস" },
     sentenceWeek: (fajr: number, full: number, avg: string) =>
-      `গত ৭ দিনে ${n(fajr)} দিন ফজর, ${n(full)} দিন পূর্ণ ৫ ওয়াক্ত। গড় ${avg}/${n(45)}।`,
+      `গত ৭ দিনে ${n(fajr)} দিন ফজর, ${n(full)} দিন পূর্ণ ৫ ওয়াক্ত। গড় ${avg}/${n(MAX_DAILY_POINTS)}।`,
     sentenceMonth: (fajr: number, full: number, avg: string) =>
-      `এই মাসে ${n(fajr)} দিন ফজর, ${n(full)} দিন পূর্ণ ৫ ওয়াক্ত। গড় ${avg}/${n(45)}।`,
+      `এই মাসে ${n(fajr)} দিন ফজর, ${n(full)} দিন পূর্ণ ৫ ওয়াক্ত। গড় ${avg}/${n(MAX_DAILY_POINTS)}।`,
     detail: (dateStr: string, total: number, fajr: number, four: number, extra: number) =>
-      `${fmt.dayMonth(dateStr)} · ${n(total)}/${n(45)} · ফজর ${n(fajr)} · চার ওয়াক্ত ${n(four)} · অন্যান্য ${n(extra)}`,
+      `${fmt.dayMonth(dateStr)} · ${n(total)}/${n(MAX_DAILY_POINTS)} · ফজর ${n(fajr)} · চার ওয়াক্ত ${n(four)} · অন্যান্য ${n(extra)}`,
     legend: { fajr: "ফজর", four: "চার ওয়াক্ত", extra: "অন্যান্য" },
     empty: "এই সময়ে এখনও কোনো হিসাব নেই।",
   },
@@ -237,7 +242,7 @@ export const bn = {
     legendLow: "কম",
     legendHigh: "বেশি",
     bestDay: (dateStr: string, points: number) =>
-      `সেরা দিন: ${fmt.dayMonth(dateStr)} · ${n(points)}/${n(45)}`,
+      `সেরা দিন: ${fmt.dayMonth(dateStr)} · ${n(points)}/${n(MAX_DAILY_POINTS)}`,
     yearLine: (year: number, logged: number, fajr: number) =>
       `${n(year)} সালে ${n(logged)} দিন হিসাব, ${n(fajr)} দিন ফজর`,
     monthButton: (monthIndexZero: number, loggedDays: number) =>
@@ -252,7 +257,8 @@ export const bn = {
     dayExtras: { quran: "কুরআন", hadith: "হাদীস", nafl: "নফল" },
     noteChip: "নোট আছে",
     footerToday: "আজকের আমলে যান",
-    footerSealed: "এই দিনের খাতা সীলকৃত",
+    footerEditDay: "এই দিনের আমল আপডেট করুন",
+    footerSealed: "এই দিনের আমল আপডেট করুন",
     waqtTitle: "ওয়াক্ত অনুযায়ী",
     waqtRow: (percent: number, jamatPercent: number, qaza: number) =>
       `${n(percent)}% · জামাতে ${n(jamatPercent)}%${qaza > 0 ? ` · কাজা ${n(qaza)}` : ""}`,

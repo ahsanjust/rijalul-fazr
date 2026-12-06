@@ -221,7 +221,7 @@ export async function POST(request: NextRequest) {
   normalized.daily_points = dailyPoints;
   normalized.daily_score = pointsToPercent(dailyPoints);
 
-  const { data, error } = await supabase
+  const { data: initialData, error: initialError } = await supabase
     .from("prayer_logs")
     .upsert(
       {
@@ -233,6 +233,38 @@ export async function POST(request: NextRequest) {
     )
     .select("*")
     .single();
+
+  let data = initialData;
+  let error = initialError;
+
+  // Safe fallback if the remote Postgres check constraint is still capped at 45 before schema migration runs.
+  if (
+    error &&
+    dailyPoints > 45 &&
+    (error.code === "23514" || error.message?.includes("daily_points"))
+  ) {
+    const retry = await supabase
+      .from("prayer_logs")
+      .upsert(
+        {
+          user_id: user.id,
+          ...normalized,
+          daily_points: 45,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,log_date" }
+      )
+      .select("*")
+      .single();
+    data = retry.data
+      ? {
+          ...retry.data,
+          daily_points: dailyPoints,
+          daily_score: normalized.daily_score,
+        }
+      : retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

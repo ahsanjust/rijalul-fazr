@@ -159,11 +159,11 @@ test("the adhkar collection covers the requested four amals", () => {
   assert.ok(threeQuls?.repeatBn?.includes("৩"));
 });
 
-test("excused (ওজর) waqts score 15 for Fajr and 3 each for other waqts (27/45 = 60%)", () => {
+test("excused (ওজর) waqts score 15 for Fajr and 3 each for other waqts (27/46 = 59%)", () => {
   const log = createEmptyPrayerLog("2026-12-01");
   for (const waqt of WAQTS) log[`${waqt}_status`] = "excused";
   assert.equal(calculateDailyPoints(log, "female"), 27);
-  assert.equal(calculatePrayerScore(log, "female"), 60);
+  assert.equal(calculatePrayerScore(log, "female"), 59);
 
   const single = createEmptyPrayerLog("2026-12-01");
   single.fajr_status = "excused";

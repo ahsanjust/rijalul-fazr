@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, Lock, StickyNote } from "lucide-react";
+import { Check, PencilLine, StickyNote } from "lucide-react";
 import type { AnalyticsDayDetail } from "@/app/api/analytics/route";
 import { bn, fmt, prayerBn, prayerStatusWord } from "@/lib/i18n/progressBn";
 import {
@@ -469,10 +469,13 @@ export function HeatmapCard({
                 {bn.heatmap.footerToday}
               </Link>
             ) : (
-              <p className="flex items-center justify-center gap-2 rounded-2xl bg-[color-mix(in_srgb,var(--gold)_14%,transparent)] px-4 py-3 text-[14px] font-semibold text-[var(--gold)]">
-                <Lock className="size-4" aria-hidden="true" />
-                {bn.heatmap.footerSealed}
-              </p>
+              <Link
+                href={`/dashboard?date=${selectedDay}`}
+                className="rf-btn rf-btn-tonal w-full"
+              >
+                <PencilLine className="size-4" aria-hidden="true" />
+                {bn.heatmap.footerEditDay}
+              </Link>
             )}
           </div>
         ) : null}

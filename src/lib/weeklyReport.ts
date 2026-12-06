@@ -1,6 +1,6 @@
 import type { AnalyticsDayDetail } from "@/app/api/analytics/route";
 import { isPrayerDone, toBanglaNumber } from "@/lib/scoring";
-import type { MonthlyProgressAnalytics } from "@/types/amal";
+import { MAX_DAILY_POINTS, type MonthlyProgressAnalytics } from "@/types/amal";
 
 export interface WeeklyWindowStats {
   daysInWindow: number;
@@ -113,12 +113,16 @@ export function computeWeeklyReport(
 
   if (current.fajrDays === 7) {
     headlineBn = "মাশাআল্লাহ! টানা ৭ দিনই ফজর সম্পন্ন";
-    subtextBn = `গড়ে প্রতিদিন ${toBanglaNumber(current.avgPoints)}/৪৫ পয়েন্ট অর্জিত হয়েছে।`;
+    subtextBn = `গড়ে প্রতিদিন ${toBanglaNumber(current.avgPoints)}/${toBanglaNumber(
+      MAX_DAILY_POINTS
+    )} পয়েন্ট অর্জিত হয়েছে।`;
   } else if (hasPreviousComparison && fajrDelta > 0) {
     headlineBn = `আগের সপ্তাহের চেয়ে +${toBanglaNumber(fajrDelta)} দিন বেশি ফজর`;
     subtextBn = `এই সপ্তাহে মোট ${toBanglaNumber(
       current.totalPoints
-    )} পয়েন্ট (গড় ${toBanglaNumber(current.avgPoints)}/৪৫)।`;
+    )} পয়েন্ট (গড় ${toBanglaNumber(current.avgPoints)}/${toBanglaNumber(
+      MAX_DAILY_POINTS
+    )})।`;
   } else if (hasPreviousComparison && avgPointsDelta > 0) {
     headlineBn = `আগের সপ্তাহের চেয়ে +${toBanglaNumber(
       avgPointsDelta

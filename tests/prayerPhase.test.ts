@@ -94,15 +94,22 @@ test("scoring match: male chips", () => {
   assert.deepEqual([dhuhr.fard.late, dhuhr.fard.qaza, dhuhr.fard.excused], [2, 1, 3]);
 });
 
-test("scoring match: female has no jamat chip, on-time fard is 15 / 3", () => {
+test("scoring match: female has no jamat chip, on-time fard is 15 / 3, Isha includes Witr +1", () => {
   const fajr = getWaqtPointValues("fajr", "female");
   assert.equal(fajr.hasJamatChip, false);
+  assert.equal(fajr.hasWitrChip, false);
   assert.equal(fajr.jamatBonus, 0);
   assert.equal(fajr.fard.ontime, 15);
   assert.equal(fajr.max, 20);
   const isha = getWaqtPointValues("isha", "female");
+  assert.equal(isha.hasWitrChip, true);
+  assert.equal(isha.witr, 1);
   assert.equal(isha.fard.ontime, 3);
-  assert.equal(isha.max, 5);
+  assert.equal(isha.max, 6);
+  const maleIsha = getWaqtPointValues("isha", "male");
+  assert.equal(maleIsha.hasWitrChip, true);
+  assert.equal(maleIsha.witr, 1);
+  assert.equal(maleIsha.max, 6);
 });
 
 test("quick log patch earns exactly the waqt max", () => {
@@ -130,6 +137,22 @@ test("log state: none / partial / full", () => {
   assert.equal(getWaqtLogState(excusedFemale, "asr", "female"), "full");
   const excusedMale = normalizePrayerLog({ asr_status: "excused" }, DATE, "male");
   assert.equal(getWaqtLogState(excusedMale, "asr", "male"), "none");
+
+  // Isha Witr state transitions: Witr alone is partial, Fard+Sunnah without Witr is partial, all is full
+  const witrOnly = normalizePrayerLog({ witr_done: true }, DATE, "male");
+  assert.equal(getWaqtLogState(witrOnly, "isha", "male"), "partial");
+  const ishaNoWitr = normalizePrayerLog(
+    { isha_status: "ontime", isha_jamat: true, isha_sunnah: true },
+    DATE,
+    "male"
+  );
+  assert.equal(getWaqtLogState(ishaNoWitr, "isha", "male"), "partial");
+  const ishaWithWitr = normalizePrayerLog(
+    { isha_status: "ontime", isha_jamat: true, isha_sunnah: true, witr_done: true },
+    DATE,
+    "male"
+  );
+  assert.equal(getWaqtLogState(ishaWithWitr, "isha", "male"), "full");
 });
 
 test("DayArc layout: nodes ordered, >= minGap apart, inside the viewBox", () => {

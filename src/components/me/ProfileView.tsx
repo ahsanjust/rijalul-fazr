@@ -591,7 +591,7 @@ export function ProfileView() {
     : 100;
 
   return (
-    <div className="rf-page rf-today-scope min-h-dvh pb-24 lg:pb-16">
+    <div className="bg-[var(--paper)] pb-2 lg:pb-0">
       <div className="mx-auto w-full max-w-[640px] px-[var(--rf-gutter)] pt-4 lg:max-w-[1100px] lg:pt-6">
         {loading ? (
           <div className="space-y-4" aria-label="প্রোফাইল লোড হচ্ছে">

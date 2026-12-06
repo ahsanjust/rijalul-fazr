@@ -91,7 +91,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
       }
       if (!json) {
         throw new Error(
-          "ইন্টারনেট না থাকায় রিপোর্ট তৈরি করা যায়নি। আগে 'অগ্রগতি' পাতা খুলুন বা অনলাইনে আসুন।"
+          "ইন্টারনেট না থাকায় রিপোর্ট তৈরি করা যায়নি। আগে 'মুহাসাবা' পাতা খুলুন বা অনলাইনে আসুন।"
         );
       }
 

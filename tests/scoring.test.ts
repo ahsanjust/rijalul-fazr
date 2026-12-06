@@ -54,12 +54,13 @@ test("countCompletedWaqts counts every non-pending waqt", () => {
   assert.equal(countCompletedWaqts(log), 5);
 });
 
-test("45-point scoring rubric matches Rijalul-Fazr campaign rules", () => {
+test("46-point scoring rubric matches Rijalul-Fazr campaign rules (including Isha Witr +1)", () => {
   const empty = createEmptyPrayerLog("2026-12-01");
   assert.equal(calculateDailyPoints(empty, "male"), 0);
   assert.equal(calculatePrayerScore(empty, "male"), 0);
   assert.equal(getWaqtMaxPoints("fajr"), 20);
   assert.equal(getWaqtMaxPoints("dhuhr"), 5);
+  assert.equal(getWaqtMaxPoints("isha"), 6);
 
   // Fajr alone (male): ontime solo = 10, +jamat = 15, +sunnah = 20
   const fajrSolo = createEmptyPrayerLog("2026-12-01");
@@ -72,7 +73,7 @@ test("45-point scoring rubric matches Rijalul-Fazr campaign rules", () => {
   fajrSolo.fajr_sunnah = true;
   assert.equal(calculateWaqtPoints("fajr", fajrSolo, "male"), 20);
 
-  // Remaining 4 waqts (male): ontime solo = 2, +jamat = 3, +sunnah = 5 each (20 total)
+  // Remaining 4 waqts (male): ontime solo = 2, +jamat = 3, +sunnah = 5 each (20) + Isha Witr (1) = 41
   const allSalah = createEmptyPrayerLog("2026-12-01");
   for (const key of ["fajr", "dhuhr", "asr", "maghrib", "isha"] as const) {
     allSalah[`${key}_status`] = "ontime";
@@ -80,32 +81,37 @@ test("45-point scoring rubric matches Rijalul-Fazr campaign rules", () => {
     allSalah[`${key}_jamat`] = true;
   }
   assert.equal(calculateSalahPoints(allSalah, "male"), 40);
-  assert.equal(calculateDailyPoints(allSalah, "male"), 40);
+  allSalah.witr_done = true;
+  assert.equal(calculateWaqtPoints("isha", allSalah, "male"), 6);
+  assert.equal(calculateSalahPoints(allSalah, "male"), 41);
+  assert.equal(calculateDailyPoints(allSalah, "male"), 41);
 
-  // Extra amals: Quran (2) + Hadith (2) + Nafl (1) = 5 -> Grand total = 45 (100%)
+  // Extra amals: Quran (2) + Hadith (2) + Nafl (1) = 5 -> Grand total = 46 (100%)
   allSalah.quran_recitation = true;
   allSalah.hadith_reading = true;
   assert.equal(calculateExtraAmalsPoints(allSalah), 4);
-  assert.equal(calculateDailyPoints(allSalah, "male"), 44);
+  assert.equal(calculateDailyPoints(allSalah, "male"), 45);
 
   allSalah.nafl_prayer = true;
   assert.equal(calculateExtraAmalsPoints(allSalah), 5);
-  assert.equal(calculateDailyPoints(allSalah, "male"), 45);
-  assert.equal(pointsToPercent(45), 100);
+  assert.equal(calculateDailyPoints(allSalah, "male"), 46);
+  assert.equal(pointsToPercent(46), 100);
   assert.equal(calculatePrayerScore(allSalah, "male"), 100);
 
-  // Female members earn full ontime fard points without jamat toggle
+  // Female members earn full ontime fard points without jamat toggle (+ Witr in Isha)
   const femaleDay = createEmptyPrayerLog("2026-12-01");
   for (const key of ["fajr", "dhuhr", "asr", "maghrib", "isha"] as const) {
     femaleDay[`${key}_status`] = "ontime";
     femaleDay[`${key}_sunnah`] = true;
   }
+  femaleDay.witr_done = true;
   femaleDay.quran_recitation = true;
   femaleDay.hadith_reading = true;
   femaleDay.nafl_prayer = true;
   assert.equal(calculateWaqtPoints("fajr", femaleDay, "female"), 20);
   assert.equal(calculateWaqtPoints("dhuhr", femaleDay, "female"), 5);
-  assert.equal(calculateDailyPoints(femaleDay, "female"), 45);
+  assert.equal(calculateWaqtPoints("isha", femaleDay, "female"), 6);
+  assert.equal(calculateDailyPoints(femaleDay, "female"), 46);
 
   // Legacy "late" maps to on-time solo; Qaza keeps Qaza points
   const late = createEmptyPrayerLog("2026-12-01");
@@ -120,12 +126,15 @@ test("45-point scoring rubric matches Rijalul-Fazr campaign rules", () => {
   assert.equal(calculateWaqtPoints("fajr", qaza, "male"), 5);
   assert.equal(calculateWaqtPoints("isha", qaza, "male"), 1);
 
-  // Excused (female Shariah excuse) preserves full fard points (15 for Fajr, 3 for others)
+  // Excused (female Shariah excuse) preserves full fard points (15 for Fajr, 3 for others) and clears Witr
   const excused = createEmptyPrayerLog("2026-12-01");
   excused.fajr_status = "excused";
   excused.dhuhr_status = "excused";
+  excused.isha_status = "excused";
+  excused.witr_done = true;
   assert.equal(calculateWaqtPoints("fajr", excused, "female"), 15);
   assert.equal(calculateWaqtPoints("dhuhr", excused, "female"), 3);
+  assert.equal(calculateWaqtPoints("isha", excused, "female"), 3);
 
   // Sunnah/jamat toggles do not earn points when the waqt is pending
   const pendingExtras = createEmptyPrayerLog("2026-12-01");
@@ -158,8 +167,14 @@ test("isDayLogged and normalizePrayerLog handle extra amals and legacy rows", ()
   assert.equal(hydrated.nafl_prayer, true);
   assert.deepEqual(hydrated.nafl_details, { tahajjud: true });
   assert.equal(hydrated.witr_done, true);
-  assert.equal(hydrated.daily_points, 16);
-  assert.equal(hydrated.daily_score, 36);
+  assert.equal(hydrated.daily_points, 17);
+  assert.equal(hydrated.daily_score, 37);
+
+  // Witr alone marks a day as logged and earns 1 point
+  const witrOnly = createEmptyPrayerLog("2026-12-01");
+  witrOnly.witr_done = true;
+  assert.equal(isDayLogged(witrOnly), true);
+  assert.equal(calculateDailyPoints(witrOnly, "male"), 1);
 
   // normalizeNaflDetails ignores non-object payloads & filters non-whitelisted keys
   assert.deepEqual(normalizeNaflDetails(null), {});

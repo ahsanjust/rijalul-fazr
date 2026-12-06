@@ -2,6 +2,7 @@
 
 import { BookOpen, Flame, ShieldCheck, Sparkles, Sunrise } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
+import { MAX_DAILY_POINTS } from "@/types/amal";
 import { DialogShell } from "@/components/ui";
 
 interface ScoringGuideModalProps {
@@ -11,7 +12,7 @@ interface ScoringGuideModalProps {
 export function ScoringGuideModal({ onClose }: ScoringGuideModalProps) {
   return (
     <DialogShell
-      title={`দৈনিক ${toBanglaNumber(45)} পয়েন্টের হিসাব ও নিয়মাবলি`}
+      title={`দৈনিক ${toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্টের হিসাব ও নিয়মাবলি`}
       onClose={onClose}
     >
       <div className="space-y-3">
@@ -40,7 +41,7 @@ export function ScoringGuideModal({ onClose }: ScoringGuideModalProps) {
               ২. বাকি ৪ ওয়াক্ত (যোহর, আসর, মাগরিব, এশা)
             </span>
             <span className="shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2.5 py-0.5 text-[12px] font-semibold text-accent">
-              ৫ × ৪ = ২০ পয়েন্ট
+              ৫ × ৩ + ৬ = ২১ পয়েন্ট
             </span>
           </div>
           <ul className="mt-2 space-y-1 text-[13px] text-muted">
@@ -48,6 +49,7 @@ export function ScoringGuideModal({ onClose }: ScoringGuideModalProps) {
             <li>• সময়মতো আদায় (ওয়াক্তের মধ্যে একাকী): +২ পয়েন্ট</li>
             <li>• কাজা আদায় (ওয়াক্ত পার হলে): +১ পয়েন্ট</li>
             <li>• প্রতি ওয়াক্তে সুন্নত: +২ পয়েন্ট</li>
+            <li>• এশার পর বিতর নামাজ: +১ পয়েন্ট (শুধু এশা ওয়াক্তে)</li>
           </ul>
         </div>
 
@@ -85,13 +87,14 @@ export function ScoringGuideModal({ onClose }: ScoringGuideModalProps) {
         <div className="flex items-start gap-2.5 rounded-xl border border-border bg-surface p-4 text-[13px] text-muted">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
           <p className="leading-relaxed">
-            <strong className="text-text">বোনদের ও প্রাইভেসি নিয়ম:</strong>{" "}
+            <strong className="text-text">বোনদের, পূর্বের দিন ও প্রাইভেসি নিয়ম:</strong>{" "}
             মহিলা সদস্যদের জন্য জামাত আবশ্যক না হওয়ায় সময়মতো (ওয়াক্তের মধ্যে)
             পড়লেই পূর্ণ ফরজ পয়েন্ট (ফজর ১৫, বাকি ৩) যুক্ত হয়। শরীয়তসম্মত ওজরের
             দিনগুলোতে শুধু বোনদের স্ক্রিনে <strong className="text-text">ওজর</strong>{" "}
             অপশন থাকে—এতে ফজরের ফরজ সমান পয়েন্ট (১৫ ও ৩) থাকলেও ফজরের স্ট্রিক
             ভাঙবে না, আবার কৃত্রিমভাবে বাড়বেও না (বিরতি হিসেবে অটুট থাকবে)।
-            প্রাইভেসি রক্ষায় লিডারবোর্ডে অন্য সবার আসল নাম গোপন রাখা হয়।
+            ভুলে গেলে উপরের তারিখ তালিকা থেকে আগের ও পূর্বের দিনের আমলও যেকোনো
+            সময় আপডেট করা যায়। প্রাইভেসি রক্ষায় লিডারবোর্ডে অন্য সবার আসল নাম গোপন রাখা হয়।
           </p>
         </div>
       </div>

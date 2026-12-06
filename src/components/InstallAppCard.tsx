@@ -11,6 +11,8 @@ import {
 } from "@/lib/pwaInstall";
 import { ScoringGuideModal } from "@/components/ScoringGuideModal";
 import { DialogShell } from "@/components/ui";
+import { toBanglaNumber } from "@/lib/scoring";
+import { MAX_DAILY_POINTS } from "@/types/amal";
 
 const PLATFORM_GUIDE_COPY: Record<
   InstallPlatform,
@@ -114,7 +116,7 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard({
             </h2>
             <p className="mt-0.5 text-[12px] text-muted sm:text-[13px]">
               {isStandalone
-                ? "৪৫ পয়েন্টের হিসাব, ওজর ও কাজার নিয়মাবলি সহজে দেখে নিন"
+                ? `${toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্টের হিসাব, ওজর ও কাজার নিয়মাবলি সহজে দেখে নিন`
                 : supportsDirectInstallSurface
                   ? "পয়েন্টের হিসাব বুঝে নিন এবং ডিভাইসে অ্যাপ হিসেবে রাখুন"
                   : "পয়েন্টের হিসাব বুঝে নিন এবং দ্রুত অ্যাক্সেসের তথ্য দেখুন"}
@@ -129,7 +131,7 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard({
             className="button border-accent-line bg-accent-soft px-3 py-2 text-[13px] font-semibold text-accent hover:opacity-90"
           >
             <HelpCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            ৪৫ পয়েন্ট নিয়মাবলি দেখুন
+            {toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্ট নিয়মাবলি দেখুন
           </button>
 
           {!isStandalone &&

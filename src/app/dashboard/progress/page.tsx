@@ -398,7 +398,7 @@ export default function ProgressPage() {
 
   if (loading && !data) {
     return (
-      <div className="rf-page rf-today-scope min-h-dvh pb-24">
+      <div className="pb-2">
         <div className="mx-auto max-w-[640px] space-y-4 px-4 pt-5 lg:max-w-[1100px]">
           <div className="h-9 w-36 animate-pulse rounded-xl bg-[var(--surface)]" />
           <div className="h-12 animate-pulse rounded-full bg-[var(--surface)]" />
@@ -411,7 +411,7 @@ export default function ProgressPage() {
 
   if (loadError && !data) {
     return (
-      <div className="rf-page rf-today-scope flex min-h-dvh items-center justify-center px-4">
+      <div className="flex min-h-[60dvh] items-center justify-center px-4">
         <div className="pg-card max-w-md p-6 text-center">
           <p role="alert" className="text-[16px] font-semibold text-[var(--ink)]">
             {loadError}

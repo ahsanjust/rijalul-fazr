@@ -19,8 +19,10 @@ Rijalul-Fazr is designed around one primary habit-building goal: **helping membe
 
 ## Key Features
 
-- **45-Point Daily Muhasabah**: Track 5 daily prayers (Jamat / On-time / Qaza + Sunnah), Quran recitation, Hadith reading, Nafl prayers (Tahajjud, Ishraq, Duha, Awwabin, Tahiyyatul Wudu), and optional daily reflections.
-- **Fajr-to-Fajr Day Boundary**: Each Amal day runs from **Jashore Fajr start time** until right before the next day's Fajr. Once the next Fajr begins, the previous day's log locks automatically to preserve accountability.
+- **46-Point Daily Muhasabah**: Track 5 daily prayers (Jamat / On-time / Qaza + Sunnah, plus Witr `+1` in Isha waqt), Quran recitation, Hadith reading, Nafl prayers (Tahajjud, Ishraq, Duha, Awwabin, Tahiyyatul Wudu), and optional daily reflections.
+- **Fajr-to-Fajr Day Boundary & Editable Past Days**: Each Amal day runs from **Jashore Fajr start time** until right before the next day's Fajr. **Previous days (yesterday and earlier dates) remain permanently editable**—they are never locked or sealed after Fajr—so members who forget to log on time can always select an earlier date (via the 7-day strip, date picker, or Progress calendar heatmap) and update their prayers, Witr, extra amals, custom amals, or notes. Only future dates are disallowed.
+
+> **Developer & Agent Note (Important Policy):** Do **not** re-introduce a "sealed / read-only after Fajr" lock on past days. Both the UI (`/dashboard` and Progress heatmap) and `POST /api/prayer-logs` intentionally allow updating logs for today (`activeAmalDate`) as well as any past date (`>= 2020-01-01`). Future dates (`> activeAmalDate`) must remain rejected.
 - **Live Jashore Prayer Clock**: Real-time astronomical prayer schedule (Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha) calibrated for JUST Campus, Jashore with a live waqt countdown.
 - **Built-in Readers & Personal Amals**: Read Surah Yasin, Al-Waqiah, and Al-Mulk, morning/evening Adhkar sets, and manage personal custom amals with local backup/restore.
 - **Progress, Streaks & Leaderboard**: Track on-time/Jamat Fajr campaign streaks, monthly calendar heatmaps, 7-day score trends, category breakdowns, PDF weekly reports, and the privacy-masked community leaderboard.
@@ -29,16 +31,17 @@ Rijalul-Fazr is designed around one primary habit-building goal: **helping membe
 
 ---
 
-## Daily Scoring Rubric (45 Points)
+## Daily Scoring Rubric (46 Points)
 
 | Category | Breakdown | Max Points |
 | --- | --- | --- |
 | **Fajr** | Fard: Jamat (`15`) / On-time Solo (`10`) / Qaza (`5`) + Sunnah (`5`) | **20** |
-| **Dhuhr, Asr, Maghrib, Isha** | Per waqt — Fard: Jamat (`3`) / On-time Solo (`2`) / Qaza (`1`) + Sunnah (`2`) (`5 × 4`) | **20** |
+| **Dhuhr, Asr, Maghrib** | Per waqt — Fard: Jamat (`3`) / On-time Solo (`2`) / Qaza (`1`) + Sunnah (`2`) (`5 × 3`) | **15** |
+| **Isha (with Witr)** | Fard: Jamat (`3`) / On-time Solo (`2`) / Qaza (`1`) + Sunnah (`2`) + Witr (`1`) | **6** |
 | **Extra Amals** | Quran (`2`) + Hadith (`2`) + Nafl (`1`) | **5** |
-| **Total** | | **45** |
+| **Total** | | **46** |
 
-> **Note:** Female members earn full on-time Fard points (`15` for Fajr, `3` per other waqt) without needing Jamat. Shariah-excused (`ওজর`) waqts earn `15` (Fajr) and `3` (others) without Sunnah (`27/45`) and keep Fajr streaks paused.
+> **Note:** Female members earn full on-time Fard points (`15` for Fajr, `3` per other waqt) without needing Jamat. Shariah-excused (`ওজর`) waqts earn `15` (Fajr) and `3` (others) without Sunnah or Witr (`27/46`) and keep Fajr streaks paused.
 
 ---
 

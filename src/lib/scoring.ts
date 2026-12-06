@@ -2,10 +2,12 @@ import {
   EXTRA_AMAL_METADATA,
   EXTRA_AMALS_MAX_POINTS,
   FAJR_MAX_POINTS,
+  ISHA_MAX_POINTS,
   MAX_DAILY_POINTS,
   NAFL_SUBITEMS,
   OTHER_WAQT_MAX_POINTS,
   PRAYER_METADATA,
+  WITR_POINTS,
   createEmptyPrayerLog,
 } from "@/types/amal";
 import type {
@@ -143,16 +145,19 @@ export function getJamatField(prayer: PrayerName) {
 
 /**
  * Returns the maximum achievable daily points for a single waqt
- * (Fajr = 20, Dhuhr/Asr/Maghrib/Isha = 5 each).
+ * (Fajr = 20, Dhuhr/Asr/Maghrib = 5 each, Isha = 6 including Witr).
  */
 export function getWaqtMaxPoints(prayer: PrayerName): number {
-  return prayer === "fajr" ? FAJR_MAX_POINTS : OTHER_WAQT_MAX_POINTS;
+  if (prayer === "fajr") return FAJR_MAX_POINTS;
+  if (prayer === "isha") return ISHA_MAX_POINTS;
+  return OTHER_WAQT_MAX_POINTS;
 }
 
 /**
- * Computes points earned for a single waqt based on the Rijalul-Fazr 45-point scale:
+ * Computes points earned for a single waqt based on the Rijalul-Fazr 46-point scale:
  * - Fajr: Sunnah 5 + Fard (15 jamat / 10 solo / 7 late / 5 qaza / 15 excused) = max 20
- * - Others: Sunnah 2 + Fard (3 jamat / 2 solo / 2 late / 1 qaza / 3 excused) = max 5
+ * - Dhuhr/Asr/Maghrib: Sunnah 2 + Fard (3 jamat / 2 solo / 2 late / 1 qaza / 3 excused) = max 5
+ * - Isha: Sunnah 2 + Fard (3 jamat / 2 solo / 2 late / 1 qaza / 3 excused) + Witr 1 = max 6
  * Female members receive full ontime fard points without requiring congregation (jamat).
  */
 export function calculateWaqtPoints(
@@ -161,7 +166,11 @@ export function calculateWaqtPoints(
   gender: Gender = "male"
 ): number {
   const status = (log[getStatusField(prayer)] ?? "pending") as PrayerStatus;
-  if (!isPrayerDone(status)) return 0;
+  const witrPoints =
+    prayer === "isha" && Boolean(log.witr_done) && status !== "excused"
+      ? WITR_POINTS
+      : 0;
+  if (!isPrayerDone(status)) return witrPoints;
 
   const rule = prayer === "fajr" ? FAJR_POINTS_RULE : OTHER_WAQT_POINTS_RULE;
   const sunnah = Boolean(log[getSunnahField(prayer)]);
@@ -179,7 +188,7 @@ export function calculateWaqtPoints(
     fardPoints = rule.excused;
   }
 
-  return fardPoints + (sunnah ? rule.sunnah : 0);
+  return fardPoints + (sunnah ? rule.sunnah : 0) + witrPoints;
 }
 
 /**
@@ -222,7 +231,7 @@ export function calculateExtraAmalsPoints(log: Partial<DailyPrayerLog>): number 
 }
 
 /**
- * Computes combined 5-waqt prayer points (max 40: Fajr 20 + 4 other waqts * 5).
+ * Computes combined 5-waqt prayer points (max 41: Fajr 20 + Dhuhr/Asr/Maghrib 5*3 + Isha 6).
  */
 export function calculateSalahPoints(
   log: Partial<DailyPrayerLog>,
@@ -248,7 +257,7 @@ export function countCompletedWaqts(log: Partial<DailyPrayerLog>): number {
 }
 
 /**
- * Computes total daily campaign points out of 45 (40 for 5-waqt salah + 5 extra amals).
+ * Computes total daily campaign points out of 46 (41 for 5-waqt salah + Witr + 5 extra amals).
  */
 export function calculateDailyPoints(
   log: Partial<DailyPrayerLog>,
@@ -261,7 +270,7 @@ export function calculateDailyPoints(
 }
 
 /**
- * Converts a 0..45 point score into a 0..100 percentage.
+ * Converts a 0..46 point score into a 0..100 percentage.
  */
 export function pointsToPercent(points: number): number {
   return Math.min(
@@ -271,14 +280,18 @@ export function pointsToPercent(points: number): number {
 }
 
 /**
- * Returns true if the user recorded at least one waqt prayer or extra amal on the day.
+ * Returns true if the user recorded at least one waqt prayer, Witr, or extra amal on the day.
  */
 export function isDayLogged(log: Partial<DailyPrayerLog>): boolean {
-  return countCompletedWaqts(log) > 0 || calculateExtraAmalsPoints(log) > 0;
+  return (
+    countCompletedWaqts(log) > 0 ||
+    calculateExtraAmalsPoints(log) > 0 ||
+    (Boolean(log.witr_done) && log.isha_status !== "excused")
+  );
 }
 
 /**
- * Computes a 0-100 percentage score derived from the 45-point Rijalul-Fazr rubric.
+ * Computes a 0-100 percentage score derived from the 46-point Rijalul-Fazr rubric.
  */
 export function calculatePrayerScore(
   log: Partial<DailyPrayerLog>,
@@ -322,6 +335,9 @@ export function sanitizeWaqtInvariants(
       } else {
         next[sunnahField] = false;
         next[jamatField] = false;
+        if (meta.key === "isha") {
+          next.witr_done = false;
+        }
       }
     } else if (status !== "ontime") {
       next[jamatField] = false;

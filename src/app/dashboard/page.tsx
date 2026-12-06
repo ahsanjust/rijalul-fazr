@@ -603,6 +603,8 @@ export default function DashboardTodayPage() {
 
       flushPendingSave();
       setLoadError(null);
+      setExpandedWaqt(null);
+      prevPhaseRef.current = null;
       undoRef.current = null;
 
       const cached = getCache<DailyApiResponse>(`daily:${date}`)?.data;
@@ -647,11 +649,35 @@ export default function DashboardTodayPage() {
     [selectedDate, flushPendingSave]
   );
 
+  const urlDateAppliedRef = useRef(false);
+  useEffect(() => {
+    if (urlDateAppliedRef.current || typeof window === "undefined") return;
+    urlDateAppliedRef.current = true;
+    const paramDate = new URLSearchParams(window.location.search).get("date");
+    if (!paramDate || !/^\d{4}-\d{2}-\d{2}$/.test(paramDate)) return;
+    const maxDate = pickLaterDate(todayStr, getAmalDateString());
+    if (paramDate < "2020-01-01" || (maxDate && paramDate > maxDate)) return;
+    if (paramDate !== selectedDate) {
+      let cancelled = false;
+      queueMicrotask(() => {
+        if (!cancelled && aliveRef.current) handleSelectDate(paramDate);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [handleSelectDate, selectedDate, todayStr]);
+
   const handleChangeLog = useCallback(
     (updater: DailyLogUpdater) => {
       const base = latestLogRef.current;
-      if (!base.log_date) return;
-      if (todayStr && base.log_date !== todayStr) return;
+      if (!base.log_date || base.log_date < "2020-01-01") return;
+      const maxEditableDate = pickLaterDate(
+        todayStr,
+        newDayTarget ?? "",
+        getAmalDateString()
+      );
+      if (maxEditableDate && base.log_date > maxEditableDate) return;
 
       const updated = typeof updater === "function" ? updater(base) : updater;
       if (!updated.log_date) return;
@@ -694,7 +720,7 @@ export default function DashboardTodayPage() {
         flushPendingSave();
       }, SAVE_DEBOUNCE_MS);
     },
-    [flushPendingSave, gender, todayStr]
+    [flushPendingSave, gender, newDayTarget, todayStr]
   );
 
   const handleRetrySave = useCallback(() => {
@@ -708,13 +734,13 @@ export default function DashboardTodayPage() {
     void persistLog(current, userIdRef.current);
   }, [persistLog]);
 
-  // Derived phase, schedule, timeline & sealed state
+  // Derived phase, schedule, timeline & past-day state (past days remain editable)
   const { dateStr: dhakaCalendarDate, isFriday } = useMemo(
     () => getDhakaCalendarInfo(now),
     [now]
   );
   const effectiveAmalDate = selectedDate || todayStr || getAmalDateString(now);
-  const sealed = Boolean(
+  const isPastDay = Boolean(
     (todayStr && effectiveAmalDate < todayStr) ||
       (newDayTarget && effectiveAmalDate < newDayTarget)
   );
@@ -796,7 +822,7 @@ export default function DashboardTodayPage() {
 
     return WAQT_ORDER.map((prayer, idx) => {
       let timing: WaqtTiming;
-      if (sealed) {
+      if (isPastDay) {
         timing = "past";
       } else if (phaseState.phase === "duha") {
         timing = prayer === "fajr" ? "past" : "future";
@@ -820,27 +846,26 @@ export default function DashboardTodayPage() {
         startBn: ranges[prayer].start,
       };
     });
-  }, [amalSchedule, amalNextSchedule, gender, log, phaseState, schedule.fajr, sealed]);
+  }, [amalSchedule, amalNextSchedule, gender, isPastDay, log, phaseState, schedule.fajr]);
 
   // Set default expanded waqt once log & live clock are ready, and on phase changes
   useEffect(() => {
-    if (sealed || loading || !clockReady || !logMatchesSelection) return;
+    if (isPastDay || loading || !clockReady || !logMatchesSelection) return;
     if (prevPhaseRef.current === phaseState.phase) return;
     prevPhaseRef.current = phaseState.phase;
     setExpandedWaqt(getDefaultExpandedWaqt(phaseState.phase, waqtItems, gender));
-  }, [phaseState.phase, waqtItems, gender, sealed, loading, clockReady, logMatchesSelection]);
+  }, [phaseState.phase, waqtItems, gender, isPastDay, loading, clockReady, logMatchesSelection]);
 
   // Handlers
   const handlePatchWaqt = useCallback(
     (prayer: PrayerName, patch: Partial<DailyPrayerLog>) => {
-      if (sealed) return;
       handleChangeLog((prev) => ({ ...prev, ...patch }));
     },
-    [handleChangeLog, sealed]
+    [handleChangeLog]
   );
 
   const handleToggleFullDayExcused = useCallback(() => {
-    if (sealed || gender !== "female") return;
+    if (gender !== "female") return;
     handleChangeLog((prev) => {
       const allExcused = WAQT_ORDER.every(
         (prayer) => prev[getStatusField(prayer)] === "excused"
@@ -852,13 +877,15 @@ export default function DashboardTodayPage() {
         next[getSunnahField(prayer)] = false;
         next[getJamatField(prayer)] = false;
       }
+      if (nextStatus === "excused") {
+        next.witr_done = false;
+      }
       return next;
     });
-  }, [gender, handleChangeLog, sealed]);
+  }, [gender, handleChangeLog]);
 
   const handleQuickLog = useCallback(
     (prayer: PrayerName) => {
-      if (sealed) return;
       const base = latestLogRef.current;
       const sField = getStatusField(prayer);
       const sunField = getSunnahField(prayer);
@@ -870,6 +897,7 @@ export default function DashboardTodayPage() {
           [sField]: base[sField],
           [sunField]: base[sunField],
           [jamField]: base[jamField],
+          ...(prayer === "isha" ? { witr_done: base.witr_done } : {}),
         },
       };
 
@@ -883,16 +911,16 @@ export default function DashboardTodayPage() {
         points: getQuickLogPoints(prayer, gender),
       });
     },
-    [gender, handleChangeLog, sealed]
+    [gender, handleChangeLog]
   );
 
   const handleUndo = useCallback(() => {
     const snap = undoRef.current;
-    if (!snap || sealed) return;
+    if (!snap) return;
     undoRef.current = null;
     handleChangeLog((prev) => ({ ...prev, ...snap.prevPatch }));
     setToast(null);
-  }, [handleChangeLog, sealed]);
+  }, [handleChangeLog]);
 
   const handleJumpToWaqt = useCallback((prayer: PrayerName) => {
     waqtListRef.current?.focusRow(prayer);
@@ -1016,7 +1044,7 @@ export default function DashboardTodayPage() {
     );
   }
 
-  const showEndOfDay = !sealed && phaseState.phase === "isha";
+  const showEndOfDay = !isPastDay && phaseState.phase === "isha";
   const effectiveNaflDetails = log.nafl_details ?? {};
   const naflChecked = hasAnyNaflDone(log);
 
@@ -1024,9 +1052,12 @@ export default function DashboardTodayPage() {
     <>
       <TodayScreenView
         phase={phaseState.phase}
-        sealed={sealed}
+        sealed={false}
+        isPastDay={isPastDay}
+        onBackToToday={() => handleSelectDate(todayStr || getAmalDateString())}
         showEndOfDay={showEndOfDay}
         heading={{
+          titleBn: isPastDay ? bn.pastDay.desktopHeading : bn.sections.desktopHeading,
           dateBn: dateLabelBn,
           hijriBn: hijriLabelBn,
         }}
@@ -1141,10 +1172,10 @@ export default function DashboardTodayPage() {
               onOpenNotifications={() => setNotifOpen(true)}
             />
           ),
-          hero: sealed ? undefined : (
+          hero: isPastDay ? undefined : (
             <NowHero phase={phaseState} greetingBn={greetingBn} />
           ),
-          nowCard: sealed ? (
+          nowCard: isPastDay ? (
             <SealedSummaryCard
               dateLabelBn={dateLabelBn}
               timeline={timeline}

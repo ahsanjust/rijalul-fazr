@@ -25,12 +25,16 @@ export interface WaqtPointValues {
   fard: Record<FardStatus, number>;
   /** Extra points for the sunnah chip. */
   sunnah: number;
+  /** Extra points for the Witr chip (Isha only, 0 for other waqts). */
+  witr: number;
   /** Extra points when jamat is ticked on an on-time fard. 0 when there is no jamat chip (female). */
   jamatBonus: number;
-  /** Highest achievable points for this waqt (Fajr 20, others 5). */
+  /** Highest achievable points for this waqt (Fajr 20, Dhuhr/Asr/Maghrib 5, Isha 6). */
   max: number;
   /** Whether a jamat chip should be shown at all. */
   hasJamatChip: boolean;
+  /** Whether a Witr chip should be shown (Isha only). */
+  hasWitrChip: boolean;
 }
 
 function probe(
@@ -38,12 +42,14 @@ function probe(
   gender: Gender,
   status: PrayerStatus,
   sunnah = false,
-  jamat = false
+  jamat = false,
+  witr = false
 ): number {
   const log = {
     [getStatusField(prayer)]: status,
     [getSunnahField(prayer)]: sunnah,
     [getJamatField(prayer)]: jamat,
+    witr_done: witr,
   } as Partial<DailyPrayerLog>;
   return calculateWaqtPoints(prayer, log, gender);
 }
@@ -58,10 +64,14 @@ export function getWaqtPointValues(
 ): WaqtPointValues {
   const ontime = probe(prayer, gender, "ontime");
   const jamatChip = hasJamatChip(gender);
+  const witrChip = prayer === "isha";
   const jamatBonus = jamatChip
     ? probe(prayer, gender, "ontime", false, true) - ontime
     : 0;
   const sunnah = probe(prayer, gender, "ontime", true) - ontime;
+  const witr = witrChip
+    ? probe(prayer, gender, "ontime", false, false, true) - ontime
+    : 0;
   return {
     fard: {
       ontime,
@@ -70,9 +80,11 @@ export function getWaqtPointValues(
       excused: probe(prayer, gender, "excused"),
     },
     sunnah,
+    witr,
     jamatBonus,
-    max: probe(prayer, gender, "ontime", true, jamatChip),
+    max: probe(prayer, gender, "ontime", true, jamatChip, witrChip),
     hasJamatChip: jamatChip,
+    hasWitrChip: witrChip,
   };
 }
 
@@ -81,7 +93,7 @@ export function getQuickLogPoints(prayer: PrayerName, gender: Gender): number {
   return getWaqtPointValues(prayer, gender).max;
 }
 
-/** The log fields a quick log writes: on-time fard + sunnah (+ jamat when the member has that option). */
+/** The log fields a quick log writes: on-time fard + sunnah (+ jamat when available, + witr for Isha). */
 export function getQuickLogPatch(
   prayer: PrayerName,
   gender: Gender
@@ -90,6 +102,7 @@ export function getQuickLogPatch(
     [getStatusField(prayer)]: "ontime",
     [getSunnahField(prayer)]: true,
     [getJamatField(prayer)]: hasJamatChip(gender),
+    ...(prayer === "isha" ? { witr_done: true } : {}),
   } as Partial<DailyPrayerLog>;
 }
 
@@ -99,8 +112,8 @@ export type WaqtLogState = "none" | "partial" | "full";
  * none    nothing logged for this waqt
  * partial something is logged but there is still a chip left to tick
  * full    nothing more to prompt for. On-time needs sunnah (+ jamat when the
- *         member has that chip); late/qaza need sunnah; excused is complete as is
- *         (scoring clears jamat for excused, and sunnah stays optional).
+ *         member has that chip, + witr for Isha); late/qaza need sunnah (+ witr for Isha);
+ *         excused is complete as is (scoring clears jamat/sunnah/witr for excused).
  */
 export function getWaqtLogState(
   log: Partial<DailyPrayerLog>,
@@ -108,12 +121,17 @@ export function getWaqtLogState(
   gender: Gender
 ): WaqtLogState {
   const status = (log[getStatusField(prayer)] ?? "pending") as PrayerStatus;
-  if (!isPrayerDone(status)) return "none";
+  const witrOk = prayer !== "isha" || Boolean(log.witr_done);
+  if (!isPrayerDone(status)) {
+    return prayer === "isha" && Boolean(log.witr_done) ? "partial" : "none";
+  }
   if (status === "excused") return "full";
   const sunnah = Boolean(log[getSunnahField(prayer)]);
   const jamat = Boolean(log[getJamatField(prayer)]);
   if (status === "ontime") {
-    return sunnah && (jamat || !hasJamatChip(gender)) ? "full" : "partial";
+    return sunnah && witrOk && (jamat || !hasJamatChip(gender))
+      ? "full"
+      : "partial";
   }
-  return sunnah ? "full" : "partial";
+  return sunnah && witrOk ? "full" : "partial";
 }

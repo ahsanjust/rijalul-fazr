@@ -801,8 +801,8 @@ export async function downloadAdminMonthlyPdfReport(
 
   const colWidths = [56, 300, 80, 108, 118, 108, 128, 108, 98];
   const colHeaders = isBn
-    ? ["#", "নাম ও ইমেইল", "বিভাগ", "আজ", "মোট পয়েন্ট", "গড় (/৪৫)", "হিসাব / ৫/৫", "ফজর ধারা", "জামাত"]
-    : ["#", "Name & Email", "Gender", "Today", "Total Pts", "Avg (/45)", "Logs / 5/5", "Fajr Streak", "Jamat"];
+    ? ["#", "নাম ও ইমেইল", "বিভাগ", "আজ", "মোট পয়েন্ট", `গড় (/${fmtNum(MAX_DAILY_POINTS, lang)})`, "হিসাব / ৫/৫", "ফজর ধারা", "জামাত"]
+    : ["#", "Name & Email", "Gender", "Today", "Total Pts", `Avg (/${MAX_DAILY_POINTS})`, "Logs / 5/5", "Fajr Streak", "Jamat"];
   const headerH = 42;
   const rowH = 54;
 

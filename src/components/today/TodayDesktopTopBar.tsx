@@ -14,9 +14,9 @@ export interface TodayDesktopTopBarProps {
 }
 
 const DESKTOP_TABS = [
-  { href: "/dashboard", label: "আজ", active: true },
-  { href: "/dashboard/progress", label: "অগ্রগতি", active: false },
-  { href: "/dashboard/me", label: "আমি", active: false },
+  { href: "/dashboard", label: "আমল", active: true },
+  { href: "/dashboard/progress", label: "মুহাসাবা", active: false },
+  { href: "/dashboard/me", label: "প্রোফাইল", active: false },
 ];
 
 export function TodayDesktopTopBar({

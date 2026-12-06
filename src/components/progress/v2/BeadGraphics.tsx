@@ -11,19 +11,24 @@ import type { BeadState } from "@/lib/progressHelpers";
 export function BeadDefs({ id }: { id: string }) {
   return (
     <defs>
+      <radialGradient id={`${id}-full`} cx="0.34" cy="0.3" r="0.82" fx="0.3" fy="0.26">
+        <stop offset="0" style={{ stopColor: "var(--bead-full-hi)" }} />
+        <stop offset="0.38" style={{ stopColor: "var(--bead-full-mid)" }} />
+        <stop offset="1" style={{ stopColor: "var(--bead-full-lo)" }} />
+      </radialGradient>
       <radialGradient id={`${id}-fard`} cx="0.34" cy="0.3" r="0.82" fx="0.3" fy="0.26">
         <stop offset="0" style={{ stopColor: "var(--bead-hi)" }} />
         <stop offset="0.38" style={{ stopColor: "var(--bead-mid)" }} />
         <stop offset="1" style={{ stopColor: "var(--bead-lo)" }} />
       </radialGradient>
-      <radialGradient id={`${id}-amber`} cx="0.34" cy="0.3" r="0.82" fx="0.3" fy="0.26">
-        <stop offset="0" style={{ stopColor: "var(--bead-amber-hi)" }} />
-        <stop offset="0.4" style={{ stopColor: "var(--bead-amber-mid)" }} />
-        <stop offset="1" style={{ stopColor: "var(--bead-amber-lo)" }} />
+      <radialGradient id={`${id}-qaza`} cx="0.34" cy="0.3" r="0.82" fx="0.3" fy="0.26">
+        <stop offset="0" style={{ stopColor: "var(--bead-qaza-hi)" }} />
+        <stop offset="0.4" style={{ stopColor: "var(--bead-qaza-mid)" }} />
+        <stop offset="1" style={{ stopColor: "var(--bead-qaza-lo)" }} />
       </radialGradient>
       <radialGradient id={`${id}-glow`} cx="0.5" cy="0.5" r="0.5">
-        <stop offset="0.45" style={{ stopColor: "var(--gold-300)", stopOpacity: 0.5 }} />
-        <stop offset="1" style={{ stopColor: "var(--gold-300)", stopOpacity: 0 }} />
+        <stop offset="0.45" style={{ stopColor: "var(--bead-full-ring)", stopOpacity: 0.48 }} />
+        <stop offset="1" style={{ stopColor: "var(--bead-full-ring)", stopOpacity: 0 }} />
       </radialGradient>
       <linearGradient id={`${id}-tassel`} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" style={{ stopColor: "var(--gold-300)" }} />
@@ -58,7 +63,7 @@ export interface BeadProps {
 }
 
 export function Bead({ state, cx, cy, r = 12, defsId }: BeadProps) {
-  const fill = (k: "fard" | "amber") => `url(#${defsId}-${k})`;
+  const fill = (k: "full" | "fard" | "qaza") => `url(#${defsId}-${k})`;
 
   switch (state) {
     case "fard":
@@ -73,15 +78,15 @@ export function Bead({ state, cx, cy, r = 12, defsId }: BeadProps) {
       return (
         <g>
           <circle cx={cx} cy={cy} r={r * 1.55} fill={`url(#${defsId}-glow)`} />
-          <circle cx={cx} cy={cy} r={r} fill={fill("fard")} />
+          <circle cx={cx} cy={cy} r={r} fill={fill("full")} />
           <Gloss cx={cx} cy={cy} r={r} />
           <circle
             cx={cx}
             cy={cy}
             r={r - 1}
             fill="none"
-            style={{ stroke: "var(--gold-300)" }}
-            strokeWidth={2}
+            style={{ stroke: "var(--bead-full-ring)" }}
+            strokeWidth={1.75}
           />
         </g>
       );
@@ -89,9 +94,9 @@ export function Bead({ state, cx, cy, r = 12, defsId }: BeadProps) {
     case "qaza":
       return (
         <g>
-          <circle cx={cx} cy={cy} r={r} fill={fill("amber")} />
+          <circle cx={cx} cy={cy} r={r} fill={fill("qaza")} />
           <Gloss cx={cx} cy={cy} r={r} />
-          <circle cx={cx} cy={cy} r={r * 0.2} fill="#4a2a0b" opacity={0.85} />
+          <circle cx={cx} cy={cy} r={r * 0.16} fill="#5c190c" opacity={0.55} />
         </g>
       );
 
@@ -131,7 +136,7 @@ export function Bead({ state, cx, cy, r = 12, defsId }: BeadProps) {
             cx={cx}
             cy={cy}
             r={r - 0.75}
-            fill="rgba(255,255,255,0.06)"
+            fill="var(--bead-empty-fill)"
             stroke="rgba(255,255,255,0.9)"
             strokeWidth={1.5}
             strokeDasharray="3.2 3"
@@ -140,11 +145,31 @@ export function Bead({ state, cx, cy, r = 12, defsId }: BeadProps) {
       );
 
     case "future":
-      return <circle cx={cx} cy={cy} r={r} style={{ fill: "var(--pg-stone)" }} fillOpacity={0.2} />;
+      return (
+        <circle
+          cx={cx}
+          cy={cy}
+          r={r - 0.75}
+          fill="none"
+          style={{ stroke: "var(--bead-future-stroke)" }}
+          strokeWidth={1.25}
+        />
+      );
 
     case "none":
     default:
-      return <circle cx={cx} cy={cy} r={r} style={{ fill: "var(--pg-stone)" }} fillOpacity={0.35} />;
+      return (
+        <circle
+          cx={cx}
+          cy={cy}
+          r={r - 0.75}
+          style={{
+            fill: "var(--bead-empty-fill)",
+            stroke: "var(--bead-empty-stroke)",
+          }}
+          strokeWidth={1.5}
+        />
+      );
   }
 }
 

@@ -77,3 +77,49 @@ test("mobile layout prevents horizontal overflow on chart/calendar grids and roo
   const todayHeader = readProjectFile("src/components/today/TodayHeader.tsx");
   assert.match(todayHeader, /min-h-\[46px\] min-w-0 flex-col/);
 });
+
+test("past days remain editable across dashboard, progress heatmap, and README policy, and Isha includes Witr", () => {
+  const dashboard = readProjectFile("src/app/dashboard/page.tsx");
+  assert.doesNotMatch(dashboard, /base\.log_date !== todayStr/);
+  assert.match(dashboard, /sealed=\{false\}/);
+  assert.match(dashboard, /new URLSearchParams\(window\.location\.search\)\.get\("date"\)/);
+
+  const waqtRow = readProjectFile("src/components/today/WaqtRow.tsx");
+  assert.match(waqtRow, /witr_done/);
+  assert.match(waqtRow, /bn\.chip\.witr/);
+
+  const heatmap = readProjectFile("src/components/progress/v2/HeatmapCard.tsx");
+  assert.match(heatmap, /\/dashboard\?date=\$\{selectedDay\}/);
+
+  const readme = readProjectFile("README.md");
+  assert.match(readme, /permanently editable/i);
+  assert.match(readme, /46-Point/i);
+  assert.match(readme, /Witr/i);
+
+  // DashboardFrame already provides min-h-dvh and bottom-nav clearance; child views must not double-pad.
+  const profileView = readProjectFile("src/components/me/ProfileView.tsx");
+  assert.doesNotMatch(profileView, /min-h-dvh pb-24/);
+  const progressView = readProjectFile("src/components/progress/v2/ProgressScreenView.tsx");
+  assert.doesNotMatch(progressView, /min-h-dvh pb-24/);
+
+  // Fajr Mala grid exposes distinct light & dark theme tokens for Jamat, Ontime, Qaza, and Empty states.
+  const progressCss = readProjectFile("src/app/progress-tokens.css");
+  assert.match(progressCss, /--bead-full-mid:/);
+  assert.match(progressCss, /--bead-mid:/);
+  assert.match(progressCss, /--bead-qaza-mid:/);
+  assert.match(progressCss, /--bead-empty-stroke:/);
+
+  const malaHero = readProjectFile("src/components/progress/v2/MalaHero.tsx");
+  assert.match(malaHero, /bn\.hero\.miniLegend\.qaza/);
+
+  // Navigation uses distinct Rijalul-Fazr tab names (আমল · মুহাসাবা · প্রোফাইল) across mobile & desktop.
+  const bottomNav = readProjectFile("src/components/BottomNav.tsx");
+  assert.match(bottomNav, /label:\s*"আমল"/);
+  assert.match(bottomNav, /label:\s*"মুহাসাবা"/);
+  assert.match(bottomNav, /label:\s*"প্রোফাইল"/);
+
+  const desktopTopBar = readProjectFile("src/components/today/TodayDesktopTopBar.tsx");
+  assert.match(desktopTopBar, /label:\s*"আমল"/);
+  assert.match(desktopTopBar, /label:\s*"মুহাসাবা"/);
+  assert.match(desktopTopBar, /label:\s*"প্রোফাইল"/);
+});

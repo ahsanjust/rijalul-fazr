@@ -194,13 +194,13 @@ async function HomeContent() {
               মাত্র কয়েক ট্যাপেই গুছিয়ে রাখুন—বছরের প্রতিটি দিন।
             </p>
 
-            {/* 45-Point Balance Pills */}
+            {/* 46-Point Balance Pills */}
             <div className="mt-5 flex flex-wrap gap-2 text-[13px] font-semibold">
               <span className="rounded-xl border border-[color:var(--line)] bg-[var(--surface)] px-3 py-1.5 text-[color:var(--ink)]">
                 ফজর: {toBanglaNumber(20)} পয়েন্ট
               </span>
               <span className="rounded-xl border border-[color:var(--line)] bg-[var(--surface)] px-3 py-1.5 text-[color:var(--ink)]">
-                যোহর–এশা: {toBanglaNumber(20)} পয়েন্ট
+                যোহর–এশা (বিতরসহ): {toBanglaNumber(21)} পয়েন্ট
               </span>
               <span className="rounded-xl border border-[color:var(--line)] bg-[var(--surface)] px-3 py-1.5 text-[color:var(--ink)]">
                 কুরআন, হাদীস ও নফল: {toBanglaNumber(5)} পয়েন্ট
@@ -273,7 +273,7 @@ async function HomeContent() {
               একটি দিন
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-[32px]">
-              ৫ ওয়াক্ত, {toBanglaNumber(45)} পয়েন্ট, একটি শান্ত অভ্যাস।
+              ৫ ওয়াক্ত, {toBanglaNumber(46)} পয়েন্ট, একটি শান্ত অভ্যাস।
             </h2>
             <p className="mt-2.5 text-base leading-relaxed text-[color:var(--ink-muted)]">
               তাড়াহুড়ো নয়—দিন শেষে বা প্রতি ওয়াক্তের পর নিজের আমলটুকু আন্তরিকতার সাথে চিহ্নিত করে রাখুন।
@@ -327,18 +327,18 @@ async function HomeContent() {
             })}
           </div>
 
-          {/* 45-Point Rationale + Reflection Photo */}
+          {/* 46-Point Rationale + Reflection Photo */}
           <div className="mt-8 grid items-center gap-6 rounded-[24px] border border-[color:var(--line)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)] md:grid-cols-12 md:p-8">
             <div className="md:col-span-7">
               <p className="text-[12px] font-bold tracking-[0.06em] text-[color:var(--brand)]">
                 আমলের কাঠামো ও সহায়তা
               </p>
               <h3 className="mt-1 font-display text-xl font-bold sm:text-2xl">
-                ফজরকে ভিত্তি ধরে সাজানো {toBanglaNumber(45)} পয়েন্টের সহজ হিসাব
+                ফজরকে ভিত্তি ধরে সাজানো {toBanglaNumber(46)} পয়েন্টের সহজ হিসাব
               </h3>
               <p className="mt-3 text-base leading-8 text-[color:var(--ink-muted)]">
-                ফজর সর্বোচ্চ {toBanglaNumber(20)} পয়েন্ট, যোহর থেকে এশা প্রতিটি{" "}
-                {toBanglaNumber(5)} পয়েন্ট এবং কুরআন, হাদীস ও নফল {toBanglaNumber(5)}{" "}
+                ফজর সর্বোচ্চ {toBanglaNumber(20)} পয়েন্ট, যোহর–মাগরিব প্রতিটি{" "}
+                {toBanglaNumber(5)} পয়েন্ট, এশা বিতরসহ {toBanglaNumber(6)} পয়েন্ট এবং কুরআন, হাদীস ও নফল {toBanglaNumber(5)}{" "}
                 পয়েন্ট। জামাত ছাড়াও বোনদের জন্য ফরজ+সুন্নতেই পূর্ণ পয়েন্ট এবং ওজর ও
                 কাজার আলাদা সম্মানজনক হিসাব রয়েছে।
               </p>

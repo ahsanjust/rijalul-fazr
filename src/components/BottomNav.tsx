@@ -4,15 +4,15 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, CircleHelp, MoonStar, UserRound } from "lucide-react";
+import { BarChart3, CircleHelp, Sunrise, UserRound } from "lucide-react";
 import { NotificationBell } from "@/components/NotificationBell";
 import { ScoringGuideModal } from "@/components/ScoringGuideModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "আজ", icon: MoonStar },
-  { href: "/dashboard/progress", label: "অগ্রগতি", icon: BarChart3 },
-  { href: "/dashboard/me", label: "আমি", icon: UserRound },
+  { href: "/dashboard", label: "আমল", icon: Sunrise },
+  { href: "/dashboard/progress", label: "মুহাসাবা", icon: BarChart3 },
+  { href: "/dashboard/me", label: "প্রোফাইল", icon: UserRound },
 ];
 
 let dashboardShellsWarmed = false;
@@ -208,7 +208,7 @@ export function BottomNav({ embedded = false }: { embedded?: boolean }) {
               }`}
             >
               <Icon
-                className="h-4.5 w-4.5"
+                className={`h-4.5 w-4.5 ${isActive ? "text-[var(--brand)]" : ""}`}
                 strokeWidth={isActive ? 2.2 : 1.8}
                 aria-hidden="true"
               />

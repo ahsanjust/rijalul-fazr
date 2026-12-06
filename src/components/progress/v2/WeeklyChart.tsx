@@ -226,7 +226,7 @@ export function WeeklyChart({
           aria-hidden="true"
           className="flex h-[200px] shrink-0 flex-col justify-between py-0.5 text-right text-[14px] text-[var(--ink-muted)] pg-num"
         >
-          <span>{fmt.num(45)}</span>
+          <span>{fmt.num(46)}</span>
           <span>{fmt.num(30)}</span>
           <span>{fmt.num(15)}</span>
           <span>{fmt.num(0)}</span>
@@ -234,7 +234,7 @@ export function WeeklyChart({
 
         {/* Bars / Scrubbing plot */}
         <div className="relative min-w-0 flex-1">
-          {/* Dashed guide lines at 15, 30, 45 */}
+          {/* Dashed guide lines at 15, 30, 46 */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-[200px]"
@@ -279,7 +279,7 @@ export function WeeklyChart({
           >
             {series.map((d, idx) => {
               const isSel = selected?.date === d.date;
-              const hTotal = Math.min(100, (d.total / 45) * 100);
+              const hTotal = Math.min(100, (d.total / 46) * 100);
               const fajrPct = d.total > 0 ? (d.fajr / d.total) * 100 : 0;
               const fourPct = d.total > 0 ? (d.four / d.total) * 100 : 0;
               const extraPct = d.total > 0 ? (d.extra / d.total) * 100 : 0;

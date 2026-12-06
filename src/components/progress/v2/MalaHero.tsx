@@ -314,7 +314,7 @@ export function MalaHero({
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-[var(--pg-hero-text-soft)]">
         <span className="inline-flex items-center gap-1.5">
           <span
-            className="inline-block size-3 rounded-full border-2 border-[var(--gold-300)] bg-[var(--bead-mid)]"
+            className="inline-block size-3 rounded-full border border-[var(--bead-full-ring)] bg-[var(--bead-full-mid)] shadow-[0_0_6px_var(--bead-full-mid)]"
             aria-hidden="true"
           />
           {bn.hero.miniLegend.full}
@@ -328,7 +328,14 @@ export function MalaHero({
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span
-            className="inline-block size-3 rounded-full bg-[var(--pg-stone)] opacity-45"
+            className="inline-block size-3 rounded-full bg-[var(--bead-qaza-mid)]"
+            aria-hidden="true"
+          />
+          {bn.hero.miniLegend.qaza}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="inline-block size-3 rounded-full border-[1.5px] border-[var(--bead-empty-stroke)] bg-[var(--bead-empty-fill)]"
             aria-hidden="true"
           />
           {bn.hero.miniLegend.open}

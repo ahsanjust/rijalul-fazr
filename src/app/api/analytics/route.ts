@@ -30,6 +30,7 @@ import {
   PRAYER_METADATA,
   PrayerName,
   PrayerStatus,
+  SALAH_MAX_POINTS,
   WaqtProgressStat,
 } from "@/types/amal";
 
@@ -111,9 +112,9 @@ export async function GET(request: NextRequest) {
     {
       key: "salah",
       labelBn: "৫ ওয়াক্ত নামাজ",
-      subtitleBn: "মোট ৪০ পয়েন্টের মধ্যে",
+      subtitleBn: "মোট ৪১ পয়েন্টের মধ্যে",
       averagePoints: 0,
-      maxPoints: 40,
+      maxPoints: SALAH_MAX_POINTS,
       completedDays: 0,
       totalDays: 0,
       percent: 0,
@@ -357,12 +358,15 @@ export async function GET(request: NextRequest) {
     {
       key: "salah",
       labelBn: "৫ ওয়াক্ত নামাজ",
-      subtitleBn: "গড় পয়েন্ট (সর্বোচ্চ ৪০)",
+      subtitleBn: "গড় পয়েন্ট (সর্বোচ্চ ৪১)",
       averagePoints: avgSalahPoints,
-      maxPoints: 40,
+      maxPoints: SALAH_MAX_POINTS,
       completedDays: fullDaysCount,
       totalDays: loggedDaysCount,
-      percent: loggedDaysCount > 0 ? Math.round((avgSalahPoints / 40) * 100) : 0,
+      percent:
+        loggedDaysCount > 0
+          ? Math.round((avgSalahPoints / SALAH_MAX_POINTS) * 100)
+          : 0,
     },
     {
       key: "fajr",

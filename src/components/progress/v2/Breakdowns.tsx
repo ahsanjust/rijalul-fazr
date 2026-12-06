@@ -155,10 +155,10 @@ export function CategoryBreakdown({
     }
 
     const fajrPossible = Math.max(1, loggedDays * 20);
-    const fourPossible = Math.max(1, loggedDays * 20);
+    const fourPossible = Math.max(1, loggedDays * 21);
     const extraPossible = Math.max(1, loggedDays * 5);
     const totalEarned = fajrEarned + fourEarned + extraEarned;
-    const totalPossible = Math.max(1, loggedDays * 45);
+    const totalPossible = Math.max(1, loggedDays * 46);
 
     return {
       items: [
@@ -172,7 +172,7 @@ export function CategoryBreakdown({
         {
           label: bn.heatmap.categoryLabels.four,
           earned: fourEarned,
-          possible: loggedDays * 20,
+          possible: loggedDays * 21,
           pct: loggedDays > 0 ? Math.round((fourEarned / fourPossible) * 100) : 0,
           color: "var(--cat-four)",
         },
@@ -185,7 +185,7 @@ export function CategoryBreakdown({
         },
       ],
       totalEarned,
-      totalPossible: loggedDays * 45,
+      totalPossible: loggedDays * 46,
       totalPct: loggedDays > 0 ? Math.round((totalEarned / totalPossible) * 100) : 0,
     };
   }, [days, dayDetails, loggedDays]);

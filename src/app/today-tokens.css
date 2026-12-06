@@ -1350,21 +1350,22 @@ body:has(.rf-sheet[open]) {
     0 0 0 4px var(--brand);
 }
 
-/* ───────────────────────────── Sealed + campaign ────────────────────────── */
+/* ───────────────────────────── Past day + campaign ──────────────────────── */
 .rf-sealed {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 10px 12px;
   min-height: 48px;
-  padding: 8px 14px;
-  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--gold) 12%, var(--surface));
+  background: var(--brand-tint);
   color: var(--ink);
 }
-.rf-sealed svg {
+.rf-sealed > svg {
   flex: none;
-  color: var(--gold);
+  color: var(--brand);
 }
 .rf-sealed-title {
   margin: 0;

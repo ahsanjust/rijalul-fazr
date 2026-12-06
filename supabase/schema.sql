@@ -53,7 +53,7 @@ create table if not exists public.prayer_logs (
   nafl_details jsonb not null default '{}'::jsonb,
   witr_done boolean not null default false,
 
-  daily_points integer not null default 0 check (daily_points >= 0 and daily_points <= 45),
+  daily_points integer not null default 0 check (daily_points >= 0 and daily_points <= 46),
   daily_score integer not null default 0 check (daily_score >= 0 and daily_score <= 100),
   note text not null default '',
   created_at timestamptz not null default now(),
@@ -62,14 +62,48 @@ create table if not exists public.prayer_logs (
   unique (user_id, log_date)
 );
 
--- Safe migration if prayer_logs table already existed before 45-point scoring & extra amals
+-- Safe migration if prayer_logs table already existed before 46-point scoring (with Witr) & extra amals
 alter table public.prayer_logs
   add column if not exists quran_recitation boolean not null default false,
   add column if not exists hadith_reading boolean not null default false,
   add column if not exists nafl_prayer boolean not null default false,
   add column if not exists nafl_details jsonb not null default '{}'::jsonb,
   add column if not exists witr_done boolean not null default false,
-  add column if not exists daily_points integer not null default 0 check (daily_points >= 0 and daily_points <= 45);
+  add column if not exists daily_points integer not null default 0;
+
+-- Upgrade daily_points check constraint from 0..45 to 0..46 (idempotent)
+do $$
+declare
+  constraint_name text;
+begin
+  select c.conname into constraint_name
+  from pg_constraint c
+  join pg_class t on t.oid = c.conrelid
+  join pg_namespace n on n.oid = t.relnamespace
+  where n.nspname = 'public'
+    and t.relname = 'prayer_logs'
+    and c.contype = 'c'
+    and pg_get_constraintdef(c.oid) like '%daily_points%'
+    and pg_get_constraintdef(c.oid) not like '%46%';
+
+  if constraint_name is not null then
+    execute format('alter table public.prayer_logs drop constraint %I', constraint_name);
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint c
+    join pg_class t on t.oid = c.conrelid
+    join pg_namespace n on n.oid = t.relnamespace
+    where n.nspname = 'public'
+      and t.relname = 'prayer_logs'
+      and c.contype = 'c'
+      and pg_get_constraintdef(c.oid) like '%daily_points%'
+      and pg_get_constraintdef(c.oid) like '%46%'
+  ) then
+    alter table public.prayer_logs
+      add constraint prayer_logs_daily_points_check check (daily_points >= 0 and daily_points <= 46);
+  end if;
+end $$;
 
 create index if not exists idx_prayer_logs_user_date
   on public.prayer_logs (user_id, log_date desc);

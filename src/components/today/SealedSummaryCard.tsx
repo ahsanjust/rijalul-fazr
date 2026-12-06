@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock } from "lucide-react";
+import { PencilLine } from "lucide-react";
 import { MAX_DAILY_POINTS, type PrayerName, type PrayerStatus } from "@/types/amal";
 import type { DayTimeline } from "@/lib/prayerPhase";
 import type { WaqtLogState } from "@/lib/todayPoints";
@@ -30,7 +30,7 @@ export function SealedSummaryCard({
 
   return (
     <section
-      aria-label={`${dateLabelBn} · ${bn.sealed.bannerTitle}`}
+      aria-label={`${dateLabelBn} · ${bn.pastDay.badge}`}
       className="rf-card px-4 pt-5 pb-4"
     >
       <span className="rf-card-horizon" aria-hidden="true" />
@@ -39,9 +39,9 @@ export function SealedSummaryCard({
         <span className="text-[16px] font-semibold text-[var(--ink)]">
           {dateLabelBn}
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--gold)_14%,transparent)] px-3 py-1 text-[13px] font-semibold text-[var(--gold)]">
-          <Lock className="size-3.5" aria-hidden="true" />
-          সীলকৃত
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-tint)] px-3 py-1 text-[13px] font-semibold text-[var(--brand)]">
+          <PencilLine className="size-3.5" aria-hidden="true" />
+          {bn.pastDay.badge}
         </span>
       </div>
 

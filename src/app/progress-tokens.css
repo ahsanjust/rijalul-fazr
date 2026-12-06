@@ -30,7 +30,7 @@
   --cat-four: #4f9e7e;
   --cat-extra: #b8893a;
 
-  /* Heatmap ramp, 5 levels (0 = no log, 1–11, 12–22, 23–33, 34–45) */
+  /* Heatmap ramp, 5 levels (0 = no log, 1–11, 12–22, 23–33, 34–46) */
   --hm-0: #e9e4d8;
   --hm-1: #cfe6da;
   --hm-2: #9fcfb6;
@@ -42,13 +42,23 @@
   --hm-fg-3: #14201b;
   --hm-fg-4: #ffffff;
 
-  /* Bead palette (fixed: the hero does not change with the theme) */
-  --bead-hi: #d3f1e3;
-  --bead-mid: #4f9e7e;
-  --bead-lo: #0b3b2a;
-  --bead-amber-hi: #f6cfa0;
-  --bead-amber-mid: #d49a5a;
-  --bead-amber-lo: #8a5522;
+  /* Bead palette (light theme · 4 distinct states: Jamat Gold, Ontime Mint-Emerald, Qaza Coral, Empty) */
+  --bead-full-hi: #fff3b0;
+  --bead-full-mid: #eab308;
+  --bead-full-lo: #92400e;
+  --bead-full-ring: #fef08a;
+
+  --bead-hi: #d1fae5;
+  --bead-mid: #34d399;
+  --bead-lo: #047857;
+
+  --bead-qaza-hi: #ffd7cc;
+  --bead-qaza-mid: #f06a4b;
+  --bead-qaza-lo: #9c2f18;
+
+  --bead-empty-fill: rgba(255, 255, 255, 0.04);
+  --bead-empty-stroke: rgba(255, 255, 255, 0.38);
+  --bead-future-stroke: rgba(255, 255, 255, 0.18);
   --pg-stone: #d9d2c3;
 
   /* Hero text */
@@ -69,6 +79,27 @@
 
 /* ───────────────────────── Added colour tokens · dark ────────────────────────── */
 html[data-theme="dark"] {
+  /* Hero & beads tuned for dark mode */
+  --hero-900: #0a2e22;
+  --hero-700: #134736;
+
+  --bead-full-hi: #fef9c3;
+  --bead-full-mid: #facc15;
+  --bead-full-lo: #a16207;
+  --bead-full-ring: #fde047;
+
+  --bead-hi: #d1fae5;
+  --bead-mid: #45dfa4;
+  --bead-lo: #059669;
+
+  --bead-qaza-hi: #ffe0d6;
+  --bead-qaza-mid: #fb8569;
+  --bead-qaza-lo: #b33b22;
+
+  --bead-empty-fill: rgba(234, 241, 236, 0.03);
+  --bead-empty-stroke: rgba(234, 241, 236, 0.34);
+  --bead-future-stroke: rgba(234, 241, 236, 0.16);
+
   /* Dark surfaces need lighter category greens to keep ≥3:1 for meters and bars */
   --cat-fajr: #52c89b; /* 7.9:1 on dark surface */
   --cat-four: #3f9a76; /* 4.8:1 */

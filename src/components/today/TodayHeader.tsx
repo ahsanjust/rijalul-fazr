@@ -59,7 +59,7 @@ export const TodayHeader = memo(function TodayHeader({
           <span className="truncate">
             {firstName
               ? `আসসালামু আলাইকুম, ${firstName}`
-              : "৫ ওয়াক্ত · ৪৫ পয়েন্ট"}
+              : `৫ ওয়াক্ত · ${toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্ট`}
           </span>
         </p>
 
@@ -99,7 +99,7 @@ export const TodayHeader = memo(function TodayHeader({
           <button
             type="button"
             onClick={() => setGuideOpen(true)}
-            aria-label="৪৫ পয়েন্ট নিয়মাবলি"
+            aria-label={`${toBanglaNumber(MAX_DAILY_POINTS)} পয়েন্ট নিয়মাবলি`}
             className="action-pill min-h-9 px-2.5 py-1 text-[12px]"
           >
             <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />

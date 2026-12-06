@@ -109,6 +109,7 @@ export const bn = {
   chip: {
     fard: (points: number) => `ফরজ +${num(points)}`,
     sunnah: (points: number) => `সুন্নত +${num(points)}`,
+    witr: (points: number) => `বিতর +${num(points)}`,
     jamat: (points: number) => `জামাত +${num(points)}`,
     jamatOption: (points: number) => `জামাতে +${num(points)}`,
     ontimeOption: (points: number) => `সময়মতো +${num(points)}`,
@@ -120,6 +121,7 @@ export const bn = {
     /** 320px screens drop the points suffix; the points move into aria-label. */
     fardShort: "ফরজ",
     sunnahShort: "সুন্নত",
+    witrShort: "বিতর",
     jamatShort: "জামাতে",
     ontimeShort: "সময়মতো",
     qazaShort: "কাজা",
@@ -169,6 +171,15 @@ export const bn = {
     duaBangla: "হে আল্লাহ, আমাদের নামাজগুলো কবুল করুন",
   },
 
+  pastDay: {
+    badge: "পূর্বের দিন",
+    bannerTitle: "পূর্বের দিনের আমল আপডেট করছেন",
+    bannerCaption: "ভুলে যাওয়া নামাজ, অন্যান্য আমল বা নোট এখানে যোগ ও পরিবর্তন করতে পারবেন।",
+    backToToday: "আজকে ফিরুন",
+    desktopHeading: "পূর্বের দিনের আমল",
+    summaryPoints: (points: number, max: number) => `${num(points)}/${num(max)} পয়েন্ট`,
+  },
+
   sealed: {
     bannerTitle: "এই দিনের খাতা সীলকৃত",
     bannerCaption: "পরবর্তী ফজরের পর আর পরিবর্তন করা যায় না",
@@ -177,7 +188,7 @@ export const bn = {
   },
 
   newDay: {
-    toast: "নতুন দিন শুরু হয়েছে। গতকালের খাতা সীলকৃত।",
+    toast: "নতুন দিন শুরু হয়েছে (ফজর)।",
     button: "আজকের আমল দেখুন",
   },
 
