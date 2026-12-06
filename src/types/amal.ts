@@ -262,7 +262,7 @@ export const PRAYER_METADATA: PrayerMeta[] = [
     labelBn: "এশা",
     fardRakatBn: "৪ রাকাত ফরজ",
     timeHintBn: "রাত",
-    sunnahHintBn: "২ রাকাত সুন্নত + ৩ রাকাত বিতর",
+    sunnahHintBn: "২ রাকাত সুন্নাতে মুয়াক্কাদা (ফরজের পর)",
   },
 ];
 

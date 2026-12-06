@@ -712,7 +712,7 @@ export const PrayerCardList = memo(function PrayerCardList({
                                 <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
                               </span>
                               <span className="text-[15px] font-medium text-text">
-                                বিতর (ওয়াজিব) ৩ রাকাত
+                                বিতর নামাজ
                               </span>
                               <span className="ml-auto text-[13px] text-text-3">
                                 এশার পর বা শেষ রাতে
