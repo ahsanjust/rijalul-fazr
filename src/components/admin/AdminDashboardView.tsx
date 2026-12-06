@@ -23,7 +23,12 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { invalidatePrefix } from "@/lib/clientCache";
 import { clearOfflineDailySnapshots } from "@/lib/offlineSnapshot";
-import { downloadAdminMonthlyPdfReport } from "@/lib/pdfReport";
+import {
+  downloadAdminMonthlyPdfReport,
+  getSavedReportLanguage,
+  saveReportLanguage,
+  type ReportLanguage,
+} from "@/lib/pdfReport";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   AdminCampaignAndNotifications,
@@ -76,7 +81,15 @@ export function AdminDashboardView() {
   const [month, setMonth] = useState("");
   const [showAllOutreach, setShowAllOutreach] = useState(false);
   const [prefillNotif, setPrefillNotif] = useState<PrefillAdminNotification | null>(null);
+  const [reportLang, setReportLang] = useState<ReportLanguage>("bn");
   const outreachNonceRef = useRef(0);
+
+  useEffect(() => {
+    const saved = getSavedReportLanguage();
+    if (saved !== "bn") {
+      queueMicrotask(() => setReportLang(saved));
+    }
+  }, []);
 
   const handleQuickOutreach = useCallback((user: AdminUserStat) => {
     outreachNonceRef.current += 1;
@@ -246,7 +259,9 @@ export function AdminDashboardView() {
     if (!data || filteredUsers.length === 0 || exportingPdf) return;
     setExportingPdf(true);
     try {
-      await downloadAdminMonthlyPdfReport(data, filteredUsers);
+      await downloadAdminMonthlyPdfReport(data, filteredUsers, {
+        lang: reportLang,
+      });
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : "পিডিএফ রিপোর্ট তৈরি করা যায়নি।"
@@ -318,15 +333,41 @@ export function AdminDashboardView() {
                 রিফ্রেশ
               </button>
               {data && data.users.length > 0 && (
-                <button
-                  type="button"
-                  disabled={exportingPdf}
-                  onClick={() => void handleExportPdf()}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[color:var(--line-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[color:var(--ink)] transition-colors hover:border-[var(--brand)] disabled:opacity-50 sm:text-sm"
-                >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  {exportingPdf ? "পিডিএফ তৈরি হচ্ছে..." : "পিডিএফ রিপোর্ট"}
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <div
+                    role="group"
+                    aria-label="পিডিএফ রিপোর্টের ভাষা"
+                    className="inline-flex rounded-full border border-[color:var(--line)] bg-[var(--surface)] p-0.5"
+                  >
+                    {(["bn", "en"] as const).map((code) => (
+                      <button
+                        key={code}
+                        type="button"
+                        aria-pressed={reportLang === code}
+                        onClick={() => {
+                          setReportLang(code);
+                          saveReportLanguage(code);
+                        }}
+                        className={`min-h-8 rounded-full px-2.5 text-xs font-semibold transition-colors ${
+                          reportLang === code
+                            ? "bg-[var(--brand)] text-[var(--on-brand)]"
+                            : "text-[color:var(--ink-muted)] hover:text-[color:var(--ink)]"
+                        }`}
+                      >
+                        {code === "bn" ? "বাংলা" : "EN"}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={exportingPdf}
+                    onClick={() => void handleExportPdf()}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[color:var(--line-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[color:var(--ink)] transition-colors hover:border-[var(--brand)] disabled:opacity-50 sm:text-sm"
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    {exportingPdf ? "পিডিএফ তৈরি হচ্ছে..." : "পিডিএফ রিপোর্ট"}
+                  </button>
+                </div>
               )}
               <div
                 className="ml-auto flex items-center rounded-full border border-[color:var(--line)] bg-[var(--surface)] p-0.5"

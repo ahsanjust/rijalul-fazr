@@ -48,3 +48,13 @@ test("hero mosque image stays lightweight (< 1.2 MB) with valid PNG signature", 
   assert.equal(bytes[3], 0x47);
   assert.ok(bytes.length < 1_200_000, `Expected PNG < 1.2 MB, got ${bytes.length} bytes`);
 });
+
+test("service worker excludes downloads and assetlinks while proxy preserves apk query param", () => {
+  const sw = readProjectFile("public/sw.js");
+  assert.match(sw, /"\/downloads\/"/);
+  assert.match(sw, /"\/\.well-known\/"/);
+
+  const proxy = readProjectFile("src/proxy.ts");
+  assert.match(proxy, /request\.nextUrl\.search/);
+  assert.match(proxy, /searchParams\.get\("apk"\)/);
+});

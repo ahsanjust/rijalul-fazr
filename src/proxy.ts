@@ -25,7 +25,8 @@ export async function proxy(request: NextRequest) {
     if (pathname.startsWith("/dashboard") || pathname.startsWith("/admin")) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/login";
-      loginUrl.searchParams.set("next", pathname);
+      loginUrl.search = "";
+      loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
       return NextResponse.redirect(loginUrl);
     }
     return NextResponse.next({ request });
@@ -58,7 +59,8 @@ export async function proxy(request: NextRequest) {
   if (!user && (pathname.startsWith("/dashboard") || pathname.startsWith("/admin"))) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
-    loginUrl.searchParams.set("next", pathname);
+    loginUrl.search = "";
+    loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -69,11 +71,13 @@ export async function proxy(request: NextRequest) {
       .eq("id", user.id)
       .maybeSingle();
 
+    const apkVersion = request.nextUrl.searchParams.get("apk");
     const isAdmin = profile?.role === "admin";
     if (isAdmin) {
       const adminUrl = request.nextUrl.clone();
       adminUrl.pathname = "/admin";
       adminUrl.search = "";
+      if (apkVersion) adminUrl.searchParams.set("apk", apkVersion);
       return NextResponse.redirect(adminUrl);
     }
 
@@ -81,6 +85,7 @@ export async function proxy(request: NextRequest) {
       const dashUrl = request.nextUrl.clone();
       dashUrl.pathname = "/dashboard";
       dashUrl.search = "";
+      if (apkVersion) dashUrl.searchParams.set("apk", apkVersion);
       return NextResponse.redirect(dashUrl);
     }
   }

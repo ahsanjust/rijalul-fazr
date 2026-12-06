@@ -13,7 +13,14 @@ const DASHBOARD_ROUTES = [
 ];
 
 // Strictly network-only paths: no caching, no offline HTML substitution.
-const NETWORK_ONLY_PREFIXES = ["/api/", "/auth/", "/login", "/admin"];
+const NETWORK_ONLY_PREFIXES = [
+  "/api/",
+  "/auth/",
+  "/login",
+  "/admin",
+  "/downloads/",
+  "/.well-known/",
+];
 
 // Immutable / static assets served cache-first.
 const STATIC_ASSET_PREFIXES = [

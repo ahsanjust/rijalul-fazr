@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, Loader2, Share2 } from "lucide-react";
 import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
 import { bn } from "@/lib/i18n/progressBn";
+import {
+  getSavedReportLanguage,
+  saveReportLanguage,
+  type ReportLanguage,
+} from "@/lib/pdfReport";
 
 export interface ReportCardProps {
   analytics: AnalyticsApiResponse;
@@ -19,16 +24,29 @@ export function ReportCard({
   const [status, setStatus] = useState<
     "idle" | "generating" | "success" | "error"
   >("idle");
+  const [reportLang, setReportLang] = useState<ReportLanguage>("bn");
   const [canShare] = useState(() =>
     typeof navigator !== "undefined" && typeof navigator.canShare === "function"
   );
+
+  useEffect(() => {
+    const saved = getSavedReportLanguage();
+    if (saved !== "bn") {
+      queueMicrotask(() => setReportLang(saved));
+    }
+  }, []);
+
+  const handleLangChange = (next: ReportLanguage) => {
+    setReportLang(next);
+    saveReportLanguage(next);
+  };
 
   const handleDownload = async (share = false) => {
     if (!hasRecentLogs || status === "generating") return;
     setStatus("generating");
     try {
       const { downloadUserMonthlyPdfReport } = await import("@/lib/pdfReport");
-      await downloadUserMonthlyPdfReport(analytics, {});
+      await downloadUserMonthlyPdfReport(analytics, { lang: reportLang });
       if (share && canShare && navigator.share) {
         try {
           await navigator.share({
@@ -84,6 +102,28 @@ export function ReportCard({
           </p>
 
           <div className="mt-3.5 flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="রিপোর্টের ভাষা"
+              className="inline-flex rounded-full border border-[var(--line)] bg-[var(--surface-quiet)] p-0.5"
+            >
+              {(["bn", "en"] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={reportLang === code}
+                  onClick={() => handleLangChange(code)}
+                  className={`min-h-8 rounded-full px-2.5 text-[12px] font-semibold transition-colors ${
+                    reportLang === code
+                      ? "bg-[var(--brand)] text-[var(--on-brand)]"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                  }`}
+                >
+                  {code === "bn" ? "বাংলা" : "EN"}
+                </button>
+              ))}
+            </div>
+
             <button
               type="button"
               disabled={disabled}

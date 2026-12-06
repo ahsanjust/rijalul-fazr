@@ -18,6 +18,7 @@ const DISMISS_SESSION_KEY = "rf_apk_update_dismissed_v2";
 export function TwaUpdateBanner() {
   const [visible, setVisible] = useState(false);
   const [downloadStarted, setDownloadStarted] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -85,48 +86,86 @@ export function TwaUpdateBanner() {
   }
 
   return (
-    <div className="mx-auto max-w-[1360px] px-4 pt-3 sm:px-8">
-      <section
-        role="region"
-        aria-label="অ্যাপ আপডেট"
-        className="surface flex flex-col gap-3 border-accent-line bg-accent-soft/75 p-4 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-ink">
-            <Sparkles className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-text">
-              অ্যাপের নতুন আপডেট এসেছে (v1.0.1)
-            </p>
-            <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
-              {downloadStarted
-                ? "ডাউনলোড শুরু হয়েছে — শেষ হলে ফোনের নোটিফিকেশন থেকে ফাইলটি খুলে ‘Update’ চাপুন।"
-                : "নতুন অ্যাপ আইকন ও অফলাইন উন্নতি পেতে এক ক্লিকেই আপডেট করে নিন।"}
-            </p>
-          </div>
-        </div>
+    <div className="rf-today-scope bg-[var(--paper)] px-4 pt-3 sm:px-6">
+      <div className="mx-auto max-w-[1100px]">
+        <section
+          role="region"
+          aria-label="অ্যাপ আপডেট"
+          className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)]"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)] text-[var(--on-brand)]">
+                <Sparkles className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[var(--ink)]">
+                  অ্যাপের নতুন আপডেট এসেছে (v1.0.1)
+                </p>
+                <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--ink-muted)]">
+                  {downloadStarted
+                    ? "ডাউনলোড শুরু হয়েছে — শেষ হলে ফোনের নোটিফিকেশন বা Files/Downloads ফোল্ডার থেকে ফাইলটি খুলে ইনস্টল করুন।"
+                    : "নতুন ডিজাইন, দ্রুত থিম সুইচ ও অফলাইন উন্নতি পেতে এক ক্লিকেই আপডেট করে নিন।"}
+                </p>
+              </div>
+            </div>
 
-        <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
-          <a
-            href={APK_DOWNLOAD_URL}
-            download="rijalul-fazr-v2.apk"
-            onClick={() => setDownloadStarted(true)}
-            className="button button-primary min-h-10 px-4 py-2 text-[13px] whitespace-nowrap"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            আপডেট করুন (১.৫ MB)
-          </a>
-          <button
-            type="button"
-            onClick={handleDismiss}
-            aria-label="আপডেট বার্তা বন্ধ করুন"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted transition-colors hover:bg-surface hover:text-text"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      </section>
+            <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+              <a
+                href={APK_DOWNLOAD_URL}
+                download="rijalul-fazr-v2.apk"
+                onClick={() => {
+                  setDownloadStarted(true);
+                  setShowHelp(true);
+                }}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--brand)] px-4 py-2 text-[13px] font-semibold whitespace-nowrap text-[var(--on-brand)] shadow-[var(--shadow-brand)] transition-opacity hover:opacity-95"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                আপডেট করুন (১.৫ MB)
+              </a>
+              <button
+                type="button"
+                onClick={() => setShowHelp((prev) => !prev)}
+                className="inline-flex min-h-10 items-center rounded-full border border-[var(--line-strong)] bg-[var(--surface-quiet)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--brand)]"
+              >
+                {showHelp ? "সহায়তা লুকান" : "ইনস্টল সমস্যা?"}
+              </button>
+              <button
+                type="button"
+                onClick={handleDismiss}
+                aria-label="আপডেট বার্তা বন্ধ করুন"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-quiet)] hover:text-[var(--ink)]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {showHelp && (
+            <div className="mt-3 space-y-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface-quiet)] p-3 text-[12px] leading-relaxed text-[var(--ink-muted)]">
+              <p className="font-semibold text-[var(--ink)]">
+                ‘App not installed’ দেখালে যা করবেন (আপনার হিসাব সম্পূর্ণ নিরাপদ থাকবে):
+              </p>
+              <p>
+                ১. আগের <strong className="text-[var(--ink)]">রিজালুল-ফজর</strong> অ্যাপটি
+                আগে <strong className="text-[var(--ink)]">Uninstall</strong> করুন, এরপর
+                ডাউনলোড করা <code className="text-[var(--ink)]">rijalul-fazr-v2.apk</code>{" "}
+                নতুন করে ইনস্টল করুন।
+              </p>
+              <p>
+                ২. ইনস্টল ব্লক দেখালে ফোনের <strong className="text-[var(--ink)]">Files / Downloads</strong>{" "}
+                অ্যাপ থেকে খুলুন এবং <strong className="text-[var(--ink)]">Install unknown apps</strong>{" "}
+                অনুমতি চালু করুন (Samsung ফোনে Auto Blocker সাময়িক বন্ধ রাখুন)।
+              </p>
+              <p>
+                ৩. তবু সমস্যা হলে সরাসরি Chrome ব্রাউজারে{" "}
+                <strong className="text-[var(--ink)]">rijalul-fazr.bond</strong> খুলে ⋮ মেনু →{" "}
+                <strong className="text-[var(--ink)]">Install app</strong> চাপুন।
+              </p>
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

@@ -6,12 +6,17 @@ import {
   toBanglaNumber,
 } from "@/lib/scoring";
 import {
-  AdminOverviewResponse,
-  AdminUserStat,
+  type AdminOverviewResponse,
+  type AdminUserStat,
   MAX_DAILY_POINTS,
   PRAYER_METADATA,
-  PrayerStatus,
+  type PrayerStatus,
 } from "@/types/amal";
+
+export type ReportLanguage = "bn" | "en";
+
+const REPORT_LANG_KEY = "rf_report_lang";
+const CLUB_LOGO_PATH = "/images/ikss/ikss-logo.jpg";
 
 const PAGE_W = 1240;
 const PAGE_H = 1754;
@@ -38,6 +43,106 @@ const COLORS = {
   borderLight: "#e2e8f0",
   white: "#ffffff",
 };
+
+const EN_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+const EN_SHORT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+const WAQT_EN_LABELS: Record<string, string> = {
+  fajr: "Fajr",
+  dhuhr: "Dhuhr",
+  asr: "Asr",
+  maghrib: "Maghrib",
+  isha: "Isha",
+};
+
+export function getSavedReportLanguage(): ReportLanguage {
+  if (typeof window === "undefined") return "bn";
+  try {
+    return window.localStorage.getItem(REPORT_LANG_KEY) === "en" ? "en" : "bn";
+  } catch {
+    return "bn";
+  }
+}
+
+export function saveReportLanguage(lang: ReportLanguage): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(REPORT_LANG_KEY, lang);
+  } catch {
+    // Ignore storage errors in private browsing.
+  }
+}
+
+export function formatReportMonthLabel(
+  monthStr: string,
+  lang: ReportLanguage
+): string {
+  if (lang === "bn") return formatBanglaMonthYear(monthStr);
+  const [y, m] = monthStr.split("-").map(Number);
+  if (!y || !m || m < 1 || m > 12) return monthStr;
+  return `${EN_MONTHS[m - 1]} ${y}`;
+}
+
+export function formatPdfPrayerStatus(
+  status: PrayerStatus | undefined,
+  lang: ReportLanguage = "bn"
+): { text: string; color: string } {
+  const isBn = lang === "bn";
+  if (status === "ontime") {
+    return { text: isBn ? "সময়মতো" : "On time", color: COLORS.emerald };
+  }
+  if (status === "late") {
+    return { text: isBn ? "দেরিতে" : "Late", color: COLORS.amber };
+  }
+  if (status === "qaza") {
+    return { text: isBn ? "কাজা" : "Qaza", color: COLORS.amber };
+  }
+  if (status === "excused") {
+    return { text: isBn ? "ওজর" : "Excused", color: COLORS.emeraldDark };
+  }
+  return { text: "—", color: COLORS.subtle };
+}
+
+function fmtNum(value: number | string, lang: ReportLanguage): string {
+  return lang === "bn" ? toBanglaNumber(value) : String(value);
+}
+
+function formatEnglishDateShort(dateStr: string): string {
+  const parts = dateStr.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+    return dateStr;
+  }
+  const [y, m, d] = parts;
+  if (m < 1 || m > 12) return dateStr;
+  return `${d} ${EN_SHORT_MONTHS[m - 1]} ${y}`;
+}
 
 function fontSpec(size: number, weight: "400" | "500" | "600" | "700" = "400") {
   return `${weight} ${size}px ${FONT_FAMILY}`;
@@ -75,12 +180,12 @@ function fitText(
   return chars.join("") + "…";
 }
 
-function getBanglaGeneratedTimestamp(): string {
+function getGeneratedTimestamp(lang: ReportLanguage): string {
   try {
-    return new Date().toLocaleDateString("bn-BD", {
+    return new Date().toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", {
       timeZone: "Asia/Dhaka",
       day: "numeric",
-      month: "long",
+      month: lang === "bn" ? "long" : "short",
       year: "numeric",
     });
   } catch {
@@ -88,12 +193,41 @@ function getBanglaGeneratedTimestamp(): string {
   }
 }
 
+async function loadClubLogo(): Promise<HTMLImageElement | null> {
+  if (typeof window === "undefined" || typeof Image === "undefined") {
+    return null;
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    let settled = false;
+    const finish = (result: HTMLImageElement | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+    const timer = window.setTimeout(() => finish(null), 900);
+    img.onload = () => {
+      window.clearTimeout(timer);
+      finish(img.naturalWidth > 0 ? img : null);
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      finish(null);
+    };
+    img.src = CLUB_LOGO_PATH;
+  });
+}
+
 class PdfPageBuilder {
+  private readonly continuationTitle: string;
+  private readonly lang: ReportLanguage;
   pages: HTMLCanvasElement[] = [];
   ctx!: CanvasRenderingContext2D;
   y = MARGIN_TOP;
 
-  constructor(private readonly continuationTitle: string) {
+  constructor(continuationTitle: string, lang: ReportLanguage) {
+    this.continuationTitle = continuationTitle;
+    this.lang = lang;
     this.startPage(false);
   }
 
@@ -103,7 +237,11 @@ class PdfPageBuilder {
     canvas.height = PAGE_H;
     const ctx = canvas.getContext("2d");
     if (!ctx) {
-      throw new Error("PDF ক্যানভাস তৈরি করা যায়নি।");
+      throw new Error(
+        this.lang === "bn"
+          ? "PDF ক্যানভাস তৈরি করা যায়নি।"
+          : "Could not initialize PDF canvas."
+      );
     }
 
     ctx.fillStyle = COLORS.bg;
@@ -147,6 +285,7 @@ class PdfPageBuilder {
     subtitle: string;
     rightTitle: string;
     rightSubtitle: string;
+    logo?: HTMLImageElement | null;
   }) {
     const bannerH = 136;
     const x = MARGIN_X;
@@ -156,8 +295,6 @@ class PdfPageBuilder {
     this.ctx.fillStyle = COLORS.emeraldDark;
     this.ctx.fill();
 
-    // Subtle right-side decorative accent glow
-    drawRoundedRect(this.ctx, x + CONTENT_W - 14, y, 14, bannerH, 0);
     this.ctx.save();
     drawRoundedRect(this.ctx, x, y, CONTENT_W, bannerH, 18);
     this.ctx.clip();
@@ -165,14 +302,45 @@ class PdfPageBuilder {
     this.ctx.fillRect(x, y, 10, bannerH);
     this.ctx.restore();
 
+    let textStartX = x + 32;
+    if (options.logo) {
+      const logoSize = 76;
+      const logoX = x + 28;
+      const logoY = y + (bannerH - logoSize) / 2;
+      drawRoundedRect(this.ctx, logoX, logoY, logoSize, logoSize, 14);
+      this.ctx.fillStyle = COLORS.white;
+      this.ctx.fill();
+
+      this.ctx.save();
+      drawRoundedRect(this.ctx, logoX + 3, logoY + 3, logoSize - 6, logoSize - 6, 11);
+      this.ctx.clip();
+      this.ctx.drawImage(
+        options.logo,
+        logoX + 3,
+        logoY + 3,
+        logoSize - 6,
+        logoSize - 6
+      );
+      this.ctx.restore();
+      textStartX = logoX + logoSize + 20;
+    }
+
     this.ctx.textBaseline = "top";
     this.ctx.fillStyle = COLORS.white;
-    this.ctx.font = fontSpec(34, "700");
-    this.ctx.fillText(options.title, x + 32, y + 28);
+    this.ctx.font = fontSpec(32, "700");
+    this.ctx.fillText(
+      fitText(this.ctx, options.title, CONTENT_W - (textStartX - x) - 290),
+      textStartX,
+      y + 28
+    );
 
     this.ctx.fillStyle = "#a7f3d0";
-    this.ctx.font = fontSpec(20, "500");
-    this.ctx.fillText(options.subtitle, x + 32, y + 78);
+    this.ctx.font = fontSpec(19, "500");
+    this.ctx.fillText(
+      fitText(this.ctx, options.subtitle, CONTENT_W - (textStartX - x) - 290),
+      textStartX,
+      y + 78
+    );
 
     this.ctx.textAlign = "right";
     this.ctx.fillStyle = COLORS.white;
@@ -271,7 +439,8 @@ class PdfPageBuilder {
 
   savePdf(filename: string) {
     const total = this.pages.length;
-    const generatedDate = getBanglaGeneratedTimestamp();
+    const generatedDate = getGeneratedTimestamp(this.lang);
+    const isBn = this.lang === "bn";
 
     this.pages.forEach((canvas, idx) => {
       const ctx = canvas.getContext("2d");
@@ -289,18 +458,16 @@ class PdfPageBuilder {
       ctx.fillStyle = COLORS.muted;
       ctx.font = fontSpec(17, "500");
       ctx.textAlign = "left";
-      ctx.fillText(
-        `রিজালুল-ফজর · JUST IKSS${generatedDate ? `   |   তৈরি: ${generatedDate}` : ""}`,
-        MARGIN_X,
-        footerY
-      );
+      const footerLeft = isBn
+        ? `রিজালুল-ফজর · JUST IKSS${generatedDate ? `   |   তৈরি: ${generatedDate}` : ""}`
+        : `Rijalul-Fazr · JUST IKSS${generatedDate ? `   |   Generated: ${generatedDate}` : ""}`;
+      ctx.fillText(footerLeft, MARGIN_X, footerY);
 
       ctx.textAlign = "right";
-      ctx.fillText(
-        `পৃষ্ঠা ${toBanglaNumber(idx + 1)} / ${toBanglaNumber(total)}`,
-        PAGE_W - MARGIN_X,
-        footerY
-      );
+      const footerRight = isBn
+        ? `পৃষ্ঠা ${toBanglaNumber(idx + 1)} / ${toBanglaNumber(total)}`
+        : `Page ${idx + 1} / ${total}`;
+      ctx.fillText(footerRight, PAGE_W - MARGIN_X, footerY);
       ctx.textAlign = "left";
     });
 
@@ -323,96 +490,113 @@ class PdfPageBuilder {
   }
 }
 
-function formatStatusLabelBn(status: PrayerStatus | undefined): {
-  text: string;
-  color: string;
-} {
-  if (status === "ontime") return { text: "সময়মতো", color: COLORS.emerald };
-  if (status === "qaza") return { text: "কাজা", color: COLORS.amber };
-  if (status === "excused") return { text: "ওজর", color: COLORS.emeraldDark };
-  return { text: "—", color: COLORS.subtle };
-}
-
 export async function downloadUserMonthlyPdfReport(
   analytics: AnalyticsApiResponse,
-  options?: { userName?: string }
+  options?: { userName?: string; lang?: ReportLanguage }
 ): Promise<void> {
   if (typeof document === "undefined") return;
-  await document.fonts?.ready;
+  const lang: ReportLanguage = options?.lang ?? getSavedReportLanguage();
+  const isBn = lang === "bn";
 
-  const monthLabel = formatBanglaMonthYear(analytics.month);
+  const [, logo] = await Promise.all([
+    document.fonts?.ready,
+    loadClubLogo(),
+  ]);
+
+  const monthLabel = formatReportMonthLabel(analytics.month, lang);
   const builder = new PdfPageBuilder(
-    `রিজালুল-ফজর · ব্যক্তিগত মাসিক রিপোর্ট (${monthLabel})`
+    isBn
+      ? `রিজালুল-ফজর · ব্যক্তিগত মাসিক রিপোর্ট (${monthLabel})`
+      : `Rijalul-Fazr · Personal Monthly Report (${monthLabel})`,
+    lang
   );
 
   builder.drawBanner({
-    title: "রিজালুল-ফজর",
+    title: isBn ? "রিজালুল-ফজর" : "Rijalul-Fazr",
     subtitle: "JUST Islamic Knowledge Seekers' Society (JUST IKSS)",
-    rightTitle: "ব্যক্তিগত মাসিক রিপোর্ট",
+    rightTitle: isBn ? "ব্যক্তিগত মাসিক রিপোর্ট" : "Personal Monthly Report",
     rightSubtitle: monthLabel,
+    logo,
   });
 
-  const genderLabel = analytics.gender === "female" ? "মহিলা" : "পুরুষ";
+  const genderLabel = isBn
+    ? analytics.gender === "female"
+      ? "মহিলা"
+      : "পুরুষ"
+    : analytics.gender === "female"
+      ? "Female"
+      : "Male";
   builder.drawMetaStrip([
-    options?.userName ? `নাম: ${options.userName}` : "",
-    `বিভাগ: ${genderLabel}`,
-    `ফজর লক্ষ্য: ${toBanglaNumber(analytics.fajrGoalDays)} দিন`,
+    options?.userName
+      ? `${isBn ? "নাম" : "Member"}: ${options.userName}`
+      : "",
+    `${isBn ? "বিভাগ" : "Category"}: ${genderLabel}`,
+    isBn
+      ? `ফজর লক্ষ্য: ${fmtNum(analytics.fajrGoalDays, lang)} দিন`
+      : `Fajr Goal: ${fmtNum(analytics.fajrGoalDays, lang)} days`,
   ]);
 
   builder.drawKpiRow([
     {
-      label: "মাসিক গড় স্কোর",
-      value: `${toBanglaNumber(analytics.monthlyAveragePoints ?? 0)}/${toBanglaNumber(MAX_DAILY_POINTS)}`,
-      sub: `দৈনিক গড় ${toBanglaNumber(analytics.monthlyAveragePercent)}%`,
+      label: isBn ? "মাসিক গড় স্কোর" : "Monthly Average",
+      value: `${fmtNum(analytics.monthlyAveragePoints ?? 0, lang)}/${fmtNum(MAX_DAILY_POINTS, lang)}`,
+      sub: isBn
+        ? `দৈনিক গড় ${fmtNum(analytics.monthlyAveragePercent, lang)}%`
+        : `${fmtNum(analytics.monthlyAveragePercent, lang)}% daily avg`,
       accent: true,
     },
     {
-      label: "মাসিক মোট পয়েন্ট",
-      value: `${toBanglaNumber(analytics.monthlyTotalPoints ?? 0)}`,
-      sub: `কাজা: ${toBanglaNumber(analytics.monthlyQazaCount ?? 0)} ওয়াক্ত`,
+      label: isBn ? "মাসিক মোট পয়েন্ট" : "Total Monthly Points",
+      value: fmtNum(analytics.monthlyTotalPoints ?? 0, lang),
+      sub: isBn
+        ? `কাজা: ${fmtNum(analytics.monthlyQazaCount ?? 0, lang)} ওয়াক্ত`
+        : `Qaza: ${fmtNum(analytics.monthlyQazaCount ?? 0, lang)} waqts`,
     },
     {
-      label: "হিসাব রাখা দিন",
-      value: `${toBanglaNumber(analytics.loggedDaysCount)} দিন`,
-      sub: `পূর্ণ ৫/৫: ${toBanglaNumber(analytics.fullDaysCount)} দিন`,
+      label: isBn ? "হিসাব রাখা দিন" : "Logged Days",
+      value: isBn
+        ? `${fmtNum(analytics.loggedDaysCount, lang)} দিন`
+        : `${fmtNum(analytics.loggedDaysCount, lang)} days`,
+      sub: isBn
+        ? `পূর্ণ ৫/৫: ${fmtNum(analytics.fullDaysCount, lang)} দিন`
+        : `Full 5/5: ${fmtNum(analytics.fullDaysCount, lang)} days`,
     },
     {
-      label: "ফজর ধারাবাহিকতা",
-      value: `টানা ${toBanglaNumber(analytics.currentFajrStreak)} দিন`,
-      sub: `সর্বোচ্চ: ${toBanglaNumber(analytics.bestFajrStreak)} দিন`,
+      label: isBn ? "ফজর ধারাবাহিকতা" : "Fajr Streak",
+      value: isBn
+        ? `টানা ${fmtNum(analytics.currentFajrStreak, lang)} দিন`
+        : `${fmtNum(analytics.currentFajrStreak, lang)} days`,
+      sub: isBn
+        ? `সর্বোচ্চ: ${fmtNum(analytics.bestFajrStreak, lang)} দিন`
+        : `Best: ${fmtNum(analytics.bestFajrStreak, lang)} days`,
     },
   ]);
 
-  // 5-Waqt compact summary bar
   if (analytics.waqtStats && analytics.waqtStats.length > 0) {
-    builder.drawSectionTitle("৫ ওয়াক্ত নামাজের সারসংক্ষেপ");
+    builder.drawSectionTitle(
+      isBn ? "৫ ওয়াক্ত নামাজের সারসংক্ষেপ" : "5-Waqt Prayer Summary"
+    );
     builder.drawKpiRow(
       analytics.waqtStats.map((w) => ({
-        label: w.labelBn,
-        value: `${toBanglaNumber(w.completionPercent)}%`,
+        label: isBn ? w.labelBn : (WAQT_EN_LABELS[w.key] ?? w.labelBn),
+        value: `${fmtNum(w.completionPercent, lang)}%`,
         sub:
           analytics.gender === "female"
-            ? `সময়মতো ${toBanglaNumber(w.ontimePercent ?? w.completionPercent)}%`
-            : `জামাত ${toBanglaNumber(w.jamatPercent)}%`,
+            ? isBn
+              ? `সময়মতো ${fmtNum(w.ontimePercent ?? w.completionPercent, lang)}%`
+              : `On time ${fmtNum(w.ontimePercent ?? w.completionPercent, lang)}%`
+            : isBn
+              ? `জামাত ${fmtNum(w.jamatPercent, lang)}%`
+              : `Jamat ${fmtNum(w.jamatPercent, lang)}%`,
         accent: w.completionPercent >= 80,
       }))
     );
   }
 
-  // Daily breakdown table
   const colWidths = [192, 96, 108, 108, 108, 108, 108, 92, 92, 92];
-  const colHeaders = [
-    "তারিখ",
-    "পয়েন্ট",
-    "ফজর",
-    "যোহর",
-    "আসর",
-    "মাগরিব",
-    "ইশা",
-    "কুরআন",
-    "হাদীস",
-    "নফল",
-  ];
+  const colHeaders = isBn
+    ? ["তারিখ", "পয়েন্ট", "ফজর", "যোহর", "আসর", "মাগরিব", "ইশা", "কুরআন", "হাদীস", "নফল"]
+    : ["Date", "Points", "Fajr", "Dhuhr", "Asr", "Maghrib", "Isha", "Quran", "Hadith", "Nafl"];
   const rowH = 38;
   const headerH = 42;
 
@@ -438,8 +622,10 @@ export async function downloadUserMonthlyPdfReport(
   };
 
   builder.drawSectionTitle(
-    "প্রতিদিনের নামাজ ও আমলের হিসাব",
-    `মোট ${toBanglaNumber(analytics.days.length)} দিন`
+    isBn ? "প্রতিদিনের নামাজ ও আমলের হিসাব" : "Daily Muhasabah Log",
+    isBn
+      ? `মোট ${fmtNum(analytics.days.length, lang)} দিন`
+      : `Total ${fmtNum(analytics.days.length, lang)} days`
   );
   builder.ensureSpace(headerH + rowH);
   drawTableHeader();
@@ -471,39 +657,37 @@ export async function downloadUserMonthlyPdfReport(
     ctx.stroke();
 
     const detail = analytics.dayDetails?.[day.date];
-    const dateLabel = formatBanglaDateHeader(day.date, analytics.todayStr).dateBn;
+    const dateLabel = isBn
+      ? formatBanglaDateHeader(day.date, analytics.todayStr).dateBn
+      : formatEnglishDateShort(day.date);
 
     let cx = MARGIN_X;
     ctx.textBaseline = "middle";
 
-    // Date
     ctx.textAlign = "left";
     ctx.fillStyle = COLORS.text;
     ctx.font = fontSpec(17, "600");
     ctx.fillText(fitText(ctx, dateLabel, colWidths[0] - 18), cx + 14, ry + rowH / 2);
     cx += colWidths[0];
 
-    // Points
     ctx.textAlign = "center";
     ctx.fillStyle = day.points > 0 ? COLORS.emerald : COLORS.subtle;
     ctx.font = fontSpec(17, "700");
     ctx.fillText(
-      `${toBanglaNumber(day.points)}/${toBanglaNumber(MAX_DAILY_POINTS)}`,
+      `${fmtNum(day.points, lang)}/${fmtNum(MAX_DAILY_POINTS, lang)}`,
       cx + colWidths[1] / 2,
       ry + rowH / 2
     );
     cx += colWidths[1];
 
-    // 5 prayers
     PRAYER_METADATA.forEach((prayer, pIdx) => {
-      const st = formatStatusLabelBn(detail?.statuses?.[prayer.key]);
+      const st = formatPdfPrayerStatus(detail?.statuses?.[prayer.key], lang);
       ctx.fillStyle = st.color;
       ctx.font = fontSpec(16, st.text === "—" ? "400" : "600");
       ctx.fillText(st.text, cx + colWidths[2 + pIdx] / 2, ry + rowH / 2);
       cx += colWidths[2 + pIdx];
     });
 
-    // Extras: Quran, Hadith, Nafl
     const extras = [
       Boolean(detail?.extras?.quran_recitation),
       Boolean(detail?.extras?.hadith_reading),
@@ -520,78 +704,98 @@ export async function downloadUserMonthlyPdfReport(
     builder.y += rowH;
   });
 
-  builder.savePdf(`rijalul-fazr-report-${analytics.month}.pdf`);
+  builder.savePdf(`rijalul-fazr-report-${analytics.month}-${lang}.pdf`);
 }
 
 export async function downloadAdminMonthlyPdfReport(
   data: AdminOverviewResponse,
-  users: AdminUserStat[]
+  users: AdminUserStat[],
+  options?: { lang?: ReportLanguage }
 ): Promise<void> {
   if (typeof document === "undefined") return;
-  await document.fonts?.ready;
+  const lang: ReportLanguage = options?.lang ?? getSavedReportLanguage();
+  const isBn = lang === "bn";
 
-  const monthLabel = formatBanglaMonthYear(data.month);
+  const [, logo] = await Promise.all([
+    document.fonts?.ready,
+    loadClubLogo(),
+  ]);
+
+  const monthLabel = formatReportMonthLabel(data.month, lang);
   const builder = new PdfPageBuilder(
-    `রিজালুল-ফজর · অ্যাডমিন মাসিক রিপোর্ট (${monthLabel})`
+    isBn
+      ? `রিজালুল-ফজর · অ্যাডমিন মাসিক রিপোর্ট (${monthLabel})`
+      : `Rijalul-Fazr · Monthly Admin Report (${monthLabel})`,
+    lang
   );
 
   builder.drawBanner({
-    title: "রিজালুল-ফজর · অ্যাডমিন রিপোর্ট",
+    title: isBn ? "রিজালুল-ফজর · অ্যাডমিন রিপোর্ট" : "Rijalul-Fazr · Admin Report",
     subtitle: "JUST Islamic Knowledge Seekers' Society (JUST IKSS)",
     rightTitle: monthLabel,
-    rightSubtitle: `তালিকাভুক্ত সদস্য: ${toBanglaNumber(users.length)} জন`,
+    rightSubtitle: isBn
+      ? `তালিকাভুক্ত সদস্য: ${fmtNum(users.length, lang)} জন`
+      : `Listed Members: ${fmtNum(users.length, lang)}`,
+    logo,
   });
 
   builder.drawKpiRow([
     {
-      label: "মোট সদস্য",
-      value: `${toBanglaNumber(data.totalUsers)} জন`,
-      sub: `ভাই ${toBanglaNumber(data.maleCount)} · বোন ${toBanglaNumber(data.femaleCount)}`,
+      label: isBn ? "মোট সদস্য" : "Total Members",
+      value: isBn
+        ? `${fmtNum(data.totalUsers, lang)} জন`
+        : fmtNum(data.totalUsers, lang),
+      sub: isBn
+        ? `ভাই ${fmtNum(data.maleCount, lang)} · বোন ${fmtNum(data.femaleCount, lang)}`
+        : `Brothers ${fmtNum(data.maleCount, lang)} · Sisters ${fmtNum(data.femaleCount, lang)}`,
     },
     {
-      label: "আজ সক্রিয়",
-      value: `${toBanglaNumber(data.activeTodayCount)} জন`,
-      sub: `ফজর আদায়: ${toBanglaNumber(data.fajrDoneTodayCount)} জন`,
+      label: isBn ? "আজ সক্রিয়" : "Active Today",
+      value: isBn
+        ? `${fmtNum(data.activeTodayCount, lang)} জন`
+        : fmtNum(data.activeTodayCount, lang),
+      sub: isBn
+        ? `ফজর আদায়: ${fmtNum(data.fajrDoneTodayCount, lang)} জন`
+        : `Fajr done: ${fmtNum(data.fajrDoneTodayCount, lang)}`,
       accent: true,
     },
     {
-      label: "মাসিক গড় স্কোর",
-      value: `${toBanglaNumber(data.averageMonthPoints)}/${toBanglaNumber(MAX_DAILY_POINTS)}`,
-      sub: `${toBanglaNumber(data.averageMonthScore)}% সামগ্রিক গড়`,
+      label: isBn ? "মাসিক গড় স্কোর" : "Monthly Avg Score",
+      value: `${fmtNum(data.averageMonthPoints, lang)}/${fmtNum(MAX_DAILY_POINTS, lang)}`,
+      sub: isBn
+        ? `${fmtNum(data.averageMonthScore, lang)}% সামগ্রিক গড়`
+        : `${fmtNum(data.averageMonthScore, lang)}% overall average`,
       accent: true,
     },
     {
-      label: "মোট পূর্ণ ৫/৫ দিন",
-      value: `${toBanglaNumber(data.totalMonthFullDays)} দিন`,
-      sub: `চলতি মাসে সকল সদস্য`,
+      label: isBn ? "মোট পূর্ণ ৫/৫ দিন" : "Total Full 5/5 Days",
+      value: isBn
+        ? `${fmtNum(data.totalMonthFullDays, lang)} দিন`
+        : `${fmtNum(data.totalMonthFullDays, lang)} days`,
+      sub: isBn ? "চলতি মাসে সকল সদস্য" : "All members this month",
     },
   ]);
 
   if (data.orgWaqtStats && data.orgWaqtStats.length > 0) {
-    builder.drawSectionTitle("সম্মিলিত ৫ ওয়াক্ত আদায় হার");
+    builder.drawSectionTitle(
+      isBn ? "সম্মিলিত ৫ ওয়াক্ত আদায় হার" : "Organization 5-Waqt Completion"
+    );
     builder.drawKpiRow(
       data.orgWaqtStats.map((w) => ({
-        label: w.labelBn,
-        value: `${toBanglaNumber(w.completionPercent)}%`,
-        sub: `জামাত ${toBanglaNumber(w.jamatPercent)}%`,
+        label: isBn ? w.labelBn : (WAQT_EN_LABELS[w.key] ?? w.labelBn),
+        value: `${fmtNum(w.completionPercent, lang)}%`,
+        sub: isBn
+          ? `জামাত ${fmtNum(w.jamatPercent, lang)}%`
+          : `Jamat ${fmtNum(w.jamatPercent, lang)}%`,
         accent: w.completionPercent >= 75,
       }))
     );
   }
 
-  // Member list table
   const colWidths = [56, 300, 80, 108, 118, 108, 128, 108, 98];
-  const colHeaders = [
-    "#",
-    "নাম ও ইমেইল",
-    "বিভাগ",
-    "আজ",
-    "মোট পয়েন্ট",
-    "গড় (/৪৫)",
-    "হিসাব / ৫/৫",
-    "ফজর ধারা",
-    "জামাত",
-  ];
+  const colHeaders = isBn
+    ? ["#", "নাম ও ইমেইল", "বিভাগ", "আজ", "মোট পয়েন্ট", "গড় (/৪৫)", "হিসাব / ৫/৫", "ফজর ধারা", "জামাত"]
+    : ["#", "Name & Email", "Gender", "Today", "Total Pts", "Avg (/45)", "Logs / 5/5", "Fajr Streak", "Jamat"];
   const headerH = 42;
   const rowH = 54;
 
@@ -617,8 +821,10 @@ export async function downloadAdminMonthlyPdfReport(
   };
 
   builder.drawSectionTitle(
-    "সদস্যদের মাসিক অগ্রগতি তালিকা",
-    `মোট ${toBanglaNumber(users.length)} জন`
+    isBn ? "সদস্যদের মাসিক অগ্রগতি তালিকা" : "Member Performance Directory",
+    isBn
+      ? `মোট ${fmtNum(users.length, lang)} জন`
+      : `Total ${fmtNum(users.length, lang)}`
   );
   builder.ensureSpace(headerH + rowH);
   drawTableHeader();
@@ -647,97 +853,102 @@ export async function downloadAdminMonthlyPdfReport(
     let cx = MARGIN_X;
     ctx.textBaseline = "middle";
 
-    // Rank #
     ctx.textAlign = "center";
     ctx.fillStyle = COLORS.muted;
     ctx.font = fontSpec(17, "700");
-    ctx.fillText(toBanglaNumber(idx + 1), cx + colWidths[0] / 2, ry + rowH / 2);
+    ctx.fillText(fmtNum(idx + 1, lang), cx + colWidths[0] / 2, ry + rowH / 2);
     cx += colWidths[0];
 
-    // Name + Email
     ctx.textAlign = "left";
     ctx.fillStyle = COLORS.text;
     ctx.font = fontSpec(18, "700");
     ctx.fillText(
-      fitText(ctx, user.full_name || "সদস্য", colWidths[1] - 18),
+      fitText(ctx, user.full_name || (isBn ? "সদস্য" : "Member"), colWidths[1] - 18),
       cx + 10,
       ry + 18
     );
     ctx.fillStyle = COLORS.muted;
     ctx.font = fontSpec(15, "400");
     ctx.fillText(
-      fitText(ctx, user.email || "ইমেইল নেই", colWidths[1] - 18),
+      fitText(ctx, user.email || (isBn ? "ইমেইল নেই" : "No email"), colWidths[1] - 18),
       cx + 10,
       ry + 39
     );
     cx += colWidths[1];
 
-    // Gender
     ctx.textAlign = "center";
     ctx.fillStyle = COLORS.text;
     ctx.font = fontSpec(16, "600");
     ctx.fillText(
-      user.gender === "female" ? "মহিলা" : "পুরুষ",
+      isBn
+        ? user.gender === "female"
+          ? "মহিলা"
+          : "পুরুষ"
+        : user.gender === "female"
+          ? "Female"
+          : "Male",
       cx + colWidths[2] / 2,
       ry + rowH / 2
     );
     cx += colWidths[2];
 
-    // Today
     ctx.fillStyle = user.todayPoints > 0 ? COLORS.emerald : COLORS.subtle;
     ctx.font = fontSpec(16, "700");
     ctx.fillText(
-      `${toBanglaNumber(user.todayCompletedCount)}/৫ (${toBanglaNumber(user.todayPoints)})`,
+      `${fmtNum(user.todayCompletedCount, lang)}/${fmtNum(5, lang)} (${fmtNum(user.todayPoints, lang)})`,
       cx + colWidths[3] / 2,
       ry + rowH / 2
     );
     cx += colWidths[3];
 
-    // Month total points
     ctx.fillStyle = COLORS.emerald;
     ctx.font = fontSpec(18, "700");
     ctx.fillText(
-      toBanglaNumber(user.monthTotalPoints ?? 0),
+      fmtNum(user.monthTotalPoints ?? 0, lang),
       cx + colWidths[4] / 2,
       ry + rowH / 2
     );
     cx += colWidths[4];
 
-    // Average
     ctx.fillStyle = COLORS.text;
     ctx.font = fontSpec(16, "600");
     ctx.fillText(
-      `${toBanglaNumber(user.monthAveragePoints)} (${toBanglaNumber(user.monthAverageScore)}%)`,
+      `${fmtNum(user.monthAveragePoints, lang)} (${fmtNum(user.monthAverageScore, lang)}%)`,
       cx + colWidths[5] / 2,
       ry + rowH / 2
     );
     cx += colWidths[5];
 
-    // Logged / Full days
     ctx.fillStyle = COLORS.text;
     ctx.font = fontSpec(16, "500");
     ctx.fillText(
-      `${toBanglaNumber(user.monthLoggedDays)} / ${toBanglaNumber(user.monthFullDays)} দিন`,
+      isBn
+        ? `${fmtNum(user.monthLoggedDays, lang)} / ${fmtNum(user.monthFullDays, lang)} দিন`
+        : `${fmtNum(user.monthLoggedDays, lang)} / ${fmtNum(user.monthFullDays, lang)} d`,
       cx + colWidths[6] / 2,
       ry + rowH / 2
     );
     cx += colWidths[6];
 
-    // Fajr streak
     ctx.fillStyle = user.currentFajrStreak > 0 ? COLORS.amber : COLORS.muted;
     ctx.font = fontSpec(16, "600");
     ctx.fillText(
-      `${toBanglaNumber(user.currentFajrStreak)} (সেরা ${toBanglaNumber(user.bestFajrStreak)})`,
+      isBn
+        ? `${fmtNum(user.currentFajrStreak, lang)} (সেরা ${fmtNum(user.bestFajrStreak, lang)})`
+        : `${fmtNum(user.currentFajrStreak, lang)} (Best ${fmtNum(user.bestFajrStreak, lang)})`,
       cx + colWidths[7] / 2,
       ry + rowH / 2
     );
     cx += colWidths[7];
 
-    // Jamat
     ctx.fillStyle = COLORS.muted;
     ctx.font = fontSpec(16, "500");
     ctx.fillText(
-      user.gender === "female" ? "—" : `${toBanglaNumber(user.monthJamatCount)} ওয়াক্ত`,
+      user.gender === "female"
+        ? "—"
+        : isBn
+          ? `${fmtNum(user.monthJamatCount, lang)} ওয়াক্ত`
+          : `${fmtNum(user.monthJamatCount, lang)} w`,
       cx + colWidths[8] / 2,
       ry + rowH / 2
     );
@@ -746,5 +957,5 @@ export async function downloadAdminMonthlyPdfReport(
     builder.y += rowH;
   });
 
-  builder.savePdf(`rijalul-fazr-users-${data.month}.pdf`);
+  builder.savePdf(`rijalul-fazr-users-${data.month}-${lang}.pdf`);
 }
