@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Loader2, Share2 } from "lucide-react";
+import { Download, FileText, Loader2, Share2 } from "lucide-react";
 import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
 import { bn } from "@/lib/i18n/progressBn";
 import {
@@ -68,14 +68,43 @@ export function ReportCard({
 
   return (
     <section aria-label={bn.report.title} className="pg-card p-5">
-      <div className="flex items-start gap-4">
-        {/* Decorative A4 thumbnail */}
+      {/* Header row: title + compact language switcher aligned cleanly like chart cards */}
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="rf-display m-0 text-[20px] leading-7 font-semibold text-[var(--ink)]">
+          {bn.report.title}
+        </h2>
+
+        <div
+          role="group"
+          aria-label="রিপোর্টের ভাষা"
+          className="inline-flex shrink-0 rounded-full border border-[var(--line-strong)] bg-[var(--surface-quiet)] p-0.5"
+        >
+          {(["bn", "en"] as const).map((code) => (
+            <button
+              key={code}
+              type="button"
+              aria-pressed={reportLang === code}
+              onClick={() => handleLangChange(code)}
+              className={`!min-h-[34px] min-w-[44px] rounded-full px-3 text-[12px] font-semibold transition-colors ${
+                reportLang === code
+                  ? "bg-[var(--brand)] text-[var(--on-brand)] shadow-xs"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              {code === "bn" ? "বাংলা" : "EN"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Preview box: crisp A4 thumbnail + summary copy + format metadata */}
+      <div className="mt-3.5 flex items-center gap-3.5 rounded-2xl border border-[var(--line)] bg-[var(--surface-quiet)] p-3.5">
         <svg
-          width="72"
-          height="100"
+          width="48"
+          height="64"
           viewBox="0 0 72 100"
           aria-hidden="true"
-          className="shrink-0 rounded-xl border border-[var(--line)] bg-[var(--surface-quiet)] shadow-xs"
+          className="shrink-0 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] shadow-xs"
         >
           <rect x="6" y="6" width="60" height="16" rx="4" fill="var(--hero-700)" />
           <circle cx="14" cy="34" r="3.5" fill="var(--cat-fajr)" />
@@ -90,91 +119,73 @@ export function ReportCard({
         </svg>
 
         <div className="min-w-0 flex-1">
-          <h2 className="rf-display m-0 text-[20px] leading-7 font-semibold text-[var(--ink)]">
-            {bn.report.title}
-          </h2>
-          <p className="mt-1 text-[14px] leading-[22px] text-[var(--ink-muted)]">
+          <p className="text-[13.5px] leading-[20px] text-[var(--ink-muted)]">
             {!hasRecentLogs
               ? bn.report.noLogs
               : isOffline
                 ? bn.report.offline
                 : bn.report.caption}
           </p>
-
-          <div className="mt-3.5 flex flex-wrap items-center gap-2">
-            <div
-              role="group"
-              aria-label="রিপোর্টের ভাষা"
-              className="inline-flex rounded-full border border-[var(--line)] bg-[var(--surface-quiet)] p-0.5"
-            >
-              {(["bn", "en"] as const).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  aria-pressed={reportLang === code}
-                  onClick={() => handleLangChange(code)}
-                  className={`min-h-8 rounded-full px-2.5 text-[12px] font-semibold transition-colors ${
-                    reportLang === code
-                      ? "bg-[var(--brand)] text-[var(--on-brand)]"
-                      : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
-                  }`}
-                >
-                  {code === "bn" ? "বাংলা" : "EN"}
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => void handleDownload(false)}
-              className="rf-btn rf-btn-primary rf-btn-compact disabled:opacity-45"
-            >
-              {status === "generating" ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Download className="size-4" aria-hidden="true" />
-              )}
-              <span>
-                {status === "generating"
-                  ? bn.report.generating
-                  : bn.report.download}
-              </span>
-            </button>
-
-            {canShare ? (
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => void handleDownload(true)}
-                aria-label={bn.report.share}
-                className="rf-btn rf-btn-tonal rf-btn-compact disabled:opacity-45"
-              >
-                <Share2 className="size-4" aria-hidden="true" />
-                <span>{bn.report.share}</span>
-              </button>
-            ) : null}
-          </div>
-
-          {status === "success" ? (
-            <p role="status" className="mt-2 text-[14px] font-semibold text-[var(--brand)]">
-              {bn.report.success}
-            </p>
-          ) : null}
-          {status === "error" ? (
-            <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-[14px]">
-              <span className="font-semibold text-[var(--kaza)]">{bn.report.error}</span>
-              <button
-                type="button"
-                onClick={() => void handleDownload(false)}
-                className="pg-text-btn"
-              >
-                {bn.report.retry}
-              </button>
-            </div>
-          ) : null}
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--ink)] ring-1 ring-[var(--line)]">
+            <FileText className="size-3 text-[var(--brand)]" aria-hidden="true" />
+            <span>
+              A4 PDF · {reportLang === "bn" ? "বাংলা সংস্করণ" : "English Edition"}
+            </span>
+          </p>
         </div>
       </div>
+
+      {/* Edge-to-edge action row */}
+      <div className="mt-3.5 flex items-center gap-2.5">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => void handleDownload(false)}
+          className="rf-btn rf-btn-primary rf-btn-compact min-w-0 flex-1 disabled:opacity-45"
+        >
+          {status === "generating" ? (
+            <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="size-4 shrink-0" aria-hidden="true" />
+          )}
+          <span>
+            {status === "generating"
+              ? bn.report.generating
+              : bn.report.download}
+          </span>
+        </button>
+
+        {canShare ? (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => void handleDownload(true)}
+            aria-label={bn.report.share}
+            className="rf-btn rf-btn-tonal rf-btn-compact shrink-0 px-4 disabled:opacity-45"
+          >
+            <Share2 className="size-4 shrink-0" aria-hidden="true" />
+            <span>{bn.report.share}</span>
+          </button>
+        ) : null}
+      </div>
+
+      {status === "success" ? (
+        <p role="status" className="mt-2.5 text-[13px] font-semibold text-[var(--brand)]">
+          {bn.report.success}
+        </p>
+      ) : null}
+      {status === "error" ? (
+        <div role="alert" className="mt-2.5 flex flex-wrap items-center gap-2 text-[13px]">
+          <span className="font-semibold text-[var(--kaza)]">{bn.report.error}</span>
+          <button
+            type="button"
+            onClick={() => void handleDownload(false)}
+            className="pg-text-btn"
+          >
+            {bn.report.retry}
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }
