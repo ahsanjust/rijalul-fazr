@@ -225,8 +225,8 @@ export default function LoginPage() {
               aria-label="মূল পাতায় ফিরে যান"
             >
               <Image
-                src="/images/ikss/ikss-logo.jpg"
-                alt="JUST IKSS"
+                src="/icons/icon-192.png"
+                alt="রিজালুল-ফজর লোগো"
                 width={38}
                 height={38}
                 priority
@@ -261,43 +261,45 @@ export default function LoginPage() {
             </div>
           )}
 
-          <div className="grid items-start gap-8 py-7 lg:grid-cols-12 lg:py-12">
+          <div className="grid items-stretch gap-8 py-7 lg:grid-cols-12 lg:py-10">
             {/* Desktop Calm Editorial Left Column */}
-            <aside className="hidden lg:col-span-5 lg:block">
-              <div className="overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0e3f2d] via-[#17553e] to-[#236b50] p-6 text-white shadow-lg">
-                <div className="overflow-hidden rounded-2xl border border-white/15">
-                  <Image
-                    src="/images/ikss/central-mosque-blue-hour.png"
-                    alt="ভোরের আলোয় যবিপ্রবি কেন্দ্রীয় মসজিদ"
-                    width={1448}
-                    height={1086}
-                    priority
-                    sizes="420px"
-                    className="aspect-[16/10] w-full object-cover"
-                  />
-                </div>
+            <aside className="hidden lg:col-span-5 lg:flex">
+              <div className="flex w-full flex-col justify-between overflow-hidden rounded-[24px] border border-white/15 bg-gradient-to-br from-[#0e3f2d] via-[#17553e] to-[#236b50] p-6 text-white shadow-lg">
+                <div>
+                  <div className="overflow-hidden rounded-2xl border border-white/15">
+                    <Image
+                      src="/images/ikss/central-mosque-blue-hour.png"
+                      alt="ভোরের আলোয় যবিপ্রবি কেন্দ্রীয় মসজিদ"
+                      width={1448}
+                      height={1086}
+                      priority
+                      sizes="420px"
+                      className="aspect-[16/10] w-full object-cover"
+                    />
+                  </div>
 
-                <p className="mt-5 text-[11px] font-bold tracking-[0.06em] text-[#f2d08a]">
-                  JUST IKSS · প্রতিদিনের মুহাসাবা
-                </p>
-                <h2 className="mt-1.5 font-display text-xl font-bold leading-snug text-white">
-                  ছোট হলেও নিয়মিত আমলই আল্লাহর কাছে সবচেয়ে প্রিয়।
-                </h2>
-                <p className="mt-2.5 text-sm leading-relaxed text-white/80">
-                  ফজর থেকে এশা—প্রতিটি ওয়াক্ত, কুরআন, হাদীস ও সকাল-সন্ধ্যার দোয়ার
-                  শান্ত ও নির্ভুল হিসাব রাখুন।
-                </p>
+                  <p className="mt-5 text-[11px] font-bold tracking-[0.06em] text-[#f2d08a]">
+                    JUST IKSS · প্রতিদিনের মুহাসাবা
+                  </p>
+                  <h2 className="mt-1.5 font-display text-xl font-bold leading-snug text-white">
+                    ছোট হলেও নিয়মিত আমলই আল্লাহর কাছে সবচেয়ে প্রিয়।
+                  </h2>
+                  <p className="mt-2.5 text-sm leading-relaxed text-white/80">
+                    ফজর থেকে এশা—প্রতিটি ওয়াক্ত, কুরআন, হাদীস ও সকাল-সন্ধ্যার দোয়ার
+                    শান্ত ও নির্ভুল হিসাব রাখুন।
+                  </p>
+                </div>
 
                 <ul className="mt-5 space-y-2 border-t border-white/15 pt-4 text-[13px] text-white/85">
                   <li>• যশোরের লাইভ ওয়াক্তের সময়সূচি</li>
-                  <li>• ইন্টারনেট ছাড়াও আমল সংরক্ষণ (অফলাইন PWA)</li>
+                  <li>• ইন্টারনেট ছাড়াও আমল সংরক্ষণের সুবিধা</li>
                   <li>• নিজের হিসাব সম্পূর্ণ ব্যক্তিগত</li>
                 </ul>
               </div>
             </aside>
 
             {/* Auth Form Card */}
-            <div className="mx-auto w-full max-w-md lg:col-span-7 lg:max-w-lg">
+            <div className="mx-auto flex w-full max-w-md flex-col justify-center lg:col-span-7 lg:max-w-lg">
               <div className="mb-5">
                 <p className="inline-flex items-center gap-2 text-[12px] font-bold tracking-[0.06em] text-[color:var(--brand)]">
                   <span
@@ -319,7 +321,7 @@ export default function LoginPage() {
               </div>
 
               <section
-                className="rounded-[20px] border border-[color:var(--line)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6"
+                className="rounded-[24px] border border-[color:var(--line-strong)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6"
                 aria-label="লগইন ও অ্যাকাউন্ট"
               >
                 {/* Fast Google OAuth Sign-In */}
@@ -327,7 +329,7 @@ export default function LoginPage() {
                   href="/api/auth/google"
                   onClick={handleGoogleClick}
                   aria-disabled={googleLoading || loading || !configured}
-                  className={`inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-[color:var(--line-strong)] bg-[var(--surface-quiet)] px-4 py-2.5 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:border-[var(--brand)] ${
+                  className={`inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-[color:var(--line-strong)] bg-[var(--paper)]/70 px-4 py-2.5 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--surface-quiet)] ${
                     googleLoading || loading || !configured
                       ? "pointer-events-none opacity-50"
                       : ""
@@ -363,24 +365,24 @@ export default function LoginPage() {
                 </a>
 
                 <div className="my-5 flex items-center gap-3 text-[13px] font-medium text-[color:var(--ink-muted)]">
-                  <span className="h-px flex-1 bg-[var(--line)]" />
+                  <span className="h-px flex-1 bg-[var(--line-strong)]" />
                   <span>অথবা ইমেইল দিয়ে</span>
-                  <span className="h-px flex-1 bg-[var(--line)]" />
+                  <span className="h-px flex-1 bg-[var(--line-strong)]" />
                 </div>
 
                 {/* Mode Switcher */}
                 {mode !== "reset" && (
                   <div
-                    className="mb-5 grid w-full grid-cols-2 rounded-full border border-[color:var(--line)] bg-[var(--surface-quiet)] p-1"
+                    className="mb-5 grid w-full grid-cols-2 rounded-2xl border border-[color:var(--line)] bg-[var(--surface-quiet)] p-1"
                     aria-label="অ্যাকাউন্ট মোড"
                   >
                     <button
                       type="button"
                       onClick={() => switchMode("login")}
                       aria-pressed={mode === "login"}
-                      className={`min-h-10 rounded-full text-sm font-semibold transition-colors ${
+                      className={`min-h-10 rounded-xl text-sm font-semibold transition-all ${
                         mode === "login"
-                          ? "bg-[var(--brand)] text-[color:var(--on-brand)] shadow-sm"
+                          ? "bg-[var(--surface)] text-[color:var(--ink)] shadow-sm ring-1 ring-[var(--line-strong)]"
                           : "text-[color:var(--ink-muted)] hover:text-[color:var(--ink)]"
                       }`}
                     >
@@ -390,9 +392,9 @@ export default function LoginPage() {
                       type="button"
                       onClick={() => switchMode("signup")}
                       aria-pressed={mode === "signup"}
-                      className={`min-h-10 rounded-full text-sm font-semibold transition-colors ${
+                      className={`min-h-10 rounded-xl text-sm font-semibold transition-all ${
                         mode === "signup"
-                          ? "bg-[var(--brand)] text-[color:var(--on-brand)] shadow-sm"
+                          ? "bg-[var(--surface)] text-[color:var(--ink)] shadow-sm ring-1 ring-[var(--line-strong)]"
                           : "text-[color:var(--ink-muted)] hover:text-[color:var(--ink)]"
                       }`}
                     >
@@ -413,7 +415,7 @@ export default function LoginPage() {
                         </label>
                         <div className="relative">
                           <UserRound
-                            className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[color:var(--ink-muted)]"
+                            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--ink-muted)]"
                             aria-hidden="true"
                           />
                           <input
@@ -424,7 +426,7 @@ export default function LoginPage() {
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
                             placeholder="যেমন: আহসান হাবিব"
-                            className="rf-input py-2.5 pl-10 pr-4"
+                            className="rf-input !rounded-2xl !border-[color:var(--line-strong)] !bg-[var(--paper)]/70 py-3 pl-10 pr-4 placeholder:!text-[color:var(--ink-muted)]/65 focus:!bg-[var(--surface)]"
                           />
                         </div>
                       </div>
@@ -469,7 +471,7 @@ export default function LoginPage() {
                     </label>
                     <div className="relative">
                       <Mail
-                        className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[color:var(--ink-muted)]"
+                        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--ink-muted)]"
                         aria-hidden="true"
                       />
                       <input
@@ -480,7 +482,7 @@ export default function LoginPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="name@example.com"
-                        className="rf-input py-2.5 pl-10 pr-4"
+                        className="rf-input !rounded-2xl !border-[color:var(--line-strong)] !bg-[var(--paper)]/70 py-3 pl-10 pr-4 placeholder:!text-[color:var(--ink-muted)]/65 focus:!bg-[var(--surface)]"
                       />
                     </div>
                   </div>
@@ -506,7 +508,7 @@ export default function LoginPage() {
                       </div>
                       <div className="relative">
                         <Lock
-                          className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[color:var(--ink-muted)]"
+                          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--ink-muted)]"
                           aria-hidden="true"
                         />
                         <input
@@ -522,7 +524,7 @@ export default function LoginPage() {
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
-                          className="rf-input py-2.5 pl-10 pr-11"
+                          className="rf-input !rounded-2xl !border-[color:var(--line-strong)] !bg-[var(--paper)]/70 py-3 pl-10 pr-11 placeholder:!text-[color:var(--ink-muted)]/65 focus:!bg-[var(--surface)]"
                         />
                         <button
                           type="button"
