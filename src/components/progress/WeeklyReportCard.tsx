@@ -35,21 +35,25 @@ export const WeeklyReportCard = memo(function WeeklyReportCard({
   return (
     <section
       aria-label="সাপ্তাহিক রিপোর্ট"
-      className="surface rounded-2xl p-5 sm:p-6"
+      className="surface rounded-2xl p-4 sm:p-5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div>
-          <p className="eyebrow mb-1">
+          <p className="eyebrow mb-0.5">
             <span className="eyebrow-rule" aria-hidden="true" />
-            <span>সাপ্তাহিক সারসংক্ষেপ (শেষ ৭ দিন)</span>
+            <span>শেষ ৭ দিন</span>
           </p>
-          <h2 className="section-title">{report.headlineBn}</h2>
-          <p className="mt-1 text-sm text-muted">{report.subtextBn}</p>
+          <h2 className="text-base font-semibold tracking-tight text-text sm:text-lg">
+            {report.headlineBn}
+          </h2>
+          <p className="mt-0.5 text-[12px] text-muted sm:text-[13px]">
+            {report.subtextBn}
+          </p>
         </div>
 
         {hasPreviousComparison && (
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold tabular-nums ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold tabular-nums sm:text-[12px] ${
               avgPointsDelta > 0
                 ? "border-accent-line bg-accent-soft text-accent"
                 : avgPointsDelta < 0
@@ -67,7 +71,7 @@ export const WeeklyReportCard = memo(function WeeklyReportCard({
         )}
       </div>
 
-      <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {[
           {
             label: "ফজর আদায়",
@@ -90,13 +94,13 @@ export const WeeklyReportCard = memo(function WeeklyReportCard({
         ].map((stat) => (
           <div
             key={stat.label}
-            className="rounded-xl border border-border bg-surface-2 px-3.5 py-3"
+            className="rounded-xl border border-border bg-surface-2 px-3 py-2.5"
           >
-            <dt className="flex items-center gap-1.5 text-[12px] text-text-3">
+            <dt className="flex items-center gap-1.5 text-[11px] text-text-3 sm:text-[12px]">
               <CalendarCheck2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               <span>{stat.label}</span>
             </dt>
-            <dd className="mt-1 text-lg font-semibold tabular-nums text-text">
+            <dd className="mt-1 text-base font-semibold tabular-nums text-text sm:text-lg">
               {stat.value}
             </dd>
           </div>

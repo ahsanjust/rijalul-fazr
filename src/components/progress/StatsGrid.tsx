@@ -62,18 +62,18 @@ export const StatsGrid = memo(function StatsGrid({
 
   return (
     <section aria-labelledby="monthly-summary-heading">
-      <div className="mb-3 flex items-baseline justify-between gap-2">
-        <h2 id="monthly-summary-heading" className="section-title">
+      <div className="mb-2.5 flex items-baseline justify-between gap-2">
+        <h2 id="monthly-summary-heading" className="text-base font-semibold tracking-tight text-text sm:text-lg">
           মাসিক সারসংক্ষেপ
         </h2>
       </div>
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3">
         {tiles.map((tile) => {
           const TileIcon = tile.icon;
           return (
             <div
               key={tile.label}
-              className="surface rounded-2xl p-4 transition-colors"
+              className="surface rounded-2xl p-3.5 transition-colors sm:p-4"
             >
               <dt className="flex items-center gap-2 text-[12px] font-medium text-text-3">
                 <span
@@ -83,10 +83,10 @@ export const StatsGrid = memo(function StatsGrid({
                 </span>
                 <span className="truncate">{tile.label}</span>
               </dt>
-              <dd className="mt-2.5 text-xl font-semibold tabular-nums text-text sm:text-2xl">
+              <dd className="mt-2 text-lg font-semibold tabular-nums text-text sm:mt-2.5 sm:text-2xl">
                 {tile.value}
               </dd>
-              <dd className={`mt-1 text-[12px] tabular-nums ${tile.subClass}`}>
+              <dd className={`mt-0.5 text-[11px] tabular-nums sm:text-[12px] ${tile.subClass}`}>
                 {tile.sub}
               </dd>
             </div>

@@ -282,28 +282,24 @@ export default function ProgressPage() {
   const totalParticipants = leaderboard?.totalParticipants ?? 0;
 
   return (
-    <div className="space-y-5 px-4 pt-4 pb-12 sm:space-y-6 sm:px-8 sm:pt-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="eyebrow mb-1">
-            <span className="eyebrow-rule" aria-hidden="true" />
-            <span>মাসিক ও সাপ্তাহিক বিশ্লেষণ</span>
-          </p>
-          <h1 className="page-title">অগ্রগতি</h1>
-        </div>
+    <div className="space-y-4 px-4 pt-3.5 pb-12 sm:space-y-5 sm:px-8 sm:pt-5">
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="text-xl font-bold tracking-tight text-text sm:text-2xl">
+          অগ্রগতি
+        </h1>
 
-        <div className="segmented-rail self-start sm:self-auto">
+        <div className="segmented-rail shrink-0">
           <button
             type="button"
             aria-label="আগের মাস"
             disabled={!canGoPrev}
             onClick={() => canGoPrev && goToMonth(shiftMonthString(month, -1))}
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full text-muted transition-colors hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-full text-muted transition-colors hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
           <span
-            className="inline-flex min-w-28 items-center justify-center px-2 text-[13px] font-semibold text-text tabular-nums sm:min-w-32 sm:text-sm"
+            className="inline-flex items-center justify-center px-1.5 text-[12px] font-semibold text-text tabular-nums whitespace-nowrap sm:px-2.5 sm:text-[13px]"
             aria-live="polite"
           >
             {month ? formatBanglaMonthYear(month) : "লোড হচ্ছে..."}
@@ -313,7 +309,7 @@ export default function ProgressPage() {
             aria-label="পরের মাস"
             disabled={!canGoNext}
             onClick={() => canGoNext && goToMonth(shiftMonthString(month, 1))}
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full text-muted transition-colors hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-full text-muted transition-colors hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -325,7 +321,7 @@ export default function ProgressPage() {
               setLoading(true);
               setRetryCount((count) => count + 1);
             }}
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border-l border-border pl-1 text-muted transition-colors hover:text-accent"
+            className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-full border-l border-border pl-1 text-muted transition-colors hover:text-accent"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
           </button>
@@ -437,22 +433,12 @@ export default function ProgressPage() {
           )}
 
           {activeTab === "overview" && (
-            <div className="space-y-5">
+            <div className="space-y-4">
               <FajrCampaignCard
                 currentFajrStreak={data.currentFajrStreak}
                 bestFajrStreak={data.bestFajrStreak}
                 fajrGoalDays={data.fajrGoalDays}
                 fajrCompletedInWindow={data.fajrCompletedInWindow}
-                myRank={myRank}
-                totalParticipants={totalParticipants}
-                onOpenLeaderboard={() => setActiveTab("leaderboard")}
-              />
-
-              <WeeklyReportCard
-                month={data.month}
-                todayStr={data.todayStr}
-                days={data.days}
-                dayDetails={data.dayDetails}
               />
 
               <StatsGrid
@@ -462,6 +448,13 @@ export default function ProgressPage() {
                 monthlyQazaCount={data.monthlyQazaCount ?? 0}
                 fullDaysCount={data.fullDaysCount}
                 loggedDaysCount={data.loggedDaysCount}
+              />
+
+              <WeeklyReportCard
+                month={data.month}
+                todayStr={data.todayStr}
+                days={data.days}
+                dayDetails={data.dayDetails}
               />
 
               <ScoreTrendChart
