@@ -173,7 +173,7 @@ export const bn = {
 
   pastDay: {
     badge: "পূর্বের দিন",
-    bannerTitle: "পূর্বের দিনের আমল আপডেট করছেন",
+    bannerTitle: "পূর্বের দিনের আমল",
     bannerCaption: "ভুলে যাওয়া নামাজ, অন্যান্য আমল বা নোট এখানে যোগ ও পরিবর্তন করতে পারবেন।",
     backToToday: "আজকে ফিরুন",
     desktopHeading: "পূর্বের দিনের আমল",

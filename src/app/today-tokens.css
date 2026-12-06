@@ -1352,28 +1352,73 @@ body:has(.rf-sheet[open]) {
 
 /* ───────────────────────────── Past day + campaign ──────────────────────── */
 .rf-sealed {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-  min-height: 48px;
-  padding: 10px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 14px;
-  background: var(--brand-tint);
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--brand) 24%, var(--line));
+  border-radius: 18px;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--brand-tint) 68%, var(--surface)) 0%,
+    var(--surface) 100%
+  );
+  box-shadow: var(--shadow-card);
   color: var(--ink);
 }
-.rf-sealed > svg {
+.rf-sealed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rf-sealed-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
   flex: none;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
   color: var(--brand);
+}
+.rf-sealed-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--brand) 42%, transparent);
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--brand-tint) 75%, var(--surface));
+  color: var(--brand);
+  font: 600 13px/1 var(--font-body);
+  white-space: nowrap;
+  flex: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+.rf-sealed-action:hover {
+  background: var(--brand-tint);
+  border-color: var(--brand);
+}
+.rf-sealed-action:active {
+  transform: scale(0.97);
+}
+.rf-sealed-action:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 .rf-sealed-title {
   margin: 0;
-  font: 600 16px/24px var(--font-body);
+  font: 600 15px/22px var(--font-display);
+  color: var(--ink);
 }
 .rf-sealed-caption {
   margin: 0;
-  font: 400 14px/22px var(--font-body);
+  font: 400 13.5px/20px var(--font-body);
   color: var(--ink-muted);
 }
 
