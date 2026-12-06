@@ -173,16 +173,16 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
   }
 
   return (
-    <>
-      <section id="custom-amals" className="surface p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
+    <div className="space-y-4">
+      <section id="custom-amals" className="surface rounded-2xl p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
               <ListPlus className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
               <h2 className="section-title">আমার যোগ করা আমল</h2>
-              <p className="text-[13px] text-muted">
+              <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
                 নিজের পছন্দের আমল যোগ করুন — ‘আজ’ ট্যাবে চেকলিস্ট হিসেবে দেখাবে
               </p>
             </div>
@@ -223,37 +223,48 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
           </p>
         )}
 
-        {items.length > 0 && (
-          <ul className="mt-4">
+        {items.length > 0 ? (
+          <ul className="mt-4 space-y-2">
             {items.map((item) => (
               <li
                 key={item.id}
-                className="hairline-item flex items-center justify-between gap-2 px-2 py-2.5"
+                className="flex items-center justify-between gap-2 rounded-xl border border-border/80 bg-surface-2/50 px-3.5 py-2"
               >
-                <span className="min-w-0 truncate pl-2 text-sm font-medium text-text">
+                <span className="min-w-0 truncate text-sm font-medium text-text">
                   {item.titleBn}
                 </span>
                 <button
                   type="button"
                   aria-label={`${item.titleBn} মুছে ফেলুন`}
                   onClick={() => removeCustomAmal(userId, item.id)}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-danger-bg hover:text-danger"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-danger-bg hover:text-danger"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               </li>
             ))}
           </ul>
+        ) : (
+          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface-2/30 px-4 py-3 text-center text-[13px] text-muted">
+            এখনো কোনো ব্যক্তিগত আমল যোগ করা হয়নি। উপরের ঘরে লিখে যোগ করুন।
+          </p>
         )}
       </section>
 
       {/* Personal Report & Backup */}
-      <section className="surface p-5 sm:p-6">
-        <h2 className="section-title">রিপোর্ট ও ব্যাকআপ</h2>
-        <p className="mt-1 text-sm text-muted">
-          আপনার চলতি মাসের নামাজের রিপোর্ট ডাউনলোড করুন এবং ব্যক্তিগত আমলের
-          তালিকা ব্যাকআপ রাখুন।
-        </p>
+      <section className="surface rounded-2xl p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+            <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="section-title">রিপোর্ট ও ব্যাকআপ</h2>
+            <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
+              আপনার চলতি মাসের নামাজের রিপোর্ট ডাউনলোড করুন এবং ব্যক্তিগত আমলের
+              তালিকা ব্যাকআপ রাখুন।
+            </p>
+          </div>
+        </div>
 
         <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
           <button
@@ -299,6 +310,6 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
           </p>
         )}
       </section>
-    </>
+    </div>
   );
 });

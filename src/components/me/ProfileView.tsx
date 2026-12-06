@@ -13,14 +13,19 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Award,
+  CalendarCheck,
   CheckCircle2,
+  ChevronDown,
   CloudCheck,
-  Home,
+  Flame,
   Loader2,
   Lock,
   LogOut,
+  Palette,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
+  Target,
   UserRound,
   WifiOff,
 } from "lucide-react";
@@ -42,6 +47,14 @@ import type { ProfileLifetimeSummary } from "@/app/api/profile/route";
 import type { Gender, UserProfile } from "@/types/amal";
 
 const DEFAULT_GOAL = DEFAULT_CAMPAIGN_DAYS;
+
+type MeTabId = "profile" | "amals" | "settings";
+
+const ME_TABS: Array<{ id: MeTabId; label: string }> = [
+  { id: "profile", label: "প্রোফাইল" },
+  { id: "amals", label: "আমার আমল" },
+  { id: "settings", label: "সেটিংস" },
+];
 
 type ThemePreference = "light" | "dark" | "system";
 
@@ -149,6 +162,66 @@ function toLoadedProfile(profile: UserProfile): LoadedProfile {
   };
 }
 
+function ThemeSelectorCard({
+  themePreference,
+  onChange,
+}: {
+  themePreference: ThemePreference;
+  onChange: (next: ThemePreference) => void;
+}) {
+  return (
+    <section className="surface rounded-2xl p-5 sm:p-6">
+      <div className="flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+          <Palette className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="section-title">থিম</h2>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
+            লাইট, ডার্ক অথবা ফোনের সেটিং অনুযায়ী থিম বেছে নিন।
+          </p>
+        </div>
+      </div>
+      <div className="segmented-rail mt-4 grid w-full grid-cols-3">
+        {THEME_OPTIONS.map((option) => {
+          const active = themePreference === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(option.value)}
+              className="segmented-tab"
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function ProfileFooter() {
+  return (
+    <footer className="border-t border-border/80 pt-5 pb-2 text-center text-[13px] text-muted">
+      <p className="font-medium text-text">
+        রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society (JUST IKSS)
+      </p>
+      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-3">
+        <a
+          href="https://www.facebook.com/JUST.IKSS"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-accent hover:underline"
+        >
+          JUST IKSS অফিসিয়াল ফেসবুক পেজ →
+        </a>
+      </div>
+    </footer>
+  );
+}
+
 export function ProfileView() {
   const router = useRouter();
   const themePreference = useSyncExternalStore(
@@ -187,6 +260,10 @@ export function ProfileView() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const [activeTab, setActiveTab] = useState<MeTabId>("profile");
+  const [passwordAutoExpand, setPasswordAutoExpand] = useState(false);
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
 
   const hasProfileDataRef = useRef(Boolean(boot));
   const aliveRef = useRef(true);
@@ -303,8 +380,25 @@ export function ProfileView() {
   useEffect(() => {
     aliveRef.current = true;
 
+    const syncFromHash = () => {
+      const hash = window.location.hash;
+      if (hash === "#password") {
+        setActiveTab("settings");
+        setPasswordAutoExpand(true);
+        requestAnimationFrame(() => {
+          document.getElementById("password")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      } else if (hash === "#custom-amals") {
+        setActiveTab("amals");
+        requestAnimationFrame(() => {
+          document.getElementById("custom-amals")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
+    };
+
     queueMicrotask(() => {
       if (!aliveRef.current) return;
+      syncFromHash();
       const offlineNow =
         typeof navigator !== "undefined" && navigator.onLine === false;
 
@@ -334,11 +428,13 @@ export function ProfileView() {
       if (aliveRef.current) setIsOfflineMode(true);
     };
 
+    window.addEventListener("hashchange", syncFromHash);
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
 
     return () => {
       aliveRef.current = false;
+      window.removeEventListener("hashchange", syncFromHash);
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
@@ -442,32 +538,102 @@ export function ProfileView() {
   const emailPrefix = email.includes("@") ? email.split("@")[0] : email;
   const displayName =
     savedProfile?.full_name.trim() || emailPrefix || "নামাজি বান্দা";
-  const genderLabel = (savedProfile?.gender ?? gender) === "female" ? "মহিলা" : "পুরুষ";
+  const avatarInitial = Array.from(displayName.trim())[0] ?? "আ";
+  const genderLabel =
+    (savedProfile?.gender ?? gender) === "female" ? "মহিলা" : "পুরুষ";
+  const currentGoalDays = savedProfile?.fajr_goal_days ?? goalDays;
   const dirty =
     fullName.trim() !== (savedProfile?.full_name ?? "").trim() ||
     gender !== savedProfile?.gender ||
     goalDays !== savedProfile?.fajr_goal_days;
+  const isProfileEditorOpen = profileEditorOpen || dirty || Boolean(saveError);
+
+  const badges = [
+    {
+      id: "start",
+      title: "প্রথম ধাপ",
+      reqLabel: "১+ দিন হিসাব",
+      unlocked: summary.totalLoggedDays >= 1,
+    },
+    {
+      id: "full_day",
+      title: "পূর্ণ ৫ ওয়াক্ত",
+      reqLabel: "১+ দিন (৫/৫)",
+      unlocked: summary.totalFullDays >= 1,
+    },
+    {
+      id: "fajr_3",
+      title: "৩ দিন ফজর",
+      reqLabel: "টানা ৩ দিন",
+      unlocked: summary.bestFajrStreak >= 3,
+    },
+    {
+      id: "fajr_7",
+      title: "৭ দিন ফজর",
+      reqLabel: "টানা ৭ দিন",
+      unlocked: summary.bestFajrStreak >= 7,
+    },
+    {
+      id: "fajr_14",
+      title: "১৪ দিন ফজর",
+      reqLabel: "টানা ১৪ দিন",
+      unlocked: summary.bestFajrStreak >= 14,
+    },
+    {
+      id: "fajr_campaign",
+      title: "রিজালুল-ফজর",
+      reqLabel: `টানা ${toBanglaNumber(currentGoalDays)} দিন`,
+      unlocked: summary.bestFajrStreak >= currentGoalDays,
+    },
+  ];
+  const unlockedCount = badges.filter((badge) => badge.unlocked).length;
+
+  const lifetimeStats = [
+    {
+      label: "হিসাবের দিন",
+      value: `${toBanglaNumber(summary.totalLoggedDays)} দিন`,
+      icon: CalendarCheck,
+      iconClass: "bg-success-bg text-success",
+    },
+    {
+      label: "মোট পয়েন্ট",
+      value: `${toBanglaNumber(summary.totalPoints)}`,
+      icon: Sparkles,
+      iconClass: "bg-accent-soft text-accent",
+    },
+    {
+      label: "সেরা ফজর ধারা",
+      value: `টানা ${toBanglaNumber(summary.bestFajrStreak)} দিন`,
+      icon: Flame,
+      iconClass: "bg-accent-soft text-accent",
+    },
+    {
+      label: "ফজর লক্ষ্য",
+      value: `${toBanglaNumber(currentGoalDays)} দিন`,
+      icon: Target,
+      iconClass: "bg-surface-2 text-muted",
+    },
+  ];
 
   return (
-    <div className="px-4 pt-6 pb-12 sm:px-8">
+    <div className="px-4 pt-4 pb-12 sm:px-8 sm:pt-6">
       {loading ? (
-        <div className="space-y-4">
-          <div className="h-36 animate-pulse border-b border-border" />
-          <div className="h-56 animate-pulse border-t border-border" />
+        <div className="space-y-4" aria-label="প্রোফাইল লোড হচ্ছে">
+          <div className="h-44 animate-pulse rounded-2xl bg-surface-muted" />
+          <div className="h-11 animate-pulse rounded-full bg-surface-muted" />
+          <div className="h-60 animate-pulse rounded-2xl bg-surface-muted" />
         </div>
       ) : loadError ? (
-        <div className="space-y-6">
-          <header className="page-header border-b border-border pb-5">
-            <div>
-              <p className="eyebrow">
-                <span className="eyebrow-rule" aria-hidden="true" />
-                <span>আমার অ্যাকাউন্ট</span>
-              </p>
-              <h1 className="page-title">প্রোফাইল</h1>
-            </div>
+        <div className="space-y-5">
+          <header className="surface rounded-2xl p-5 sm:p-6">
+            <p className="eyebrow">
+              <span className="eyebrow-rule" aria-hidden="true" />
+              <span>আমার অ্যাকাউন্ট</span>
+            </p>
+            <h1 className="page-title mt-1">প্রোফাইল</h1>
           </header>
 
-          <div className="notice notice-warning flex flex-wrap items-center justify-between gap-4">
+          <div className="notice notice-warning flex flex-wrap items-center justify-between gap-4 rounded-2xl">
             <div className="min-w-0">
               <h2 className="text-base font-semibold text-text">
                 অ্যাকাউন্ট তথ্য লোড করা যায়নি
@@ -491,70 +657,94 @@ export function ProfileView() {
 
           <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
             <div className="space-y-4">
-              <section className="surface p-5 sm:p-6">
-                <h2 className="section-title">থিম</h2>
-                <p className="mt-1 text-sm text-muted">
-                  লাইট, ডার্ক অথবা ফোনের সেটিং অনুযায়ী থিম বেছে নিন।
-                </p>
-                <div className="segmented-rail mt-4 grid w-full grid-cols-3">
-                  {THEME_OPTIONS.map((option) => {
-                    const active = themePreference === option.value;
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setThemePreference(option.value)}
-                        className="segmented-tab"
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
+              <ThemeSelectorCard
+                themePreference={themePreference}
+                onChange={setThemePreference}
+              />
               <InstallAndGuideCard />
             </div>
-
-            <div className="space-y-4">
-              <PersonalAmalsAndBackup userId="local" />
-
-              <section className="surface p-5 sm:p-6">
-                <h2 className="section-title">নেভিগেশন</h2>
-                <Link href="/" className="button button-secondary mt-3 w-full">
-                  <Home className="h-4 w-4" aria-hidden="true" />
-                  হোমপেজে ফিরে যান
-                </Link>
-              </section>
-            </div>
+            <PersonalAmalsAndBackup userId="local" />
           </div>
 
-          <footer className="border-t border-border pt-5 pb-2 text-center text-[13px] text-muted">
-            <p className="font-medium text-text">
-              রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society (JUST IKSS)
-            </p>
-          </footer>
+          <ProfileFooter />
         </div>
       ) : (
-        <div className="space-y-8">
-          <header className="page-header border-b border-border pb-6">
-            <div>
-              <p className="eyebrow">
-                <span className="eyebrow-rule" aria-hidden="true" />
-                <span>আমার অ্যাকাউন্ট · {genderLabel}</span>
-              </p>
-              <h1 className="page-title">{displayName}</h1>
-              <p className="page-description">
-                {email || (isOfflineMode ? "অফলাইন মোড" : "ইমেইল নেই")}
-              </p>
+        <div className="space-y-5">
+          {/* Compact Profile Hero Card */}
+          <section
+            className="surface rounded-2xl p-5 sm:p-6"
+            aria-label="প্রোফাইল ও লাইফটাইম সারসংক্ষেপ"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div
+                  aria-hidden="true"
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-accent-line bg-accent-soft text-xl font-bold text-accent"
+                >
+                  {avatarInitial}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                      {genderLabel}
+                    </span>
+                    {savedProfile?.role === "admin" && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-accent-line bg-surface-2 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                        অ্যাডমিন
+                      </span>
+                    )}
+                  </div>
+                  <h1 className="mt-1 truncate text-xl font-bold tracking-tight text-text sm:text-2xl">
+                    {displayName}
+                  </h1>
+                  <p className="truncate text-[13px] text-muted">
+                    {email || (isOfflineMode ? "অফলাইন মোড" : "ইমেইল নেই")}
+                  </p>
+                </div>
+              </div>
+
+              {savedProfile?.role === "admin" && (
+                <Link
+                  href="/admin"
+                  className="action-pill shrink-0 border-accent-line bg-accent-soft font-semibold text-accent hover:opacity-90"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>অ্যাডমিন প্যানেল</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              )}
             </div>
-          </header>
+
+            <dl className="mt-5 grid grid-cols-2 gap-2.5 border-t border-border/70 pt-4 sm:grid-cols-4">
+              {lifetimeStats.map((stat) => {
+                const StatIcon = stat.icon;
+                return (
+                  <div
+                    key={stat.label}
+                    className="rounded-xl border border-border/75 bg-surface-2/55 p-3"
+                  >
+                    <dt className="flex items-center gap-1.5 text-[12px] font-medium text-text-3">
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${stat.iconClass}`}
+                      >
+                        <StatIcon className="h-3 w-3" aria-hidden="true" />
+                      </span>
+                      <span className="truncate">{stat.label}</span>
+                    </dt>
+                    <dd className="mt-1.5 text-base font-semibold tabular-nums text-text sm:text-lg">
+                      {stat.value}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </section>
 
           {isOfflineMode && (
             <div
               role="status"
-              className="notice notice-warning flex flex-wrap items-center justify-between gap-3"
+              className="notice notice-warning flex flex-wrap items-center justify-between gap-3 rounded-2xl"
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <WifiOff
@@ -577,347 +767,291 @@ export function ProfileView() {
             </div>
           )}
 
-          <section className="border-b border-border pb-8" aria-label="লাইফটাইম সারসংক্ষেপ">
-            <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
-              {[
-                ["হিসাবের দিন", `${toBanglaNumber(summary.totalLoggedDays)} দিন`],
-                ["মোট পয়েন্ট", `${toBanglaNumber(summary.totalPoints)} পয়েন্ট`],
-                ["সর্বোচ্চ ফজর ধারাবাহিকতা", `টানা ${toBanglaNumber(summary.bestFajrStreak)} দিন`],
-                ["ফজর লক্ষ্য", `${toBanglaNumber(savedProfile?.fajr_goal_days ?? goalDays)} দিন`],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-[13px] font-medium text-text-3">{label}</dt>
-                  <dd className="mt-1 text-xl font-semibold tabular-nums text-text">
-                    {value}
-                  </dd>
+          {/* 3 Clean Tabs */}
+          <div
+            className="segmented-rail grid w-full grid-cols-3"
+            role="group"
+            aria-label="প্রোফাইল ও সেটিংস বিভাগ"
+          >
+            {ME_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                aria-pressed={activeTab === tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className="segmented-tab min-h-10 px-2 text-[12px] whitespace-nowrap sm:text-[13px]"
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {activeTab === "profile" && (
+            <div className="space-y-4">
+              {/* Milestones & Badges Grid */}
+              <section className="surface rounded-2xl p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                      <Award className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <h2 className="section-title">অর্জন ও মাইলফলক</h2>
+                      <p className="mt-0.5 text-[13px] text-muted">
+                        ৫/৫ পূর্ণ দিন: {toBanglaNumber(summary.totalFullDays)} বার
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-accent-soft px-3 py-1 text-[12px] font-semibold tabular-nums text-accent">
+                    {toBanglaNumber(unlockedCount)}/{toBanglaNumber(badges.length)} অর্জিত
+                  </span>
                 </div>
-              ))}
-            </dl>
-          </section>
 
-          {/* Campaign Milestones & Badges */}
-          <section className="border-b border-border pb-8">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <div>
-                <p className="eyebrow">
-                  <span className="eyebrow-rule" aria-hidden="true" />
-                  <span>ক্যাম্পেইন ধারাবাহিকতা</span>
-                </p>
-                <h2 className="section-title">অর্জন ও মাইলফলক</h2>
-              </div>
-              <span className="font-mono text-[13px] tabular-nums text-accent">
-                ৫/৫ পূর্ণ দিন: {toBanglaNumber(summary.totalFullDays)} বার
-              </span>
-            </div>
-
-            <div className="mt-5 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                {
-                  id: "start",
-                  title: "প্রথম ধাপ",
-                  reqLabel: "১+ দিন হিসাব",
-                  unlocked: summary.totalLoggedDays >= 1,
-                },
-                {
-                  id: "full_day",
-                  title: "পূর্ণ ৫ ওয়াক্ত",
-                  reqLabel: "১+ দিন (৫/৫)",
-                  unlocked: summary.totalFullDays >= 1,
-                },
-                {
-                  id: "fajr_3",
-                  title: "৩ দিন ফজর",
-                  reqLabel: "টানা ৩ দিন",
-                  unlocked: summary.bestFajrStreak >= 3,
-                },
-                {
-                  id: "fajr_7",
-                  title: "৭ দিন ফজর",
-                  reqLabel: "টানা ৭ দিন",
-                  unlocked: summary.bestFajrStreak >= 7,
-                },
-                {
-                  id: "fajr_14",
-                  title: "১৪ দিন ফজর",
-                  reqLabel: "টানা ১৪ দিন",
-                  unlocked: summary.bestFajrStreak >= 14,
-                },
-                {
-                  id: "fajr_campaign",
-                  title: "রিজালুল-ফজর",
-                  reqLabel: `টানা ${toBanglaNumber(savedProfile?.fajr_goal_days ?? DEFAULT_GOAL)} দিন`,
-                  unlocked:
-                    summary.bestFajrStreak >=
-                    (savedProfile?.fajr_goal_days ?? DEFAULT_GOAL),
-                },
-              ].map((badge) => (
-                <div
-                  key={badge.id}
-                  data-expanded={badge.unlocked ? "true" : "false"}
-                  className={`hairline-item flex items-center justify-between gap-3 px-3 py-3.5 ${
-                    badge.unlocked ? "text-text" : "text-muted opacity-65"
-                  }`}
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {badges.map((badge) => (
+                    <div
+                      key={badge.id}
+                      className={`flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 transition-colors ${
                         badge.unlocked
-                          ? "border-accent bg-accent text-accent-ink"
-                          : "border-border text-text-3"
+                          ? "border-accent-line bg-accent-soft/45"
+                          : "border-border/80 bg-surface-2/40 opacity-75"
                       }`}
                     >
-                      {badge.unlocked ? (
-                        <Award className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
+                            badge.unlocked
+                              ? "border-accent bg-accent text-accent-ink"
+                              : "border-border bg-surface text-text-3"
+                          }`}
+                        >
+                          {badge.unlocked ? (
+                            <Award className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            badge.unlocked
+                              ? "bg-accent-soft text-accent"
+                              : "bg-surface text-text-3"
+                          }`}
+                        >
+                          {badge.unlocked ? "অর্জিত ✓" : "বাকি"}
+                        </span>
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-text">
+                          {badge.title}
+                        </p>
+                        <p className="mt-0.5 text-[12px] text-text-3">
+                          {badge.reqLabel}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Collapsible Personal Info Card */}
+              <section className="surface rounded-2xl p-5 sm:p-6">
+                <button
+                  type="button"
+                  aria-expanded={isProfileEditorOpen}
+                  onClick={() => setProfileEditorOpen((prev) => !prev)}
+                  className="flex w-full items-center justify-between gap-3 text-left"
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                      <UserRound className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-text">
-                        {badge.title}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="section-title">আমার তথ্য</h2>
+                        {saved && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
+                            <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                            সংরক্ষিত
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 truncate text-[13px] text-muted">
+                        {displayName} · {genderLabel}
                       </p>
-                      <p className="text-[12px] text-text-3">{badge.reqLabel}</p>
                     </div>
                   </div>
-                  <span
-                    className={`shrink-0 text-[12px] ${
-                      badge.unlocked ? "font-semibold text-accent" : "text-text-3"
-                    }`}
-                  >
-                    {badge.unlocked ? "অর্জিত" : "বাকি"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
 
-          {/* Admin shortcut */}
-          {savedProfile?.role === "admin" && (
-            <Link
-              href="/admin"
-              className="milestone-callout flex w-full items-center justify-between gap-3 text-left transition-opacity hover:opacity-90"
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <ShieldCheck className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-text">
-                    অ্যাডমিন ড্যাশবোর্ড খুলুন
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-[12px] font-medium text-muted">
+                    <span>{isProfileEditorOpen ? "বন্ধ করুন" : "সম্পাদনা"}</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                        isProfileEditorOpen ? "rotate-180 text-accent" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
                   </span>
-                  <span className="mt-0.5 block text-[13px] text-muted">
-                    সব সদস্যের অগ্রগতি ও পরিসংখ্যান দেখুন
-                  </span>
-                </span>
-              </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-            </Link>
+                </button>
+
+                {isProfileEditorOpen && (
+                  <form
+                    onSubmit={handleSave}
+                    className="mt-4 space-y-5 border-t border-border/70 pt-4"
+                  >
+                    <div>
+                      <label
+                        htmlFor="full-name"
+                        className="mb-1.5 block text-sm font-medium text-text"
+                      >
+                        নাম
+                      </label>
+                      <div className="relative">
+                        <UserRound
+                          className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted"
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="full-name"
+                          type="text"
+                          value={fullName}
+                          onChange={(event) => {
+                            setFullName(event.target.value);
+                            setSaved(false);
+                          }}
+                          maxLength={80}
+                          placeholder="যেমন: আহসান হাবিব"
+                          className="rf-input py-2.5 pl-10 pr-4"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <span className="block text-sm font-medium text-text">
+                          লিঙ্গ
+                        </span>
+                        {savedProfile?.gender_locked ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-warning/35 bg-warning-bg px-2.5 py-0.5 text-[12px] font-semibold text-warning">
+                            <Lock className="h-3 w-3" aria-hidden="true" />
+                            পরিবর্তন লক করা
+                          </span>
+                        ) : (
+                          <span className="text-[12px] font-medium text-muted">
+                            একবারই পরিবর্তন করা যাবে
+                          </span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        {(
+                          [
+                            { value: "male" as Gender, label: "পুরুষ" },
+                            { value: "female" as Gender, label: "মহিলা" },
+                          ] as const
+                        ).map((option) => {
+                          const isLocked = Boolean(savedProfile?.gender_locked);
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              disabled={isLocked}
+                              onClick={() => {
+                                if (isLocked) return;
+                                setGender(option.value);
+                                setSaved(false);
+                              }}
+                              className={`min-h-11 rounded-xl border py-2.5 text-sm font-semibold transition-colors ${
+                                isLocked
+                                  ? "cursor-not-allowed opacity-70"
+                                  : "active:scale-[0.98]"
+                              } ${
+                                gender === option.value
+                                  ? "border-accent bg-accent-soft text-accent"
+                                  : "border-border bg-surface-2 text-muted hover:text-text"
+                              }`}
+                            >
+                              {option.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                        {savedProfile?.gender_locked
+                          ? "লিঙ্গ একবার পরিবর্তনের পর স্থায়ীভাবে লক করা হয়েছে। প্রয়োজনে অ্যাডমিনের সাথে যোগাযোগ করুন।"
+                          : gender !== savedProfile?.gender
+                            ? "সতর্কতা: সংরক্ষণ করলে লিঙ্গ স্থায়ীভাবে লক হয়ে যাবে এবং পরবর্তীতে আর পরিবর্তন করা যাবে না।"
+                            : "‘পুরুষ’ নির্বাচন করলে প্রতিটি ওয়াক্তে জামাতে আদায়ের অপশন দেখাবে; ‘মহিলা’ নির্বাচন করলে ওজর অপশন পাওয়া যাবে।"}
+                      </p>
+                    </div>
+
+                    {saveError && (
+                      <p role="alert" className="notice notice-error">
+                        {saveError}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={saving || !dirty}
+                      className={`button w-full ${
+                        saved ? "button-secondary text-accent" : "button-primary"
+                      }`}
+                    >
+                      {saving ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          সংরক্ষণ হচ্ছে...
+                        </>
+                      ) : saved ? (
+                        <>
+                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                          সংরক্ষিত ✓
+                        </>
+                      ) : (
+                        "সংরক্ষণ করুন"
+                      )}
+                    </button>
+                  </form>
+                )}
+              </section>
+            </div>
           )}
 
-          <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
+          {activeTab === "amals" && (
+            <PersonalAmalsAndBackup userId={savedProfile?.id ?? "local"} />
+          )}
+
+          {activeTab === "settings" && (
             <div className="space-y-4">
-              {/* My Info */}
-              <section className="surface p-5 sm:p-6">
-                <h2 className="section-title">আমার তথ্য</h2>
-                <p className="mt-1 text-sm text-muted">
-                  নাম, লিঙ্গ ও ফজর লক্ষ্য এক জায়গা থেকেই ঠিক করে নিন।
-                </p>
+              <ThemeSelectorCard
+                themePreference={themePreference}
+                onChange={setThemePreference}
+              />
 
-                <form onSubmit={handleSave} className="mt-4 space-y-5">
-                  <div>
-                    <label
-                      htmlFor="full-name"
-                      className="mb-1.5 block text-sm font-medium text-text"
-                    >
-                      নাম
-                    </label>
-                    <div className="relative">
-                      <UserRound
-                        className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted"
-                        aria-hidden="true"
-                      />
-                      <input
-                        id="full-name"
-                        type="text"
-                        value={fullName}
-                        onChange={(event) => {
-                          setFullName(event.target.value);
-                          setSaved(false);
-                        }}
-                        maxLength={80}
-                        placeholder="যেমন: আহসান হাবিব"
-                        className="rf-input py-2.5 pl-10 pr-4"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <span className="block text-sm font-medium text-text">
-                        লিঙ্গ
-                      </span>
-                      {savedProfile?.gender_locked ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-warning/35 bg-warning-bg px-2.5 py-0.5 text-[12px] font-semibold text-warning">
-                          <Lock className="h-3 w-3" aria-hidden="true" />
-                          পরিবর্তন লক করা
-                        </span>
-                      ) : (
-                        <span className="text-[12px] font-medium text-muted">
-                          একবারই পরিবর্তন করা যাবে
-                        </span>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      {(
-                        [
-                          { value: "male" as Gender, label: "পুরুষ" },
-                          { value: "female" as Gender, label: "মহিলা" },
-                        ] as const
-                      ).map((option) => {
-                        const isLocked = Boolean(savedProfile?.gender_locked);
-                        return (
-                          <button
-                            key={option.value}
-                            type="button"
-                            disabled={isLocked}
-                            onClick={() => {
-                              if (isLocked) return;
-                              setGender(option.value);
-                              setSaved(false);
-                            }}
-                            className={`min-h-11 rounded-xl border py-2.5 text-sm font-semibold transition-colors ${
-                              isLocked
-                                ? "cursor-not-allowed opacity-70"
-                                : "active:scale-[0.98]"
-                            } ${
-                              gender === option.value
-                                ? "border-accent bg-accent-soft text-accent"
-                                : "border-border bg-surface-2 text-muted hover:text-text"
-                            }`}
-                          >
-                            {option.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                      {savedProfile?.gender_locked
-                        ? "লিঙ্গ একবার পরিবর্তনের পর স্থায়ীভাবে লক করা হয়েছে। প্রয়োজনে অ্যাডমিনের সাথে যোগাযোগ করুন।"
-                        : gender !== savedProfile?.gender
-                          ? "সতর্কতা: সংরক্ষণ করলে লিঙ্গ স্থায়ীভাবে লক হয়ে যাবে এবং পরবর্তীতে আর পরিবর্তন করা যাবে না।"
-                          : "‘পুরুষ’ নির্বাচন করলে প্রতিটি ওয়াক্তে জামাতে আদায়ের অপশন দেখাবে; ‘মহিলা’ নির্বাচন করলে ওজর অপশন পাওয়া যাবে।"}
-                    </p>
-                  </div>
-
-                  <div className="rounded-xl border border-accent-line bg-accent-soft px-4 py-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-text">
-                        বর্তমান ফজর ক্যাম্পেইন লক্ষ্য
-                      </span>
-                      <span className="rounded-full bg-accent px-3 py-0.5 text-[13px] font-semibold tabular-nums text-accent-ink">
-                        {toBanglaNumber(savedProfile?.fajr_goal_days ?? goalDays)} দিন
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[13px] text-muted">
-                      ক্যাম্পেইনের সময়কাল অ্যাডমিন প্যানেল থেকে নির্ধারিত ও ঘোষিত হয়।
-                    </p>
-                  </div>
-
-                  {saveError && (
-                    <p role="alert" className="notice notice-error">
-                      {saveError}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={saving || !dirty}
-                    className={`button w-full ${
-                      saved ? "button-secondary text-accent" : "button-primary"
-                    }`}
-                  >
-                    {saving ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                        সংরক্ষণ হচ্ছে...
-                      </>
-                    ) : saved ? (
-                      <>
-                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                        সংরক্ষিত ✓
-                      </>
-                    ) : (
-                      "সংরক্ষণ করুন"
-                    )}
-                  </button>
-                </form>
-              </section>
-
-              {/* Password Setup / Change */}
-              <PasswordManagerCard />
-            </div>
-
-            <div className="space-y-4">
-              {/* Prayer & Sleep Reminders */}
               <ReminderSettingsCard />
 
-              {/* Personal Custom Amals & Backup */}
-              <PersonalAmalsAndBackup userId={savedProfile?.id ?? "local"} />
+              <PasswordManagerCard autoExpand={passwordAutoExpand} />
 
-              {/* Campaign Guide & PWA Install */}
               <InstallAndGuideCard />
 
-              {/* Appearance */}
-              <section className="surface p-5 sm:p-6">
-                <h2 className="section-title">থিম</h2>
-                <p className="mt-1 text-sm text-muted">
-                  লাইট, ডার্ক অথবা ফোনের সেটিং অনুযায়ী থিম বেছে নিন।
-                </p>
-                <div className="segmented-rail mt-4 grid w-full grid-cols-3">
-                  {THEME_OPTIONS.map((option) => {
-                    const active = themePreference === option.value;
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setThemePreference(option.value)}
-                        className="segmented-tab"
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
+              <section className="surface rounded-2xl p-5 sm:p-6">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                    <CloudCheck className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="section-title">অ্যাকাউন্ট</h2>
+                    <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
+                      আপনার সব নামাজ ও আমলের হিসাব আপনার অ্যাকাউন্টে নিরাপদে সংরক্ষিত থাকে। যেকোনো ডিভাইস থেকে লগইন করলেই সেগুলো ফিরে পাবেন।
+                    </p>
+                  </div>
                 </div>
-              </section>
-
-              {/* Account */}
-              <section className="surface p-5 sm:p-6">
-                <h2 className="section-title">অ্যাকাউন্ট</h2>
-
-                <div className="mt-3 flex items-start gap-3 rounded-xl border border-accent-line bg-accent-soft p-3.5">
-                  <CloudCheck
-                    className="mt-0.5 h-5 w-5 shrink-0 text-accent"
-                    strokeWidth={1.9}
-                    aria-hidden="true"
-                  />
-                  <p className="text-[13px] leading-relaxed text-text">
-                    আপনার সব নামাজ ও আমলের হিসাব আপনার অ্যাকাউন্টে নিরাপদে সংরক্ষিত
-                    থাকে। যেকোনো ডিভাইস থেকে লগইন করলেই সেগুলো ফিরে পাবেন।
-                  </p>
-                </div>
-
-                <Link
-                  href="/"
-                  className="button button-secondary mt-4 w-full"
-                >
-                  <Home className="h-4 w-4" aria-hidden="true" />
-                  হোমপেজে ফিরে যান
-                </Link>
 
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
                   disabled={loggingOut}
-                  className="button button-danger mt-2.5 w-full"
+                  className="button button-danger mt-4 w-full"
                 >
                   {loggingOut ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -928,30 +1062,9 @@ export function ProfileView() {
                 </button>
               </section>
             </div>
-          </div>
+          )}
 
-          {/* Attribution */}
-          <footer className="border-t border-border pt-5 pb-2 text-center text-[13px] text-muted">
-            <p className="font-medium text-text">
-              রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society (JUST IKSS)
-            </p>
-            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-3">
-              <Link href="/" className="font-semibold text-accent hover:underline">
-                হোমপেজ →
-              </Link>
-              <span aria-hidden="true" className="text-border-strong">
-                ·
-              </span>
-              <a
-                href="https://www.facebook.com/JUST.IKSS"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-accent hover:underline"
-              >
-                JUST IKSS অফিসিয়াল ফেসবুক পেজ →
-              </a>
-            </div>
-          </footer>
+          <ProfileFooter />
         </div>
       )}
     </div>

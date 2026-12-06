@@ -87,7 +87,7 @@ export const ReminderSettingsCard = memo(function ReminderSettingsCard() {
   }
 
   return (
-    <section className="surface p-5 sm:p-6">
+    <section className="surface rounded-2xl p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">

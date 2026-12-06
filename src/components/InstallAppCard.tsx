@@ -86,11 +86,14 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard() {
 
   return (
     <>
-      <section className="surface space-y-3.5 p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-2">
+      <section className="surface space-y-3.5 rounded-2xl p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+            <HelpCircle className="h-5 w-5" aria-hidden="true" />
+          </span>
           <div>
             <h2 className="section-title">ক্যাম্পেইন নির্দেশিকা ও অ্যাপ</h2>
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
               {installState === "standalone"
                 ? "পয়েন্টের হিসাব দেখুন—অ্যাপটি বর্তমানে ইনস্টল করা আছে"
                 : supportsDirectInstallSurface
