@@ -181,9 +181,7 @@ export const PrayerCardList = memo(function PrayerCardList({
           nafl_details: nextNafl ? prev.nafl_details : {},
         };
       });
-      if (!wasDone) {
-        setNaflExpanded(true);
-      }
+      setNaflExpanded(!wasDone);
       return;
     }
     onChangeLog((prev) => ({
@@ -257,9 +255,7 @@ export const PrayerCardList = memo(function PrayerCardList({
         // Ignore browsers blocking vibration.
       }
     }
-    if (wasDone) {
-      setExpandedPrayers((prev) => ({ ...prev, [prayer]: false }));
-    }
+    setExpandedPrayers((prev) => ({ ...prev, [prayer]: !wasDone }));
   }
 
   function toggleBooleanField(
