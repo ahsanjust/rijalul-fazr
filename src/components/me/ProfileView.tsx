@@ -13,19 +13,20 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Award,
-  CalendarCheck,
   CheckCircle2,
-  ChevronDown,
   CloudCheck,
   Flame,
   Loader2,
   Lock,
   LogOut,
   Palette,
+  Pencil,
   RefreshCw,
   ShieldCheck,
   Sparkles,
-  Target,
+  Star,
+  Sunrise,
+  Trophy,
   UserRound,
   WifiOff,
 } from "lucide-react";
@@ -38,6 +39,8 @@ import {
   saveOfflineProfileSnapshot,
 } from "@/lib/offlineSnapshot";
 import { toBanglaNumber } from "@/lib/scoring";
+import { DialogShell } from "@/components/ui";
+import { IslamicAvatar } from "@/components/me/IslamicAvatar";
 import { PersonalAmalsAndBackup } from "@/components/me/PersonalAmalsAndBackup";
 import { ReminderSettingsCard } from "@/components/me/ReminderSettingsCard";
 import { InstallAndGuideCard } from "@/components/InstallAppCard";
@@ -165,24 +168,27 @@ function toLoadedProfile(profile: UserProfile): LoadedProfile {
 function ThemeSelectorCard({
   themePreference,
   onChange,
+  embedded = false,
 }: {
   themePreference: ThemePreference;
   onChange: (next: ThemePreference) => void;
+  embedded?: boolean;
 }) {
+  const Wrapper = embedded ? "div" : "section";
   return (
-    <section className="surface rounded-2xl p-5 sm:p-6">
-      <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-          <Palette className="h-5 w-5" aria-hidden="true" />
+    <Wrapper className={embedded ? "p-4 sm:p-5" : "surface rounded-2xl p-5 sm:p-6"}>
+      <div className="flex items-center gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+          <Palette className="h-4.5 w-4.5" aria-hidden="true" />
         </span>
         <div>
-          <h2 className="section-title">থিম</h2>
-          <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
-            লাইট, ডার্ক অথবা ফোনের সেটিং অনুযায়ী থিম বেছে নিন।
+          <h2 className="text-[15px] font-semibold text-text sm:text-base">থিম</h2>
+          <p className="mt-0.5 text-[12px] text-muted sm:text-[13px]">
+            লাইট, ডার্ক অথবা ফোনের সেটিং অনুযায়ী বেছে নিন
           </p>
         </div>
       </div>
-      <div className="segmented-rail mt-4 grid w-full grid-cols-3">
+      <div className="segmented-rail mt-3.5 grid w-full grid-cols-3">
         {THEME_OPTIONS.map((option) => {
           const active = themePreference === option.value;
           return (
@@ -191,14 +197,14 @@ function ThemeSelectorCard({
               type="button"
               aria-pressed={active}
               onClick={() => onChange(option.value)}
-              className="segmented-tab"
+              className="segmented-tab min-h-9 text-[12px] sm:text-[13px]"
             >
               {option.label}
             </button>
           );
         })}
       </div>
-    </section>
+    </Wrapper>
   );
 }
 
@@ -263,7 +269,7 @@ export function ProfileView() {
 
   const [activeTab, setActiveTab] = useState<MeTabId>("profile");
   const [passwordAutoExpand, setPasswordAutoExpand] = useState(false);
-  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
 
   const hasProfileDataRef = useRef(Boolean(boot));
   const aliveRef = useRef(true);
@@ -492,6 +498,7 @@ export function ProfileView() {
       setCache(PROFILE_CACHE_KEY, { profile, email, summary });
       saveOfflineProfileSnapshot({ profile, email, summary });
       setSaved(true);
+      setEditModalOpen(false);
     } catch (error) {
       setSaveError(
         error instanceof TypeError
@@ -538,15 +545,13 @@ export function ProfileView() {
   const emailPrefix = email.includes("@") ? email.split("@")[0] : email;
   const displayName =
     savedProfile?.full_name.trim() || emailPrefix || "নামাজি বান্দা";
-  const avatarInitial = Array.from(displayName.trim())[0] ?? "আ";
-  const genderLabel =
-    (savedProfile?.gender ?? gender) === "female" ? "মহিলা" : "পুরুষ";
+  const currentGender: Gender = savedProfile?.gender ?? gender;
+  const genderLabel = currentGender === "female" ? "বোন" : "ভাই";
   const currentGoalDays = savedProfile?.fajr_goal_days ?? goalDays;
   const dirty =
     fullName.trim() !== (savedProfile?.full_name ?? "").trim() ||
     gender !== savedProfile?.gender ||
     goalDays !== savedProfile?.fajr_goal_days;
-  const isProfileEditorOpen = profileEditorOpen || dirty || Boolean(saveError);
 
   const badges = [
     {
@@ -554,83 +559,64 @@ export function ProfileView() {
       title: "প্রথম ধাপ",
       reqLabel: "১+ দিন হিসাব",
       unlocked: summary.totalLoggedDays >= 1,
+      icon: Sparkles,
     },
     {
       id: "full_day",
       title: "পূর্ণ ৫ ওয়াক্ত",
       reqLabel: "১+ দিন (৫/৫)",
       unlocked: summary.totalFullDays >= 1,
+      icon: CheckCircle2,
     },
     {
       id: "fajr_3",
       title: "৩ দিন ফজর",
       reqLabel: "টানা ৩ দিন",
       unlocked: summary.bestFajrStreak >= 3,
+      icon: Sunrise,
     },
     {
       id: "fajr_7",
       title: "৭ দিন ফজর",
       reqLabel: "টানা ৭ দিন",
       unlocked: summary.bestFajrStreak >= 7,
+      icon: Flame,
     },
     {
       id: "fajr_14",
       title: "১৪ দিন ফজর",
       reqLabel: "টানা ১৪ দিন",
       unlocked: summary.bestFajrStreak >= 14,
+      icon: Star,
     },
     {
       id: "fajr_campaign",
       title: "রিজালুল-ফজর",
       reqLabel: `টানা ${toBanglaNumber(currentGoalDays)} দিন`,
       unlocked: summary.bestFajrStreak >= currentGoalDays,
+      icon: Trophy,
     },
   ];
   const unlockedCount = badges.filter((badge) => badge.unlocked).length;
 
-  const lifetimeStats = [
-    {
-      label: "হিসাবের দিন",
-      value: `${toBanglaNumber(summary.totalLoggedDays)} দিন`,
-      icon: CalendarCheck,
-      iconClass: "bg-success-bg text-success",
-    },
-    {
-      label: "মোট পয়েন্ট",
-      value: `${toBanglaNumber(summary.totalPoints)}`,
-      icon: Sparkles,
-      iconClass: "bg-accent-soft text-accent",
-    },
-    {
-      label: "সেরা ফজর ধারা",
-      value: `টানা ${toBanglaNumber(summary.bestFajrStreak)} দিন`,
-      icon: Flame,
-      iconClass: "bg-accent-soft text-accent",
-    },
-    {
-      label: "ফজর লক্ষ্য",
-      value: `${toBanglaNumber(currentGoalDays)} দিন`,
-      icon: Target,
-      iconClass: "bg-surface-2 text-muted",
-    },
-  ];
-
   return (
-    <div className="px-4 pt-4 pb-12 sm:px-8 sm:pt-6">
+    <div className="px-4 pt-3.5 pb-12 sm:px-8 sm:pt-5">
       {loading ? (
         <div className="space-y-4" aria-label="প্রোফাইল লোড হচ্ছে">
-          <div className="h-44 animate-pulse rounded-2xl bg-surface-muted" />
-          <div className="h-11 animate-pulse rounded-full bg-surface-muted" />
+          <div className="h-32 animate-pulse rounded-2xl bg-surface-muted" />
+          <div className="h-10 animate-pulse rounded-full bg-surface-muted" />
           <div className="h-60 animate-pulse rounded-2xl bg-surface-muted" />
         </div>
       ) : loadError ? (
-        <div className="space-y-5">
-          <header className="surface rounded-2xl p-5 sm:p-6">
+        <div className="space-y-4">
+          <header className="surface rounded-2xl p-4 sm:p-5">
             <p className="eyebrow">
               <span className="eyebrow-rule" aria-hidden="true" />
               <span>আমার অ্যাকাউন্ট</span>
             </p>
-            <h1 className="page-title mt-1">প্রোফাইল</h1>
+            <h1 className="mt-1 text-xl font-bold text-text sm:text-2xl">
+              প্রোফাইল
+            </h1>
           </header>
 
           <div className="notice notice-warning flex flex-wrap items-center justify-between gap-4 rounded-2xl">
@@ -669,76 +655,99 @@ export function ProfileView() {
           <ProfileFooter />
         </div>
       ) : (
-        <div className="space-y-5">
-          {/* Compact Profile Hero Card */}
+        <div className="space-y-4">
+          {/* Slim, Dignified Profile Hero Card */}
           <section
-            className="surface rounded-2xl p-5 sm:p-6"
-            aria-label="প্রোফাইল ও লাইফটাইম সারসংক্ষেপ"
+            className="surface rounded-2xl bg-gradient-to-br from-emerald-500/8 via-transparent to-teal-500/5 p-4 sm:p-5"
+            aria-label="প্রোফাইল পরিচয়"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3.5">
-                <div
-                  aria-hidden="true"
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-accent-line bg-accent-soft text-xl font-bold text-accent"
-                >
-                  {avatarInitial}
-                </div>
+                <IslamicAvatar gender={currentGender} size="lg" />
+
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                    <h1 className="truncate text-lg font-bold tracking-tight text-text sm:text-xl">
+                      {displayName}
+                    </h1>
+                    <span className="inline-flex shrink-0 items-center rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
                       {genderLabel}
                     </span>
                     {savedProfile?.role === "admin" && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-accent-line bg-surface-2 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-accent-line bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-accent">
                         <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                         অ্যাডমিন
                       </span>
                     )}
                   </div>
-                  <h1 className="mt-1 truncate text-xl font-bold tracking-tight text-text sm:text-2xl">
-                    {displayName}
-                  </h1>
-                  <p className="truncate text-[13px] text-muted">
+                  <p className="mt-0.5 truncate text-[12px] text-muted sm:text-[13px]">
                     {email || (isOfflineMode ? "অফলাইন মোড" : "ইমেইল নেই")}
                   </p>
+                  {saved && (
+                    <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-accent">
+                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                      তথ্য সংরক্ষিত হয়েছে
+                    </p>
+                  )}
                 </div>
               </div>
 
-              {savedProfile?.role === "admin" && (
-                <Link
-                  href="/admin"
-                  className="action-pill shrink-0 border-accent-line bg-accent-soft font-semibold text-accent hover:opacity-90"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>অ্যাডমিন প্যানেল</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSaveError(null);
+                  setEditModalOpen(true);
+                }}
+                aria-label="আমার তথ্য সম্পাদনা করুন"
+                className="action-pill shrink-0 gap-1.5 px-3 py-1.5 text-[12px]"
+              >
+                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">সম্পাদনা</span>
+              </button>
             </div>
 
-            <dl className="mt-5 grid grid-cols-2 gap-2.5 border-t border-border/70 pt-4 sm:grid-cols-4">
-              {lifetimeStats.map((stat) => {
-                const StatIcon = stat.icon;
-                return (
-                  <div
-                    key={stat.label}
-                    className="rounded-xl border border-border/75 bg-surface-2/55 p-3"
-                  >
-                    <dt className="flex items-center gap-1.5 text-[12px] font-medium text-text-3">
-                      <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${stat.iconClass}`}
-                      >
-                        <StatIcon className="h-3 w-3" aria-hidden="true" />
-                      </span>
-                      <span className="truncate">{stat.label}</span>
-                    </dt>
-                    <dd className="mt-1.5 text-base font-semibold tabular-nums text-text sm:text-lg">
-                      {stat.value}
-                    </dd>
-                  </div>
-                );
-              })}
-            </dl>
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-border/70 pt-3 text-[12px] tabular-nums text-muted">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span>
+                  <strong className="font-semibold text-text">
+                    {toBanglaNumber(summary.totalPoints)}
+                  </strong>{" "}
+                  পয়েন্ট
+                </span>
+                <span aria-hidden="true" className="text-border-strong">
+                  ·
+                </span>
+                <span>
+                  সেরা ফজর{" "}
+                  <strong className="font-semibold text-text">
+                    {toBanglaNumber(summary.bestFajrStreak)} দিন
+                  </strong>
+                </span>
+                <span aria-hidden="true" className="text-border-strong">
+                  ·
+                </span>
+                <span>
+                  লক্ষ্য{" "}
+                  <strong className="font-semibold text-text">
+                    {toBanglaNumber(currentGoalDays)} দিন
+                  </strong>
+                </span>
+              </div>
+
+              {savedProfile?.role === "admin" ? (
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
+                >
+                  অ্যাডমিন প্যানেল
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              ) : (
+                <span className="font-semibold text-accent">
+                  {toBanglaNumber(unlockedCount)}/{toBanglaNumber(badges.length)} অর্জন
+                </span>
+              )}
+            </div>
           </section>
 
           {isOfflineMode && (
@@ -787,34 +796,37 @@ export function ProfileView() {
           </div>
 
           {activeTab === "profile" && (
-            <div className="space-y-4">
-              {/* Milestones & Badges Grid */}
-              <section className="surface rounded-2xl p-5 sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-                      <Award className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <h2 className="section-title">অর্জন ও মাইলফলক</h2>
-                      <p className="mt-0.5 text-[13px] text-muted">
-                        ৫/৫ পূর্ণ দিন: {toBanglaNumber(summary.totalFullDays)} বার
-                      </p>
-                    </div>
-                  </div>
-                  <span className="rounded-full bg-accent-soft px-3 py-1 text-[12px] font-semibold tabular-nums text-accent">
-                    {toBanglaNumber(unlockedCount)}/{toBanglaNumber(badges.length)} অর্জিত
+            <section className="surface rounded-2xl p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                    <Award className="h-4.5 w-4.5" aria-hidden="true" />
                   </span>
+                  <div className="min-w-0">
+                    <h2 className="truncate text-base font-semibold tracking-tight text-text sm:text-lg">
+                      অর্জন ও মাইলফলক
+                    </h2>
+                    <p className="truncate text-[12px] text-muted">
+                      ৫/৫ পূর্ণ দিন: {toBanglaNumber(summary.totalFullDays)} বার ·{" "}
+                      {toBanglaNumber(summary.totalLoggedDays)} দিন হিসাব
+                    </p>
+                  </div>
                 </div>
+                <span className="shrink-0 whitespace-nowrap rounded-full border border-accent-line bg-accent-soft px-2.5 py-1 text-[12px] font-semibold tabular-nums text-accent">
+                  {toBanglaNumber(unlockedCount)}/{toBanglaNumber(badges.length)} অর্জিত
+                </span>
+              </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {badges.map((badge) => (
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+                {badges.map((badge) => {
+                  const BadgeIcon = badge.icon;
+                  return (
                     <div
                       key={badge.id}
                       className={`flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 transition-colors ${
                         badge.unlocked
-                          ? "border-accent-line bg-accent-soft/45"
-                          : "border-border/80 bg-surface-2/40 opacity-75"
+                          ? "border-accent-line bg-gradient-to-br from-emerald-500/10 via-accent-soft/45 to-transparent"
+                          : "border-border/75 bg-surface-2/40 opacity-75"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -826,7 +838,7 @@ export function ProfileView() {
                           }`}
                         >
                           {badge.unlocked ? (
-                            <Award className="h-4 w-4" aria-hidden="true" />
+                            <BadgeIcon className="h-4 w-4" aria-hidden="true" />
                           ) : (
                             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                           )}
@@ -851,170 +863,10 @@ export function ProfileView() {
                         </p>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </section>
-
-              {/* Collapsible Personal Info Card */}
-              <section className="surface rounded-2xl p-5 sm:p-6">
-                <button
-                  type="button"
-                  aria-expanded={isProfileEditorOpen}
-                  onClick={() => setProfileEditorOpen((prev) => !prev)}
-                  className="flex w-full items-center justify-between gap-3 text-left"
-                >
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-                      <UserRound className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="section-title">আমার তথ্য</h2>
-                        {saved && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
-                            <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                            সংরক্ষিত
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 truncate text-[13px] text-muted">
-                        {displayName} · {genderLabel}
-                      </p>
-                    </div>
-                  </div>
-
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-[12px] font-medium text-muted">
-                    <span>{isProfileEditorOpen ? "বন্ধ করুন" : "সম্পাদনা"}</span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                        isProfileEditorOpen ? "rotate-180 text-accent" : ""
-                      }`}
-                      aria-hidden="true"
-                    />
-                  </span>
-                </button>
-
-                {isProfileEditorOpen && (
-                  <form
-                    onSubmit={handleSave}
-                    className="mt-4 space-y-5 border-t border-border/70 pt-4"
-                  >
-                    <div>
-                      <label
-                        htmlFor="full-name"
-                        className="mb-1.5 block text-sm font-medium text-text"
-                      >
-                        নাম
-                      </label>
-                      <div className="relative">
-                        <UserRound
-                          className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted"
-                          aria-hidden="true"
-                        />
-                        <input
-                          id="full-name"
-                          type="text"
-                          value={fullName}
-                          onChange={(event) => {
-                            setFullName(event.target.value);
-                            setSaved(false);
-                          }}
-                          maxLength={80}
-                          placeholder="যেমন: আহসান হাবিব"
-                          className="rf-input py-2.5 pl-10 pr-4"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="mb-1.5 flex items-center justify-between gap-2">
-                        <span className="block text-sm font-medium text-text">
-                          লিঙ্গ
-                        </span>
-                        {savedProfile?.gender_locked ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-warning/35 bg-warning-bg px-2.5 py-0.5 text-[12px] font-semibold text-warning">
-                            <Lock className="h-3 w-3" aria-hidden="true" />
-                            পরিবর্তন লক করা
-                          </span>
-                        ) : (
-                          <span className="text-[12px] font-medium text-muted">
-                            একবারই পরিবর্তন করা যাবে
-                          </span>
-                        )}
-                      </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        {(
-                          [
-                            { value: "male" as Gender, label: "পুরুষ" },
-                            { value: "female" as Gender, label: "মহিলা" },
-                          ] as const
-                        ).map((option) => {
-                          const isLocked = Boolean(savedProfile?.gender_locked);
-                          return (
-                            <button
-                              key={option.value}
-                              type="button"
-                              disabled={isLocked}
-                              onClick={() => {
-                                if (isLocked) return;
-                                setGender(option.value);
-                                setSaved(false);
-                              }}
-                              className={`min-h-11 rounded-xl border py-2.5 text-sm font-semibold transition-colors ${
-                                isLocked
-                                  ? "cursor-not-allowed opacity-70"
-                                  : "active:scale-[0.98]"
-                              } ${
-                                gender === option.value
-                                  ? "border-accent bg-accent-soft text-accent"
-                                  : "border-border bg-surface-2 text-muted hover:text-text"
-                              }`}
-                            >
-                              {option.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                        {savedProfile?.gender_locked
-                          ? "লিঙ্গ একবার পরিবর্তনের পর স্থায়ীভাবে লক করা হয়েছে। প্রয়োজনে অ্যাডমিনের সাথে যোগাযোগ করুন।"
-                          : gender !== savedProfile?.gender
-                            ? "সতর্কতা: সংরক্ষণ করলে লিঙ্গ স্থায়ীভাবে লক হয়ে যাবে এবং পরবর্তীতে আর পরিবর্তন করা যাবে না।"
-                            : "‘পুরুষ’ নির্বাচন করলে প্রতিটি ওয়াক্তে জামাতে আদায়ের অপশন দেখাবে; ‘মহিলা’ নির্বাচন করলে ওজর অপশন পাওয়া যাবে।"}
-                      </p>
-                    </div>
-
-                    {saveError && (
-                      <p role="alert" className="notice notice-error">
-                        {saveError}
-                      </p>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={saving || !dirty}
-                      className={`button w-full ${
-                        saved ? "button-secondary text-accent" : "button-primary"
-                      }`}
-                    >
-                      {saving ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          সংরক্ষণ হচ্ছে...
-                        </>
-                      ) : saved ? (
-                        <>
-                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                          সংরক্ষিত ✓
-                        </>
-                      ) : (
-                        "সংরক্ষণ করুন"
-                      )}
-                    </button>
-                  </form>
-                )}
-              </section>
-            </div>
+                  );
+                })}
+              </div>
+            </section>
           )}
 
           {activeTab === "amals" && (
@@ -1026,26 +878,34 @@ export function ProfileView() {
 
           {activeTab === "settings" && (
             <div className="space-y-4">
-              <ThemeSelectorCard
-                themePreference={themePreference}
-                onChange={setThemePreference}
-              />
+              {/* Group 1: Preferences & Reminders */}
+              <div className="surface divide-y divide-border/70 overflow-hidden rounded-2xl">
+                <ThemeSelectorCard
+                  themePreference={themePreference}
+                  onChange={setThemePreference}
+                  embedded
+                />
+                <ReminderSettingsCard embedded />
+              </div>
 
-              <ReminderSettingsCard />
+              {/* Group 2: Security & App Guide */}
+              <div className="surface divide-y divide-border/70 overflow-hidden rounded-2xl">
+                <PasswordManagerCard autoExpand={passwordAutoExpand} embedded />
+                <InstallAndGuideCard embedded />
+              </div>
 
-              <PasswordManagerCard autoExpand={passwordAutoExpand} />
-
-              <InstallAndGuideCard />
-
-              <section className="surface rounded-2xl p-5 sm:p-6">
-                <div className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-                    <CloudCheck className="h-5 w-5" aria-hidden="true" />
+              {/* Account & Sign Out */}
+              <section className="surface rounded-2xl p-4 sm:p-5">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                    <CloudCheck className="h-4.5 w-4.5" aria-hidden="true" />
                   </span>
                   <div>
-                    <h2 className="section-title">অ্যাকাউন্ট</h2>
-                    <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
-                      আপনার সব নামাজ ও আমলের হিসাব আপনার অ্যাকাউন্টে নিরাপদে সংরক্ষিত থাকে। যেকোনো ডিভাইস থেকে লগইন করলেই সেগুলো ফিরে পাবেন।
+                    <h2 className="text-[15px] font-semibold text-text sm:text-base">
+                      অ্যাকাউন্ট ও ব্যাকআপ
+                    </h2>
+                    <p className="mt-0.5 text-[12px] text-muted sm:text-[13px]">
+                      আপনার সব আমলের হিসাব আপনার অ্যাকাউন্টে নিরাপদে সংরক্ষিত থাকে।
                     </p>
                   </div>
                 </div>
@@ -1069,6 +929,120 @@ export function ProfileView() {
 
           <ProfileFooter />
         </div>
+      )}
+
+      {/* Edit Personal Info Modal */}
+      {editModalOpen && (
+        <DialogShell
+          title="আমার তথ্য সম্পাদনা"
+          onClose={() => setEditModalOpen(false)}
+        >
+          <form onSubmit={handleSave} className="space-y-4">
+            <div>
+              <label
+                htmlFor="full-name"
+                className="mb-1.5 block text-sm font-medium text-text"
+              >
+                নাম
+              </label>
+              <div className="relative">
+                <UserRound
+                  className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted"
+                  aria-hidden="true"
+                />
+                <input
+                  id="full-name"
+                  type="text"
+                  value={fullName}
+                  onChange={(event) => {
+                    setFullName(event.target.value);
+                    setSaved(false);
+                  }}
+                  maxLength={80}
+                  placeholder="যেমন: আহসান হাবিব"
+                  className="rf-input py-2.5 pl-10 pr-4"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="block text-sm font-medium text-text">লিঙ্গ</span>
+                {savedProfile?.gender_locked ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-warning/35 bg-warning-bg px-2.5 py-0.5 text-[12px] font-semibold text-warning">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    পরিবর্তন লক করা
+                  </span>
+                ) : (
+                  <span className="text-[12px] font-medium text-muted">
+                    একবারই পরিবর্তন করা যাবে
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {(
+                  [
+                    { value: "male" as Gender, label: "পুরুষ" },
+                    { value: "female" as Gender, label: "মহিলা" },
+                  ] as const
+                ).map((option) => {
+                  const isLocked = Boolean(savedProfile?.gender_locked);
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      disabled={isLocked}
+                      onClick={() => {
+                        if (isLocked) return;
+                        setGender(option.value);
+                        setSaved(false);
+                      }}
+                      className={`min-h-11 rounded-xl border py-2.5 text-sm font-semibold transition-colors ${
+                        isLocked
+                          ? "cursor-not-allowed opacity-70"
+                          : "active:scale-[0.98]"
+                      } ${
+                        gender === option.value
+                          ? "border-accent bg-accent-soft text-accent"
+                          : "border-border bg-surface-2 text-muted hover:text-text"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                {savedProfile?.gender_locked
+                  ? "লিঙ্গ একবার পরিবর্তনের পর স্থায়ীভাবে লক করা হয়েছে। প্রয়োজনে অ্যাডমিনের সাথে যোগাযোগ করুন।"
+                  : gender !== savedProfile?.gender
+                    ? "সতর্কতা: সংরক্ষণ করলে লিঙ্গ স্থায়ীভাবে লক হয়ে যাবে এবং পরবর্তীতে আর পরিবর্তন করা যাবে না।"
+                    : "‘পুরুষ’ নির্বাচন করলে প্রতিটি ওয়াক্তে জামাতে আদায়ের অপশন দেখাবে; ‘মহিলা’ নির্বাচন করলে ওজর অপশন পাওয়া যাবে।"}
+              </p>
+            </div>
+
+            {saveError && (
+              <p role="alert" className="notice notice-error">
+                {saveError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={saving || !dirty}
+              className="button button-primary w-full"
+            >
+              {saving ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  সংরক্ষণ হচ্ছে...
+                </>
+              ) : (
+                "সংরক্ষণ করুন"
+              )}
+            </button>
+          </form>
+        </DialogShell>
       )}
     </div>
   );

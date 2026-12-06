@@ -12,7 +12,13 @@ import {
   type ReminderPreferences,
 } from "@/lib/reminders";
 
-export const ReminderSettingsCard = memo(function ReminderSettingsCard() {
+interface ReminderSettingsCardProps {
+  embedded?: boolean;
+}
+
+export const ReminderSettingsCard = memo(function ReminderSettingsCard({
+  embedded = false,
+}: ReminderSettingsCardProps) {
   const prefs = useSyncExternalStore(
     subscribeReminderPreferences,
     readReminderPreferences,
@@ -86,17 +92,21 @@ export const ReminderSettingsCard = memo(function ReminderSettingsCard() {
     );
   }
 
+  const Wrapper = embedded ? "div" : "section";
+
   return (
-    <section className="surface rounded-2xl p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-            <Bell className="h-5 w-5" aria-hidden="true" />
+    <Wrapper className={embedded ? "p-4 sm:p-5" : "surface rounded-2xl p-5 sm:p-6"}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+            <Bell className="h-4.5 w-4.5" aria-hidden="true" />
           </span>
-          <div>
-            <h2 className="section-title">নামাজ রিমাইন্ডার</h2>
-            <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
-              ফজর শুরু, ওয়াক্ত শেষ হওয়ার আগে সতর্কতা ও রাতে ঘুমের রিমাইন্ডার পান।
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold text-text sm:text-base">
+              নামাজ রিমাইন্ডার
+            </h2>
+            <p className="mt-0.5 text-[12px] text-muted sm:text-[13px]">
+              ফজর, ওয়াক্ত শেষের সতর্কতা ও রাতের ঘুমের স্মরণ
             </p>
           </div>
         </div>
@@ -107,7 +117,7 @@ export const ReminderSettingsCard = memo(function ReminderSettingsCard() {
           aria-checked={prefs.enabled}
           aria-label="নামাজ রিমাইন্ডার চালু বা বন্ধ করুন"
           onClick={handleMasterToggle}
-          className={`inline-flex min-h-9 shrink-0 items-center rounded-full border px-3.5 text-[12px] font-semibold transition-colors ${
+          className={`inline-flex min-h-8 shrink-0 items-center rounded-full border px-3.5 text-[12px] font-semibold transition-colors ${
             prefs.enabled
               ? "border-accent bg-accent text-accent-ink"
               : "border-border-strong bg-surface-2 text-muted"
@@ -117,58 +127,70 @@ export const ReminderSettingsCard = memo(function ReminderSettingsCard() {
         </button>
       </div>
 
-      <div className="mt-4 space-y-2 border-t border-border/70 pt-3">
-        {(
-          [
-            {
-              key: "fajrStart",
-              title: "ফজর ওয়াক্ত শুরু রিমাইন্ডার",
-              hint: "ফজর শুরু হলে মনে করিয়ে দেবে",
-            },
-            {
-              key: "endingSoon",
-              title: "ওয়াক্ত শেষ হওয়ার আগে সতর্কতা",
-              hint: "নামাজ বাকি থাকলে ২০ মিনিট আগে জানাবে",
-            },
-            {
-              key: "ishaSleep",
-              title: "রাতে ঘুমের রিমাইন্ডার (১০:৩০ PM)",
-              hint: "ফজরে ওঠার জন্য তাড়াতাড়ি ঘুমানোর স্মরণ",
-            },
-          ] as const
-        ).map((item) => {
-          const checked = prefs[item.key];
-          return (
-            <button
-              key={item.key}
-              type="button"
-              disabled={!prefs.enabled}
-              onClick={() => handleSubToggle(item.key)}
-              aria-pressed={checked}
-              className="flex w-full items-center gap-3 rounded-xl px-1 py-2 text-left transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <span
-                aria-hidden="true"
-                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border-[1.5px] transition-colors ${
-                  checked
-                    ? "border-accent bg-accent text-accent-ink"
-                    : "border-border-strong bg-transparent text-transparent"
-                }`}
-              >
-                <Check className="h-3.5 w-3.5" strokeWidth={3} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium text-text">
-                  {item.title}
-                </span>
-                <span className="block text-[12px] text-muted">
-                  {item.hint}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {prefs.enabled && (
+        <>
+          <div className="mt-3.5 space-y-1.5 border-t border-border/70 pt-3">
+            {(
+              [
+                {
+                  key: "fajrStart",
+                  title: "ফজর ওয়াক্ত শুরু রিমাইন্ডার",
+                  hint: "ফজর শুরু হলে মনে করিয়ে দেবে",
+                },
+                {
+                  key: "endingSoon",
+                  title: "ওয়াক্ত শেষ হওয়ার আগে সতর্কতা",
+                  hint: "নামাজ বাকি থাকলে ২০ মিনিট আগে জানাবে",
+                },
+                {
+                  key: "ishaSleep",
+                  title: "রাতে ঘুমের রিমাইন্ডার (১০:৩০ PM)",
+                  hint: "ফজরে ওঠার জন্য তাড়াতাড়ি ঘুমানোর স্মরণ",
+                },
+              ] as const
+            ).map((item) => {
+              const checked = prefs[item.key];
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => handleSubToggle(item.key)}
+                  aria-pressed={checked}
+                  className="flex w-full items-center gap-3 rounded-xl px-1 py-1.5 text-left transition-colors hover:bg-surface-2/60"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border-[1.5px] transition-colors ${
+                      checked
+                        ? "border-accent bg-accent text-accent-ink"
+                        : "border-border-strong bg-transparent text-transparent"
+                    }`}
+                  >
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-text">
+                      {item.title}
+                    </span>
+                    <span className="block text-[12px] text-muted">
+                      {item.hint}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleTestNotification()}
+            className="button button-secondary mt-3.5 w-full text-[13px]"
+          >
+            <BellRing className="h-4 w-4" aria-hidden="true" />
+            টেস্ট নোটিফিকেশন পাঠান
+          </button>
+        </>
+      )}
 
       {permission === "denied" && (
         <p className="mt-3 rounded-xl border border-warning/35 bg-warning-bg px-3.5 py-2.5 text-[12px] text-text">
@@ -178,19 +200,10 @@ export const ReminderSettingsCard = memo(function ReminderSettingsCard() {
       )}
 
       {statusMsg && (
-        <p role="status" className="mt-3 text-[13px] font-medium text-accent">
+        <p role="status" className="mt-2.5 text-[13px] font-medium text-accent">
           {statusMsg}
         </p>
       )}
-
-      <button
-        type="button"
-        onClick={() => void handleTestNotification()}
-        className="button button-secondary mt-4 w-full text-[13px]"
-      >
-        <BellRing className="h-4 w-4" aria-hidden="true" />
-        টেস্ট নোটিফিকেশন পাঠান
-      </button>
-    </section>
+    </Wrapper>
   );
 });

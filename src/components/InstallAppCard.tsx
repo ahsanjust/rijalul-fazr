@@ -60,7 +60,13 @@ const PLATFORM_GUIDE_COPY: Record<
   },
 };
 
-export const InstallAndGuideCard = memo(function InstallAndGuideCard() {
+interface InstallAndGuideCardProps {
+  embedded?: boolean;
+}
+
+export const InstallAndGuideCard = memo(function InstallAndGuideCard({
+  embedded = false,
+}: InstallAndGuideCardProps) {
   const installState = useSyncExternalStore(
     subscribeInstallState,
     getInstallSnapshot,
@@ -84,16 +90,26 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard() {
   const copy = PLATFORM_GUIDE_COPY[platform];
   const supportsDirectInstallSurface = platform !== "desktop_other";
 
+  const Wrapper = embedded ? "div" : "section";
+
   return (
     <>
-      <section className="surface space-y-3.5 rounded-2xl p-5 sm:p-6">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-            <HelpCircle className="h-5 w-5" aria-hidden="true" />
+      <Wrapper
+        className={
+          embedded
+            ? "space-y-3 p-4 sm:p-5"
+            : "surface space-y-3.5 rounded-2xl p-5 sm:p-6"
+        }
+      >
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+            <HelpCircle className="h-4.5 w-4.5" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="section-title">ক্যাম্পেইন নির্দেশিকা ও অ্যাপ</h2>
-            <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
+            <h2 className="text-[15px] font-semibold text-text sm:text-base">
+              ক্যাম্পেইন নির্দেশিকা ও অ্যাপ
+            </h2>
+            <p className="mt-0.5 text-[12px] text-muted sm:text-[13px]">
               {installState === "standalone"
                 ? "পয়েন্টের হিসাব দেখুন—অ্যাপটি বর্তমানে ইনস্টল করা আছে"
                 : supportsDirectInstallSurface
@@ -142,7 +158,7 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard() {
             </button>
           )}
         </div>
-      </section>
+      </Wrapper>
 
       {guideOpen && <ScoringGuideModal onClose={() => setGuideOpen(false)} />}
 

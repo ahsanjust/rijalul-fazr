@@ -6,10 +6,12 @@ import { createClient } from "@/lib/supabase/client";
 
 interface PasswordManagerCardProps {
   autoExpand?: boolean;
+  embedded?: boolean;
 }
 
 export const PasswordManagerCard = memo(function PasswordManagerCard({
   autoExpand = false,
+  embedded = false,
 }: PasswordManagerCardProps) {
   const [manualExpanded, setManualExpanded] = useState<boolean | null>(null);
   const [password, setPassword] = useState("");
@@ -63,22 +65,29 @@ export const PasswordManagerCard = memo(function PasswordManagerCard({
     }
   }
 
+  const Wrapper = embedded ? "div" : "section";
+
   return (
-    <section id="password" className="surface rounded-2xl p-5 sm:p-6">
+    <Wrapper
+      id="password"
+      className={embedded ? "p-4 sm:p-5" : "surface rounded-2xl p-5 sm:p-6"}
+    >
       <button
         type="button"
         aria-expanded={isExpanded}
         onClick={() => setManualExpanded(!isExpanded)}
         className="flex w-full items-center justify-between gap-3 text-left"
       >
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-            <KeyRound className="h-5 w-5" aria-hidden="true" />
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+            <KeyRound className="h-4.5 w-4.5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className="section-title">পাসওয়ার্ড সেট বা পরিবর্তন করুন</h2>
-            <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
-              Google বা ইমেইল দিয়ে লগইনের জন্য নিজের পাসওয়ার্ড সেট ও আপডেট করুন
+            <h2 className="text-[15px] font-semibold text-text sm:text-base">
+              পাসওয়ার্ড সেট বা পরিবর্তন
+            </h2>
+            <p className="mt-0.5 text-[12px] text-muted sm:text-[13px]">
+              Google বা ইমেইল লগইনের জন্য পাসওয়ার্ড আপডেট করুন
             </p>
           </div>
         </div>
@@ -174,6 +183,6 @@ export const PasswordManagerCard = memo(function PasswordManagerCard({
           </button>
         </form>
       )}
-    </section>
+    </Wrapper>
   );
 });
