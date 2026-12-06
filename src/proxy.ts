@@ -64,7 +64,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && (pathname === "/login" || pathname.startsWith("/dashboard"))) {
+  // Redirect already-signed-in users visiting /login straight to their workspace.
+  // Normal /dashboard admin-vs-member gating runs inside DashboardAuthGate (RSC) to avoid double DB queries on cold starts.
+  if (user && pathname === "/login") {
     const { data: profile } = await supabase
       .from("profiles")
       .select("role")
@@ -73,21 +75,11 @@ export async function proxy(request: NextRequest) {
 
     const apkVersion = request.nextUrl.searchParams.get("apk");
     const isAdmin = profile?.role === "admin";
-    if (isAdmin) {
-      const adminUrl = request.nextUrl.clone();
-      adminUrl.pathname = "/admin";
-      adminUrl.search = "";
-      if (apkVersion) adminUrl.searchParams.set("apk", apkVersion);
-      return NextResponse.redirect(adminUrl);
-    }
-
-    if (pathname === "/login") {
-      const dashUrl = request.nextUrl.clone();
-      dashUrl.pathname = "/dashboard";
-      dashUrl.search = "";
-      if (apkVersion) dashUrl.searchParams.set("apk", apkVersion);
-      return NextResponse.redirect(dashUrl);
-    }
+    const destinationUrl = request.nextUrl.clone();
+    destinationUrl.pathname = isAdmin ? "/admin" : "/dashboard";
+    destinationUrl.search = "";
+    if (apkVersion) destinationUrl.searchParams.set("apk", apkVersion);
+    return NextResponse.redirect(destinationUrl);
   }
 
   return response;

@@ -573,14 +573,22 @@ async function HomeContent() {
       <footer className="border-t border-[color:var(--line)] bg-[var(--surface-quiet)]">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-[color:var(--ink-muted)] sm:px-6 md:flex-row md:items-center md:justify-between">
           <p>রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society</p>
-          <a
-            href="https://www.facebook.com/JUST.IKSS"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-[color:var(--brand)] underline-offset-4 hover:underline"
-          >
-            JUST IKSS ফেসবুক পেজ
-          </a>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/privacy"
+              className="font-semibold text-[color:var(--brand)] underline-offset-4 hover:underline"
+            >
+              গোপনীয়তা নীতি (Privacy Policy)
+            </Link>
+            <a
+              href="https://www.facebook.com/JUST.IKSS"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[color:var(--brand)] underline-offset-4 hover:underline"
+            >
+              JUST IKSS ফেসবুক পেজ
+            </a>
+          </div>
         </div>
       </footer>
     </div>

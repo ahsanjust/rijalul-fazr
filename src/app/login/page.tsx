@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, MouseEvent, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -60,33 +60,20 @@ export default function LoginPage() {
     };
   }, []);
 
-  async function handleGoogleLogin() {
+  function handleGoogleClick(e: MouseEvent<HTMLAnchorElement>) {
     setErrorMsg(null);
     setInfoMsg(null);
 
-    const supabase = createClient();
-    if (!supabase) {
-      setErrorMsg("এই মুহূর্তে লগইন করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।");
+    if (!configured || googleLoading || loading) {
+      e.preventDefault();
+      if (!configured) {
+        setErrorMsg("এই মুহূর্তে লগইন করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।");
+      }
       return;
     }
 
     setGoogleLoading(true);
-    try {
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`;
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo },
-      });
-      if (error) {
-        setErrorMsg(
-          "Google লগইন এই মুহূর্তে কাজ করছে না। ইমেইল দিয়ে প্রবেশ করুন।"
-        );
-        setGoogleLoading(false);
-      }
-    } catch {
-      setErrorMsg("Google লগইনে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
-      setGoogleLoading(false);
-    }
+    e.currentTarget.href = `/api/auth/google?next=${encodeURIComponent(getNextPath())}`;
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -305,11 +292,15 @@ export default function LoginPage() {
                 aria-label="লগইন ও অ্যাকাউন্ট"
               >
                 {/* Fast Google OAuth Sign-In */}
-                <button
-                  type="button"
-                  onClick={() => void handleGoogleLogin()}
-                  disabled={googleLoading || loading || !configured}
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-[color:var(--line-strong)] bg-[var(--surface-quiet)] px-4 py-2.5 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:border-[var(--brand)] disabled:opacity-50"
+                <a
+                  href="/api/auth/google"
+                  onClick={handleGoogleClick}
+                  aria-disabled={googleLoading || loading || !configured}
+                  className={`inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-[color:var(--line-strong)] bg-[var(--surface-quiet)] px-4 py-2.5 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:border-[var(--brand)] ${
+                    googleLoading || loading || !configured
+                      ? "pointer-events-none opacity-50"
+                      : ""
+                  }`}
                 >
                   <svg
                     className="h-4 w-4 shrink-0"
@@ -338,7 +329,7 @@ export default function LoginPage() {
                       ? "গুগল লগইনে সংযোগ হচ্ছে..."
                       : "Google দিয়ে দ্রুত প্রবেশ করুন"}
                   </span>
-                </button>
+                </a>
 
                 <div className="my-5 flex items-center gap-3 text-[13px] font-medium text-[color:var(--ink-muted)]">
                   <span className="h-px flex-1 bg-[var(--line)]" />
@@ -577,8 +568,14 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <p className="pb-6 text-center text-sm text-[color:var(--ink-muted)]">
-            রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society
+          <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pb-6 text-center text-sm text-[color:var(--ink-muted)]">
+            <span>রিজালুল-ফজর · JUST Islamic Knowledge Seekers&apos; Society</span>
+            <Link
+              href="/privacy"
+              className="font-semibold text-[color:var(--brand)] underline-offset-4 hover:underline"
+            >
+              গোপনীয়তা নীতি
+            </Link>
           </p>
         </main>
       </div>
