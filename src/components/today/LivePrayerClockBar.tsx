@@ -37,14 +37,14 @@ export const LivePrayerClockBar = memo(function LivePrayerClockBar() {
       className="pt-0 lg:border-t lg:border-border lg:pt-5"
       aria-label="যশোরের লাইভ ওয়াক্ত সময়সূচি"
     >
-      {/* Mobile compact single-bar collapsible: keeps prayers visible above the fold */}
-      <div className="border-b border-border pb-2.5 lg:hidden">
+      {/* Mobile compact single-card collapsible: keeps prayers visible above the fold */}
+      <div className="surface rounded-2xl p-3.5 lg:hidden">
         <button
           type="button"
           onClick={() => setScheduleOpen((prev) => !prev)}
           aria-expanded={scheduleOpen}
           aria-controls="mobile-waqt-schedule"
-          className="flex min-h-10 w-full items-center justify-between gap-2 text-left text-[13px]"
+          className="flex min-h-9 w-full items-center justify-between gap-2 text-left text-[13px]"
         >
           <span className="flex min-w-0 items-center gap-2">
             <span className="live-dot" aria-hidden="true" />

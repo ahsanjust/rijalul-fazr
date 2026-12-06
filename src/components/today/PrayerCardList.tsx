@@ -1,7 +1,15 @@
 "use client";
 
 import { memo, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Lock } from "lucide-react";
+import {
+  BookOpen,
+  BookOpenText,
+  Check,
+  ChevronDown,
+  FileText,
+  Lock,
+  Sparkles,
+} from "lucide-react";
 import { SmoothCollapse } from "@/components/ui";
 import {
   calculateExtraAmalsPoints,
@@ -124,7 +132,7 @@ export const PrayerCardList = memo(function PrayerCardList({
 }: PrayerCardListProps) {
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>("all");
   const [expandedPrayers, setExpandedPrayers] = useState<Record<PrayerName, boolean>>({
-    fajr: true,
+    fajr: false,
     dhuhr: false,
     asr: false,
     maghrib: false,
@@ -381,7 +389,7 @@ export const PrayerCardList = memo(function PrayerCardList({
 
         {/* Slim utility row: section context + save feedback left, expand control right */}
         {(showSalah || savingState !== "idle" || isOffline) && (
-          <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+          <div className="flex items-center justify-between gap-3 pb-1">
             <div className="flex min-w-0 flex-wrap items-center gap-3">
               {showSalah ? (
                 <span className="text-[12px] font-semibold text-text-3">
@@ -438,9 +446,9 @@ export const PrayerCardList = memo(function PrayerCardList({
           </div>
         )}
 
-        {/* 5 Waqt Chapters directly on canvas */}
+        {/* 5 Waqt Cards */}
         {showSalah && (
-          <div>
+          <div className="mt-3 space-y-2.5">
             {PRAYER_METADATA.map((meta, idx) => {
               const status = log[getStatusField(meta.key)];
               const sunnah = log[getSunnahField(meta.key)];
@@ -459,10 +467,16 @@ export const PrayerCardList = memo(function PrayerCardList({
                   key={meta.key}
                   id={`waqt-${meta.key}`}
                   data-expanded={isExpanded ? "true" : "false"}
-                  className="hairline-item scroll-mt-6"
+                  className={`surface scroll-mt-6 rounded-2xl transition-colors ${
+                    isExpanded
+                      ? "border-accent-line"
+                      : done
+                        ? "border-accent-line/50 bg-accent-soft/20"
+                        : ""
+                  }`}
                 >
-                  {/* Compact waqt row — one tap on the box completes the prayer */}
-                  <div className="flex items-center gap-1 py-3 pl-1 sm:gap-2">
+                  {/* Spacious waqt card header — zero text truncation */}
+                  <div className="flex items-start gap-2.5 p-3.5 sm:items-center sm:gap-3 sm:p-4">
                     <button
                       type="button"
                       aria-label={
@@ -472,14 +486,14 @@ export const PrayerCardList = memo(function PrayerCardList({
                       }
                       aria-pressed={done}
                       onClick={() => toggleQuickDone(meta.key)}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
                     >
                       <span
                         aria-hidden="true"
-                        className={`flex h-[26px] w-[26px] items-center justify-center rounded-[7px] border-[1.5px] transition-colors ${
+                        className={`flex h-[26px] w-[26px] items-center justify-center rounded-[8px] border-[1.5px] transition-colors ${
                           done
                             ? "border-accent bg-accent text-accent-ink"
-                            : "border-border-strong bg-transparent text-transparent hover:border-accent"
+                            : "border-border-strong bg-surface-2 text-transparent hover:border-accent"
                         }`}
                       >
                         <Check className="h-3.5 w-3.5" strokeWidth={3} />
@@ -491,67 +505,64 @@ export const PrayerCardList = memo(function PrayerCardList({
                         type="button"
                         onClick={() => togglePrayerExpand(meta.key)}
                         aria-expanded={isExpanded}
-                        className="group flex w-full items-center gap-2 text-left sm:gap-3"
+                        className="group w-full text-left"
                       >
-                        <span className="w-5 shrink-0 text-[13px] tabular-nums text-text-3">
-                          ০{toBanglaNumber(idx + 1)}
-                        </span>
-
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[17px] font-semibold leading-snug tracking-tight text-text transition-colors group-hover:text-accent">
-                            {meta.labelBn}
-                          </span>
-                          <span className="mt-0.5 block truncate text-[12px] leading-snug text-text-3">
-                            {meta.fardRakatBn} · {meta.timeHintBn}
-                            {missingHints.map((hint) => (
-                              <span
-                                key={hint}
-                                className="font-semibold text-warning"
-                              >
-                                {" · "}
-                                {hint}
-                              </span>
-                            ))}
-                          </span>
-                        </span>
-
-                        <span className="shrink-0 text-right">
-                          <span
-                            className={`block text-[13px] font-semibold leading-tight tabular-nums ${
-                              done ? "text-accent" : "text-text-3"
-                            }`}
-                          >
-                            {toBanglaNumber(waqtPoints)}/{toBanglaNumber(waqtMaxPoints)}
-                          </span>
-                          <span
-                            className={`mt-0.5 flex items-center justify-end gap-1.5 text-[12px] leading-tight ${
-                              done ? "text-accent" : "text-text-3"
-                            }`}
-                          >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <span className="text-[12px] font-medium tabular-nums text-text-3">
+                              ০{toBanglaNumber(idx + 1)}
+                            </span>
+                            <span className="text-[17px] font-semibold leading-snug tracking-tight text-text transition-colors group-hover:text-accent">
+                              {meta.labelBn}
+                            </span>
                             <span
-                              aria-hidden="true"
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                done ? "bg-accent" : "bg-border-strong"
+                              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                done
+                                  ? "bg-accent-soft text-accent"
+                                  : "bg-surface-2 text-text-3"
                               }`}
-                            />
-                            {statusMeta.labelBn}
-                          </span>
-                        </span>
+                            >
+                              {statusMeta.labelBn}
+                            </span>
+                          </div>
 
-                        <ChevronDown
-                          className={`h-4 w-4 shrink-0 text-text-3 transition-transform duration-300 ${
-                            isExpanded ? "rotate-180 text-accent" : ""
-                          }`}
-                          aria-hidden="true"
-                        />
+                          <div className="flex shrink-0 items-center gap-2">
+                            <span
+                              className={`text-[13px] font-semibold tabular-nums ${
+                                done ? "text-accent" : "text-text-3"
+                              }`}
+                            >
+                              {toBanglaNumber(waqtPoints)}/{toBanglaNumber(waqtMaxPoints)}
+                            </span>
+                            <ChevronDown
+                              className={`h-4 w-4 text-text-3 transition-transform duration-300 ${
+                                isExpanded ? "rotate-180 text-accent" : ""
+                              }`}
+                              aria-hidden="true"
+                            />
+                          </div>
+                        </div>
+
+                        <p className="mt-1 text-[12px] leading-relaxed text-muted">
+                          {meta.fardRakatBn} · {meta.timeHintBn}
+                          {missingHints.map((hint) => (
+                            <span
+                              key={hint}
+                              className="font-semibold text-warning"
+                            >
+                              {" · "}
+                              {hint}
+                            </span>
+                          ))}
+                        </p>
                       </button>
                     </h2>
                   </div>
 
                   {/* Expanded Sub-tree (smooth collapse) */}
                   <SmoothCollapse open={isExpanded}>
-                    <div className="pt-2">
-                      <div className="space-y-6 border-t border-border/70 pt-5 pl-6 sm:pl-14">
+                    <div className="px-4 pb-4 pt-1 sm:px-5 sm:pb-5">
+                      <div className="space-y-5 border-t border-border/70 pt-4">
                         <fieldset>
                           <legend className="mb-2.5 text-[13px] font-medium text-text-3">
                             {meta.labelBn} কীভাবে আদায় করেছেন?
@@ -874,45 +885,91 @@ export const PrayerCardList = memo(function PrayerCardList({
           </section>
         )}
 
-        {/* Featured Surahs Chapter */}
-        {showSurahs && (
-          <section className="hairline-chapter">
-            <p className="eyebrow">
-              <span className="eyebrow-rule" aria-hidden="true" />
-              <span>প্রতিদিনের বিশেষ তিলাওয়াত</span>
-            </p>
-            <h2 className="section-title">ফজিলতপূর্ণ সূরাসমূহ</h2>
-            <div className="mt-4">
-              {(["yasin", "waqiah", "mulk"] as const).map((key) => {
-                const surah = SURAH_COLLECTION[key];
-                return (
-                  <ReaderPromptRow
-                    key={key}
-                    labelBn={`${surah.nameBn} (${surah.prayerBn} · ${toBanglaNumber(
-                      surah.totalAyahs
-                    )} আয়াত)`}
-                    onRead={() => setActiveSurah(key)}
-                  />
-                );
-              })}
+        {/* Surahs & Morning/Evening Dua Icon Grid */}
+        {(showSurahs || showAzkar) && (
+          <section className="mt-7">
+            <div className="mb-3.5 flex items-baseline justify-between gap-3">
+              <div>
+                <p className="eyebrow mb-1">
+                  <span className="eyebrow-rule" aria-hidden="true" />
+                  <span>তিলাওয়াত ও হেফাজতের দুআ</span>
+                </p>
+                <h2 className="section-title">
+                  {showSurahs && showAzkar
+                    ? "ফজিলতপূর্ণ সূরা ও দুআ"
+                    : showSurahs
+                      ? "ফজিলতপূর্ণ সূরাসমূহ"
+                      : "সকাল-সন্ধ্যার দুআ"}
+                </h2>
+              </div>
             </div>
-          </section>
-        )}
 
-        {/* Morning & Evening Azkar Chapter */}
-        {showAzkar && (
-          <section className="hairline-chapter">
-            <p className="eyebrow">
-              <span className="eyebrow-rule" aria-hidden="true" />
-              <span>মাসনূন জিকির ও হেফাজতের দুআ</span>
-            </p>
-            <h2 className="section-title">সকাল-সন্ধ্যার আমল</h2>
-            <div className="mt-4">
-              <ReaderPromptRow
-                labelBn="সকাল-সন্ধ্যার দুআ ও যিকির (PDF)"
-                href={MORNING_EVENING_DUA_PDF_URL}
-                actionLabelBn="PDF খুলুন ↗"
-              />
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+              {showSurahs &&
+                (
+                  [
+                    {
+                      key: "yasin",
+                      icon: BookOpen,
+                      tint: "bg-accent-soft text-accent",
+                    },
+                    {
+                      key: "waqiah",
+                      icon: BookOpenText,
+                      tint: "bg-warning-bg text-warning",
+                    },
+                    {
+                      key: "mulk",
+                      icon: Sparkles,
+                      tint: "bg-success-bg text-success",
+                    },
+                  ] as const
+                ).map(({ key, icon: TileIcon, tint }) => {
+                  const surah = SURAH_COLLECTION[key];
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setActiveSurah(key)}
+                      className="surface flex flex-col items-start gap-2.5 rounded-2xl p-3.5 text-left transition-colors hover:border-accent-line"
+                    >
+                      <span
+                        className={`flex h-10 w-10 items-center justify-center rounded-xl ${tint}`}
+                      >
+                        <TileIcon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-semibold leading-snug text-text">
+                          {surah.nameBn}
+                        </p>
+                        <p className="mt-0.5 text-[12px] text-muted">
+                          {surah.prayerBn} · {toBanglaNumber(surah.totalAyahs)} আয়াত
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+
+              {showAzkar && (
+                <a
+                  href={MORNING_EVENING_DUA_PDF_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="surface flex flex-col items-start gap-2.5 rounded-2xl p-3.5 text-left transition-colors hover:border-accent-line"
+                >
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                    <FileText className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-semibold leading-snug text-text">
+                      সকাল-সন্ধ্যার দুআ
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-muted">
+                      PDF খুলুন ↗
+                    </p>
+                  </div>
+                </a>
+              )}
             </div>
           </section>
         )}

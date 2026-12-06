@@ -38,13 +38,15 @@ function Brand() {
       aria-label="রিজালুল-ফজর আজকের পাতা"
       className="group flex min-h-11 shrink-0 items-center gap-3"
     >
-      <Image
-        src="/images/ikss/ikss-logo.jpg"
-        alt="JUST IKSS"
-        width={40}
-        height={40}
-        className="h-10 w-10 rounded-lg border border-border object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-      />
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-white p-0.5 shadow-sm transition-transform duration-200 group-hover:scale-[1.03]">
+        <Image
+          src="/images/ikss/ikss-logo.jpg"
+          alt="JUST IKSS"
+          width={36}
+          height={36}
+          className="h-full w-full rounded-[9px] object-cover"
+        />
+      </span>
       <span className="leading-tight">
         <span className="block text-[15px] font-semibold tracking-tight text-text">
           রিজালুল-ফজর

@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useState } from "react";
-import { Calendar, RotateCcw } from "lucide-react";
+import { Calendar, HelpCircle, RotateCcw } from "lucide-react";
 import {
   formatBanglaDateHeader,
   formatBanglaHijriDate,
@@ -51,46 +51,32 @@ export const TodayHeader = memo(function TodayHeader({
   const clampedScore = Math.max(0, Math.min(100, dailyScore));
 
   return (
-    <header className="border-b border-border pb-4 pt-2 sm:pb-5 sm:pt-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="eyebrow">
-            <span className="eyebrow-rule" aria-hidden="true" />
-            <span>
-              {firstName
-                ? `আসসালামু আলাইকুম, ${firstName}`
-                : "৫ ওয়াক্ত · ৪৫ পয়েন্ট"}
-            </span>
-          </p>
+    <header className="pb-3 pt-3 sm:pb-5 sm:pt-5">
+      {/* Row 1: Greeting + compact action pills (never crushes the title) */}
+      <div className="flex items-center justify-between gap-2">
+        <p className="eyebrow mb-0 min-w-0">
+          <span className="eyebrow-rule shrink-0" aria-hidden="true" />
+          <span className="truncate">
+            {firstName
+              ? `আসসালামু আলাইকুম, ${firstName}`
+              : "৫ ওয়াক্ত · ৪৫ পয়েন্ট"}
+          </span>
+        </p>
 
-          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <h1 className="text-[25px] font-semibold tracking-tight text-text sm:text-[32px]">
-              {dateHeader.isToday ? "আজকের আমল" : dateHeader.weekdayBn}
-            </h1>
-            <span className="text-[13px] font-medium text-muted tabular-nums sm:text-sm">
-              {dateHeader.dateBn}
-            </span>
-          </div>
-
-          {hijriDate ? (
-            <p className="mt-0.5 text-[12px] text-text-3 sm:text-[13px]">{hijriDate}</p>
-          ) : null}
-        </div>
-
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           {!dateHeader.isToday ? (
             <button
               type="button"
               onClick={() => onSelectDate(todayStr)}
-              className="action-pill"
+              className="action-pill min-h-9 px-2.5 py-1 text-[12px]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              আজকের দিনে ফিরে যান
+              <span>আজকে</span>
             </button>
           ) : null}
-          <label className="action-pill relative cursor-pointer overflow-hidden">
+          <label className="action-pill relative min-h-9 cursor-pointer overflow-hidden px-2.5 py-1 text-[12px]">
             <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>তারিখ বাছুন</span>
+            <span>তারিখ</span>
             <input
               type="date"
               min="2020-01-01"
@@ -113,18 +99,31 @@ export const TodayHeader = memo(function TodayHeader({
           <button
             type="button"
             onClick={() => setGuideOpen(true)}
-            className="action-pill"
+            aria-label="৪৫ পয়েন্ট নিয়মাবলি"
+            className="action-pill min-h-9 px-2.5 py-1 text-[12px]"
           >
-            নিয়মাবলি
+            <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>নিয়ম</span>
           </button>
         </div>
       </div>
 
-      <div className="mt-3.5 grid gap-3.5 sm:mt-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-end lg:gap-10">
-        {/* Open 7-day strip: equal columns, never wraps into a second row */}
+      {/* Row 2: Full-width title & date */}
+      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <h1 className="text-[24px] font-semibold tracking-tight text-text sm:text-[30px]">
+          {dateHeader.isToday ? "আজকের আমল" : dateHeader.weekdayBn}
+        </h1>
+        <p className="text-[12px] font-medium text-muted tabular-nums sm:text-[13px]">
+          {dateHeader.dateBn}
+          {hijriDate ? ` · ${hijriDate}` : ""}
+        </p>
+      </div>
+
+      {/* Row 3: Compact 7-day strip + unified score card */}
+      <div className="mt-3 grid gap-3 sm:mt-4 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-stretch lg:gap-6">
         <nav
           aria-label="দিন নির্বাচন"
-          className="grid grid-cols-7 gap-1 self-start sm:gap-1.5 lg:max-w-[460px]"
+          className="grid grid-cols-7 gap-1.5 self-start lg:max-w-[480px]"
         >
           {strip.map((day) => {
             const selected = day.date === selectedDate;
@@ -136,18 +135,18 @@ export const TodayHeader = memo(function TodayHeader({
                 onClick={() => onSelectDate(day.date)}
                 aria-pressed={selected}
                 aria-label={`${day.dayShortBn}, ${day.dayNumBn}${complete ? ", সব ওয়াক্ত সম্পন্ন" : ""}`}
-                className={`flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1 transition-colors sm:min-h-[54px] sm:py-1.5 ${
+                className={`flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 transition-colors sm:min-h-[52px] sm:py-1.5 ${
                   selected
                     ? "border-accent-line bg-accent-soft text-accent"
                     : complete
-                      ? "border-border text-accent hover:border-border-strong"
-                      : "border-border/70 text-muted hover:border-border-strong hover:text-text"
+                      ? "border-border bg-surface text-accent hover:border-border-strong"
+                      : "border-border/70 bg-surface/60 text-muted hover:border-border-strong hover:text-text"
                 }`}
               >
                 <span className="text-[11px] leading-tight opacity-85">
                   {day.dayShortBn}
                 </span>
-                <span className="text-[14px] font-semibold leading-tight tabular-nums sm:text-[15px]">
+                <span className="text-[13px] font-semibold leading-tight tabular-nums sm:text-[15px]">
                   {day.dayNumBn}
                 </span>
                 <span
@@ -156,7 +155,7 @@ export const TodayHeader = memo(function TodayHeader({
                     complete
                       ? "bg-accent"
                       : selected
-                        ? "bg-accent/45"
+                        ? "bg-accent/55"
                         : "bg-transparent"
                   }`}
                 />
@@ -165,8 +164,7 @@ export const TodayHeader = memo(function TodayHeader({
           })}
         </nav>
 
-        {/* Compact readout: two facts and one bar, no duplicate dial */}
-        <div className="min-w-0">
+        <div className="surface min-w-0 rounded-2xl p-3.5 sm:p-4">
           <dl className="flex items-baseline justify-between gap-4">
             <div>
               <dt className="text-[12px] text-text-3">অর্জিত পয়েন্ট</dt>
@@ -190,7 +188,7 @@ export const TodayHeader = memo(function TodayHeader({
           </dl>
 
           <div
-            className="progress-track mt-2"
+            className="progress-track mt-2.5"
             role="progressbar"
             aria-label={`আজকের অগ্রগতি ${toBanglaNumber(clampedScore)} শতাংশ`}
             aria-valuenow={clampedScore}
