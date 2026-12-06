@@ -19,6 +19,7 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Mail,
   Palette,
   Pencil,
   RefreshCw,
@@ -595,7 +596,7 @@ export function ProfileView() {
             <div className="flex flex-col gap-5 lg:sticky lg:top-6">
               {/* Identity Card */}
               <section className="pg-card p-5" aria-label="প্রোফাইল পরিচয়">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3.5">
                     <IslamicAvatar gender={currentGender} size="lg" />
                     <div className="min-w-0">
@@ -603,33 +604,20 @@ export function ProfileView() {
                         <h1 className="rf-display m-0 truncate text-[20px] leading-7 font-semibold text-[var(--ink)]">
                           {displayName}
                         </h1>
-                        <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--brand-tint)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--ink)]">
+                        <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--brand-tint)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--ink)]">
                           {genderLabel}
                         </span>
                         {savedProfile?.role === "admin" ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--brand)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--brand)]">
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--brand)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--brand)]">
                             <ShieldCheck className="size-3" aria-hidden="true" />
                             অ্যাডমিন
                           </span>
                         ) : null}
                       </div>
 
-                      <p className="mt-0.5 text-[14px] font-medium text-[var(--ink-muted)]">
-                        JUST IKSS সদস্য · {toBanglaNumber(summary.totalLoggedDays)} দিন ধরে হিসাব
+                      <p className="mt-0.5 truncate text-[13px] font-medium text-[var(--ink-muted)]">
+                        JUST IKSS সদস্য · {toBanglaNumber(summary.totalLoggedDays)} দিন ধরে নিয়মিত
                       </p>
-
-                      {email ? (
-                        <p className="mt-0.5 truncate text-[13px] text-[var(--ink-muted)] opacity-75">
-                          {email}
-                        </p>
-                      ) : null}
-
-                      {saved ? (
-                        <p className="mt-1 inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--brand)]">
-                          <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                          তথ্য সংরক্ষিত হয়েছে
-                        </p>
-                      ) : null}
                     </div>
                   </div>
 
@@ -640,86 +628,128 @@ export function ProfileView() {
                       setEditModalOpen(true);
                     }}
                     aria-label="আমার তথ্য সম্পাদনা করুন"
-                    className="inline-grid size-11 shrink-0 place-items-center rounded-full border border-[var(--line)] bg-[var(--surface-quiet)] text-[var(--ink)] transition-colors hover:bg-[var(--brand-tint)]"
+                    title="তথ্য সম্পাদনা করুন"
+                    className="inline-grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line-strong)] bg-[var(--surface-quiet)] text-[var(--ink)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand-tint)]"
                   >
                     <Pencil className="size-4" aria-hidden="true" />
                   </button>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-3 text-[13px] text-[var(--ink-muted)] pg-num">
-                  <div className="flex flex-wrap items-center gap-x-2.5">
-                    <span>
-                      মোট{" "}
-                      <strong className="font-semibold text-[var(--ink)]">
-                        {toBanglaNumber(summary.totalPoints)}
-                      </strong>{" "}
-                      পয়েন্ট
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>
-                      সেরা ফজর{" "}
-                      <strong className="font-semibold text-[var(--ink)]">
-                        {toBanglaNumber(summary.bestFajrStreak)} দিন
-                      </strong>
-                    </span>
-                  </div>
+                {/* Full-width email & status strip so address never truncates prematurely */}
+                {(email || saved) && (
+                  <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-quiet)]/70 px-3 py-2 text-[12.5px]">
+                    {email ? (
+                      <span className="inline-flex min-w-0 items-center gap-2 text-[var(--ink-muted)]">
+                        <Mail className="size-3.5 shrink-0 text-[var(--brand)]" aria-hidden="true" />
+                        <span className="truncate">{email}</span>
+                      </span>
+                    ) : (
+                      <span />
+                    )}
 
-                  {savedProfile?.role === "admin" ? (
+                    {saved ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[var(--brand)]">
+                        <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                        সংরক্ষিত
+                      </span>
+                    ) : null}
+                  </div>
+                )}
+
+                {/* Balanced 2-tile lifetime summary */}
+                <div className="mt-3.5 grid grid-cols-2 divide-x divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--surface-quiet)] pg-num">
+                  <div className="px-3.5 py-2.5">
+                    <p className="m-0 text-[12px] text-[var(--ink-muted)]">মোট পয়েন্ট</p>
+                    <p className="rf-display m-0 mt-0.5 text-[20px] leading-6 font-bold text-[var(--ink)]">
+                      {toBanglaNumber(summary.totalPoints)}
+                    </p>
+                  </div>
+                  <div className="px-3.5 py-2.5">
+                    <p className="m-0 text-[12px] text-[var(--ink-muted)]">সেরা ফজর ধারা</p>
+                    <p className="rf-display m-0 mt-0.5 text-[20px] leading-6 font-bold text-[var(--ink)]">
+                      {toBanglaNumber(summary.bestFajrStreak)} দিন
+                    </p>
+                  </div>
+                </div>
+
+                {savedProfile?.role === "admin" ? (
+                  <div className="mt-3 flex justify-end">
                     <Link
                       href="/admin"
-                      className="inline-flex items-center gap-1 font-semibold text-[var(--brand)] hover:underline"
+                      className="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--brand)] hover:underline"
                     >
                       অ্যাডমিন প্যানেল
                       <ArrowRight className="size-3.5" aria-hidden="true" />
                     </Link>
-                  ) : null}
-                </div>
+                  </div>
+                ) : null}
               </section>
 
-              {/* Next Milestone + Earned Badges Row (no demotivating locked tiles) */}
+              {/* Next Milestone + Earned Badges Card */}
               <section className="pg-card p-5" aria-label="পরবর্তী মাইলফলক ও অর্জন">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="grid size-9 place-items-center rounded-xl bg-[var(--brand-tint)] text-[var(--brand)]">
-                      <Award className="size-4.5" aria-hidden="true" />
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--brand-tint)] text-[var(--brand)]">
+                      <Award className="size-5" aria-hidden="true" />
                     </span>
-                    <div>
+                    <div className="min-w-0">
                       <h2 className="rf-display m-0 text-[18px] leading-6 font-semibold text-[var(--ink)]">
                         {nextMilestone
                           ? `পরের মাইলফলক: ${toBanglaNumber(nextMilestone.next)} দিন ফজর`
-                          : "সব মাইলফলক অর্জিত, আলহামদুলিল্লাহ"}
+                          : "সব মাইলফলক অর্জিত!"}
                       </h2>
-                      <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+                      <p className="mt-0.5 m-0 text-[13px] text-[var(--ink-muted)]">
                         {nextMilestone
-                          ? `আর মাত্র ${toBanglaNumber(nextMilestone.remaining)} দিন`
-                          : `৫/৫ পূর্ণ দিন: ${toBanglaNumber(summary.totalFullDays)} বার`}
+                          ? `লক্ষ্যে পৌঁছাতে আর মাত্র ${toBanglaNumber(nextMilestone.remaining)} দিন বাকি`
+                          : `আলহামদুলিল্লাহ · ৫/৫ পূর্ণ দিন ${toBanglaNumber(summary.totalFullDays)} বার`}
                       </p>
                     </div>
                   </div>
+
+                  {nextMilestone ? (
+                    <span className="shrink-0 rounded-full border border-[var(--line-strong)] bg-[var(--surface-quiet)] px-2.5 py-1 text-[12px] font-semibold text-[var(--ink)] pg-num">
+                      {toBanglaNumber(summary.bestFajrStreak)}/{toBanglaNumber(nextMilestone.next)} দিন
+                    </span>
+                  ) : null}
                 </div>
 
                 {nextMilestone ? (
-                  <div className="rf-progress mt-3" aria-hidden="true">
+                  <div className="rf-progress mt-3.5" aria-hidden="true">
                     <span style={{ width: `${milestonePct}%` }} />
                   </div>
                 ) : null}
 
                 {unlockedBadges.length > 0 ? (
                   <div className="mt-4 border-t border-[var(--line)] pt-3.5">
-                    <p className="mb-2 text-[13px] font-medium text-[var(--ink-muted)]">
-                      অর্জিত ধাপসমূহ ({toBanglaNumber(unlockedBadges.length)})
-                    </p>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="mb-2.5 flex items-center justify-between gap-2">
+                      <p className="m-0 text-[13px] font-semibold text-[var(--ink-muted)]">
+                        অর্জিত ধাপসমূহ
+                      </p>
+                      <span className="rounded-full bg-[var(--brand-tint)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--brand)] pg-num">
+                        {toBanglaNumber(unlockedBadges.length)}টি অর্জন
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
                       {unlockedBadges.map((badge) => {
                         const BadgeIcon = badge.icon;
                         return (
-                          <span
+                          <div
                             key={badge.id}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand)]/40 bg-[var(--brand-tint)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ink)]"
+                            className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[var(--line-strong)] bg-[var(--surface-quiet)] px-3 py-2"
                           >
-                            <BadgeIcon className="size-3.5 text-[var(--brand)]" aria-hidden="true" />
-                            {badge.title}
-                          </span>
+                            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[var(--brand-tint)] text-[var(--brand)]">
+                              <BadgeIcon className="size-3.5" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="m-0 truncate text-[13px] font-semibold leading-tight text-[var(--ink)]">
+                                {badge.title}
+                              </p>
+                              <p className="m-0 truncate text-[11px] leading-tight text-[var(--ink-muted)]">
+                                {badge.reqLabel}
+                              </p>
+                            </div>
+                          </div>
                         );
                       })}
                     </div>

@@ -26,6 +26,8 @@ export interface TodayScreenSlots {
   sky: ReactNode;
   /** <TodayAppBar/>. Used on every width unless `desktopTopBar` is given. */
   appBar: ReactNode;
+  /** Optional date chip rendered in the mobile Sky Band above the greeting. */
+  dateBar?: ReactNode;
   /** Optional desktop-only top bar (logo, tab pills, help, bell). */
   desktopTopBar?: ReactNode;
   /** <NowHero/> greeting line. Mobile/tablet only; desktop has its own heading. */
@@ -99,20 +101,31 @@ export function TodayScreenView({
 
   return (
     <div className="rf-page rf-today-scope" data-phase={phase}>
-      {/* ── Sky band: app bar (+ greeting) on mobile, full-width 280px on desktop ── */}
+      {slots.desktopTopBar ? (
+        <div className="sticky top-0 z-40 lg:hidden">{slots.appBar}</div>
+      ) : null}
+
+      {/* ── Sky band: greeting + countdown on mobile, full-width 280px on desktop ── */}
       <div className="relative isolate pb-[var(--rf-sky-overlap)] lg:min-h-[280px] lg:pb-0">
         <div className="absolute inset-0 -z-10">{slots.sky}</div>
         <div className="relative z-10">
           {slots.desktopTopBar ? (
-            <>
-              <div className="px-[var(--rf-gutter)] lg:hidden">{slots.appBar}</div>
-              <div className="hidden lg:block">{slots.desktopTopBar}</div>
-            </>
+            <div className="hidden lg:block">{slots.desktopTopBar}</div>
           ) : (
             <div className="px-[var(--rf-gutter)] lg:px-0">{slots.appBar}</div>
           )}
+          {slots.dateBar ? (
+            <div className="px-[var(--rf-gutter)] pt-3.5 lg:hidden">{slots.dateBar}</div>
+          ) : null}
           {slots.hero ? (
-            <div className="px-[var(--rf-gutter)] pb-2 lg:hidden">{slots.hero}</div>
+            <div
+              className={cx(
+                "px-[var(--rf-gutter)] pb-2 lg:hidden",
+                slots.dateBar ? "pt-2.5" : "pt-3.5"
+              )}
+            >
+              {slots.hero}
+            </div>
           ) : null}
         </div>
       </div>

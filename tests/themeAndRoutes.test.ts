@@ -33,6 +33,11 @@ test("dashboard shell unifies help, theme, and notification actions across tabs"
   const bottomNav = readProjectFile("src/components/BottomNav.tsx");
   assert.match(bottomNav, /ScoringGuideModal/);
   assert.match(bottomNav, /হিসাব ও নিয়মাবলি/);
+  assert.match(bottomNav, /export function DashboardBrand/);
+
+  const todayAppBar = readProjectFile("src/components/today/TodayAppBar.tsx");
+  assert.match(todayAppBar, /<DashboardBrand \/>/);
+  assert.match(todayAppBar, /TodayMobileDateChip/);
 
   const adminView = readProjectFile("src/components/admin/AdminDashboardView.tsx");
   assert.match(adminView, /খোঁজ নিন/);

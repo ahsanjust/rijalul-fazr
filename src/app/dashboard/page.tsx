@@ -10,7 +10,7 @@ import { CustomAmalDialog } from "@/components/today/CustomAmalDialog";
 import { NowCard, NowHero } from "@/components/today/NowCard";
 import { SealedSummaryCard } from "@/components/today/SealedSummaryCard";
 import { SurahReaderModal } from "@/components/today/SurahReaderModal";
-import { TodayAppBar } from "@/components/today/TodayAppBar";
+import { TodayAppBar, TodayMobileDateChip } from "@/components/today/TodayAppBar";
 import { TodayDatePickerDialog } from "@/components/today/TodayDatePickerDialog";
 import { TodayDesktopTopBar } from "@/components/today/TodayDesktopTopBar";
 import { TodayScreenView } from "@/components/today/TodayScreenView";
@@ -1102,13 +1102,17 @@ export default function DashboardTodayPage() {
           sky: <TodaySkyBackdrop phase={phaseState.phase} />,
           appBar: (
             <TodayAppBar
-              dateLabelBn={dateLabelBn}
-              hijriLabelBn={hijriLabelBn}
               isOffline={isOffline}
               unreadCount={unreadCount}
-              onOpenDatePicker={() => setDatePickerOpen(true)}
               onOpenHelp={() => setHelpOpen(true)}
               onOpenNotifications={() => setNotifOpen(true)}
+            />
+          ),
+          dateBar: (
+            <TodayMobileDateChip
+              dateLabelBn={dateLabelBn}
+              hijriLabelBn={hijriLabelBn}
+              onOpenDatePicker={() => setDatePickerOpen(true)}
             />
           ),
           desktopTopBar: (

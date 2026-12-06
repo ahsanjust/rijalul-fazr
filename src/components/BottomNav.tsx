@@ -33,7 +33,7 @@ function warmDashboardShells(): void {
     });
 }
 
-function Brand() {
+export function DashboardBrand() {
   return (
     <Link
       href="/dashboard"
@@ -88,7 +88,7 @@ export function MobileHeader({ onOpenHelp }: { onOpenHelp?: () => void } = {}) {
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--paper)]/95 backdrop-blur-xs lg:hidden">
       <div className="mx-auto flex h-16 w-full items-center justify-between px-4">
-        <Brand />
+        <DashboardBrand />
         <HeaderActions onOpenHelp={onOpenHelp} />
       </div>
     </header>
@@ -109,7 +109,7 @@ export function DesktopTopNav({ onOpenHelp }: { onOpenHelp?: () => void } = {}) 
   return (
     <header className="border-b border-[var(--line)] bg-[var(--paper)]">
       <div className="mx-auto hidden h-16 max-w-[1100px] items-center justify-between gap-4 px-6 lg:flex">
-        <Brand />
+        <DashboardBrand />
 
         <nav
           aria-label="প্রধান নেভিগেশন"
