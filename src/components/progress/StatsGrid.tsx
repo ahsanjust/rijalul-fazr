@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { Award, CalendarCheck, Flame, RotateCcw } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
 import { MAX_DAILY_POINTS } from "@/types/amal";
 
@@ -19,46 +20,78 @@ export const StatsGrid = memo(function StatsGrid({
   fullDaysCount,
   loggedDaysCount,
 }: StatsGridProps) {
+  const tiles = [
+    {
+      label: "মাসিক গড়",
+      value: `${toBanglaNumber(monthlyAveragePoints)}/${toBanglaNumber(
+        MAX_DAILY_POINTS
+      )}`,
+      sub: `${toBanglaNumber(monthlyAveragePercent)}% দৈনিক স্কোর`,
+      subClass: "text-accent font-semibold",
+      icon: Flame,
+      iconClass: "bg-accent-soft text-accent",
+    },
+    {
+      label: "হিসাব রাখা দিন",
+      value: `${toBanglaNumber(loggedDaysCount)} দিন`,
+      sub: `পূর্ণ ৫ ওয়াক্ত: ${toBanglaNumber(fullDaysCount)} দিন`,
+      subClass: "text-muted",
+      icon: CalendarCheck,
+      iconClass: "bg-success-bg text-success",
+    },
+    {
+      label: "মাসিক মোট পয়েন্ট",
+      value: `${toBanglaNumber(monthlyTotalPoints)}`,
+      sub: `প্রতিদিন সর্বোচ্চ ${toBanglaNumber(MAX_DAILY_POINTS)}`,
+      subClass: "text-muted",
+      icon: Award,
+      iconClass: "bg-accent-soft text-accent",
+    },
+    {
+      label: "কাজা নামাজ",
+      value: `${toBanglaNumber(monthlyQazaCount)} ওয়াক্ত`,
+      sub: monthlyQazaCount === 0 ? "মাশাআল্লাহ, শূন্য কাজা" : "এই মাসের হিসাবে",
+      subClass: monthlyQazaCount > 0 ? "text-warning font-medium" : "text-accent",
+      icon: RotateCcw,
+      iconClass:
+        monthlyQazaCount > 0
+          ? "bg-warning-bg text-warning"
+          : "bg-surface-2 text-muted",
+    },
+  ];
+
   return (
-    <section className="border-t border-border pt-7" aria-labelledby="monthly-summary-heading">
-      <h2 id="monthly-summary-heading" className="section-title mb-5">
-        মাসিক সারসংক্ষেপ
-      </h2>
-      <dl className="grid grid-cols-2 gap-6 md:grid-cols-4">
-        <div>
-          <dt className="text-[13px] font-medium text-text-3">মাসিক গড়</dt>
-          <dd className="mt-1.5 text-2xl font-semibold tabular-nums text-text">
-            {toBanglaNumber(monthlyAveragePoints)}/{toBanglaNumber(MAX_DAILY_POINTS)}
-          </dd>
-          <dd className="mt-0.5 text-sm font-semibold tabular-nums text-accent">
-            {toBanglaNumber(monthlyAveragePercent)}%
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[13px] font-medium text-text-3">হিসাব রাখা হয়েছে</dt>
-          <dd className="mt-1.5 text-2xl font-semibold tabular-nums text-text">
-            {toBanglaNumber(loggedDaysCount)} দিন
-          </dd>
-          <dd className="mt-0.5 text-sm text-muted tabular-nums">
-            পূর্ণ দিন: {toBanglaNumber(fullDaysCount)}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[13px] font-medium text-text-3">মাসিক মোট পয়েন্ট</dt>
-          <dd className="mt-1.5 text-2xl font-semibold tabular-nums text-text">
-            {toBanglaNumber(monthlyTotalPoints)}
-          </dd>
-          <dd className="mt-0.5 text-sm text-muted tabular-nums">
-            দৈনিক সর্বোচ্চ {toBanglaNumber(MAX_DAILY_POINTS)}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[13px] font-medium text-text-3">কাজা নামাজ</dt>
-          <dd className="mt-1.5 text-2xl font-semibold tabular-nums text-text">
-            {toBanglaNumber(monthlyQazaCount)} ওয়াক্ত
-          </dd>
-          <dd className="mt-0.5 text-sm text-muted">এই মাসের হিসাবে</dd>
-        </div>
+    <section aria-labelledby="monthly-summary-heading">
+      <div className="mb-3 flex items-baseline justify-between gap-2">
+        <h2 id="monthly-summary-heading" className="section-title">
+          মাসিক সারসংক্ষেপ
+        </h2>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {tiles.map((tile) => {
+          const TileIcon = tile.icon;
+          return (
+            <div
+              key={tile.label}
+              className="surface rounded-2xl p-4 transition-colors"
+            >
+              <dt className="flex items-center gap-2 text-[12px] font-medium text-text-3">
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${tile.iconClass}`}
+                >
+                  <TileIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <span className="truncate">{tile.label}</span>
+              </dt>
+              <dd className="mt-2.5 text-xl font-semibold tabular-nums text-text sm:text-2xl">
+                {tile.value}
+              </dd>
+              <dd className={`mt-1 text-[12px] tabular-nums ${tile.subClass}`}>
+                {tile.sub}
+              </dd>
+            </div>
+          );
+        })}
       </dl>
     </section>
   );

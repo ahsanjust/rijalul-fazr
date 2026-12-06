@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useState } from "react";
-import { Award, Flame, Medal, Users, WifiOff } from "lucide-react";
+import { Award, Flame, Trophy, Users, WifiOff } from "lucide-react";
 import { toBanglaNumber } from "@/lib/scoring";
 import type { LeaderboardResponse } from "@/lib/leaderboard";
 
@@ -28,6 +28,19 @@ function formatCachedTimeBn(timestamp?: number | null): string {
 
 type GenderTab = "all" | "male" | "female";
 
+function getRankBadgeStyle(rank: number): string {
+  if (rank === 1) {
+    return "border-amber-400/50 bg-amber-500/15 text-amber-500";
+  }
+  if (rank === 2) {
+    return "border-slate-400/45 bg-slate-400/15 text-text";
+  }
+  if (rank === 3) {
+    return "border-orange-500/45 bg-orange-500/15 text-orange-400";
+  }
+  return "border-border bg-surface-2 text-muted";
+}
+
 export const LeaderboardCard = memo(function LeaderboardCard({
   leaderboard,
   isOfflineCached = false,
@@ -46,10 +59,10 @@ export const LeaderboardCard = memo(function LeaderboardCard({
   });
 
   return (
-    <section className="border-t border-border pt-7">
+    <section className="surface rounded-2xl p-5 sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="eyebrow">
+          <p className="eyebrow mb-1">
             <span className="eyebrow-rule" aria-hidden="true" />
             <span>সদস্য: {toBanglaNumber(leaderboard.totalParticipants)} জন</span>
           </p>
@@ -64,7 +77,11 @@ export const LeaderboardCard = memo(function LeaderboardCard({
           </div>
         </div>
 
-        <div className="segmented-rail self-start sm:self-auto" role="group" aria-label="বিভাগ ফিল্টার">
+        <div
+          className="segmented-rail self-start sm:self-auto"
+          role="group"
+          aria-label="বিভাগ ফিল্টার"
+        >
           {(
             [
               { id: "all", label: "সবাই" },
@@ -77,7 +94,7 @@ export const LeaderboardCard = memo(function LeaderboardCard({
               type="button"
               onClick={() => setGenderTab(tab.id)}
               aria-pressed={genderTab === tab.id}
-              className="segmented-tab"
+              className="segmented-tab min-h-9 px-3 text-[12px]"
             >
               {tab.label}
             </button>
@@ -120,74 +137,66 @@ export const LeaderboardCard = memo(function LeaderboardCard({
           এই বিভাগে এখনো কোনো হিসাব পাওয়া যায়নি।
         </div>
       ) : (
-        <div className="mt-4">
-          {visibleEntries.map((entry) => {
-            const rankBadgeClass =
-              entry.rank === 1
-                ? "border-warning/40 bg-warning-bg text-warning"
-                : entry.rank === 2
-                  ? "border-border-strong bg-surface-muted text-text"
-                  : entry.rank === 3
-                    ? "border-warning/30 bg-warning-bg text-warning"
-                    : "border-border bg-surface-2 text-muted";
-
-            return (
-              <div
-                key={`${entry.rank}-${entry.displayName}`}
-                data-expanded={entry.isSelf ? "true" : "false"}
-                className={`hairline-item flex items-center justify-between gap-3 px-3 py-3 ${
-                  entry.isSelf ? "bg-accent-soft/45" : ""
-                }`}
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-[13px] font-bold tabular-nums ${rankBadgeClass}`}
-                  >
-                    {entry.rank <= 3 ? (
-                      <Medal className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      toBanglaNumber(entry.rank)
+        <div className="mt-4 space-y-2">
+          {visibleEntries.map((entry) => (
+            <div
+              key={`${entry.rank}-${entry.displayName}`}
+              className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 transition-colors ${
+                entry.isSelf
+                  ? "border-accent-line bg-accent-soft/55"
+                  : "border-border bg-surface-2"
+              }`}
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center gap-0.5 rounded-full border text-[13px] font-bold tabular-nums ${getRankBadgeStyle(
+                    entry.rank
+                  )}`}
+                >
+                  {entry.rank === 1 ? (
+                    <Trophy className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    toBanglaNumber(entry.rank)
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="truncate text-[14px] font-semibold text-text sm:text-[15px]">
+                      {entry.displayName}
+                    </span>
+                    {entry.isSelf && (
+                      <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-ink">
+                        আপনি
+                      </span>
                     )}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="truncate text-[15px] font-semibold text-text">
-                        {entry.displayName}
-                      </span>
-                      {entry.isSelf && (
-                        <span className="rounded-full bg-accent px-2 py-0.5 text-[12px] font-semibold text-accent-ink">
-                          আপনি
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-3 text-[13px] tabular-nums text-muted">
-                      <span>
-                        গড় {toBanglaNumber(entry.monthAveragePoints)}/৪৫ (
-                        {toBanglaNumber(entry.monthAverageScore)}%)
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Flame className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
-                        টানা {toBanglaNumber(entry.currentFajrStreak)} দিন ফজর
-                      </span>
-                    </div>
+                  </div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] tabular-nums text-muted">
+                    <span>
+                      গড় {toBanglaNumber(entry.monthAveragePoints)}/৪৫ (
+                      {toBanglaNumber(entry.monthAverageScore)}%)
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Flame className="h-3 w-3 text-warning" aria-hidden="true" />
+                      {toBanglaNumber(entry.currentFajrStreak)} দিন ফজর
+                    </span>
                   </div>
                 </div>
-
-                <div className="shrink-0 text-right tabular-nums">
-                  <p className="text-[15px] font-bold text-accent">
-                    {toBanglaNumber(entry.monthTotalPoints)} পয়েন্ট
-                  </p>
-                  <p className="text-[12px] text-muted">
-                    {toBanglaNumber(entry.monthLoggedDays)} দিন
-                  </p>
-                </div>
               </div>
-            );
-          })}
+
+              <div className="shrink-0 text-right tabular-nums">
+                <p className="text-[14px] font-bold text-accent sm:text-[15px]">
+                  {toBanglaNumber(entry.monthTotalPoints)} পয়েন্ট
+                </p>
+                <p className="text-[11px] text-muted">
+                  {toBanglaNumber(entry.monthLoggedDays)} দিন
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
-      <p className="mt-4 flex items-center gap-1.5 text-[13px] text-muted">
+      <p className="mt-4 flex items-center gap-1.5 text-[12px] text-muted sm:text-[13px]">
         <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
         গোপনীয়তা রক্ষায় লিডারবোর্ডে অন্য সবার আসল নাম দেখানো হয় না।
       </p>

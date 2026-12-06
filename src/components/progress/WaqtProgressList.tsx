@@ -13,21 +13,29 @@ export const WaqtProgressList = memo(function WaqtProgressList({
 }: WaqtProgressListProps) {
   const isFemale = gender === "female";
   return (
-    <section className="h-full border-t border-border pt-7">
-      <p className="eyebrow">
+    <section className="surface h-full rounded-2xl p-5 sm:p-6">
+      <p className="eyebrow mb-1">
         <span className="eyebrow-rule" aria-hidden="true" />
         <span>{isFemale ? "সময়মতো আদায়" : "জামাত ও সময়মতো আদায়"}</span>
       </p>
-      <h2 className="section-title">ফরজ নামাজ</h2>
+      <h2 className="section-title">৫ ওয়াক্ত ফরজ নামাজ</h2>
 
-      <div className="mt-5 space-y-4">
+      <div className="mt-4 space-y-3">
         {waqtStats.map((stat) => (
-          <div key={stat.key}>
+          <div
+            key={stat.key}
+            className="rounded-xl border border-border bg-surface-2 p-3.5"
+          >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-base font-semibold text-text">{stat.labelBn}</h3>
-              <p className="text-sm tabular-nums text-muted">
-                {toBanglaNumber(stat.completedDays)}/{toBanglaNumber(stat.totalDays)} দিন ·{" "}
-                <strong className="text-accent">{toBanglaNumber(stat.completionPercent)}%</strong>
+              <h3 className="text-[15px] font-semibold text-text">
+                {stat.labelBn}
+              </h3>
+              <p className="text-[13px] tabular-nums text-muted">
+                {toBanglaNumber(stat.completedDays)}/
+                {toBanglaNumber(stat.totalDays)} দিন ·{" "}
+                <strong className="text-accent">
+                  {toBanglaNumber(stat.completionPercent)}%
+                </strong>
               </p>
             </div>
             <div
@@ -43,7 +51,7 @@ export const WaqtProgressList = memo(function WaqtProgressList({
                 style={{ width: `${Math.min(100, stat.completionPercent)}%` }}
               />
             </div>
-            <p className="mt-1.5 text-[13px] tabular-nums text-text-3">
+            <p className="mt-1.5 text-[12px] tabular-nums text-text-3">
               {isFemale
                 ? `সময়মতো ${toBanglaNumber(stat.ontimePercent ?? stat.completionPercent)}%`
                 : `জামাতে ${toBanglaNumber(stat.jamatPercent)}% · সময়মতো ${toBanglaNumber(stat.ontimePercent ?? stat.completionPercent)}%`}

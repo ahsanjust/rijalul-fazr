@@ -14,6 +14,7 @@ import {
   formatBanglaMonthYear,
   getAllowedMonthRange,
   shiftMonthString,
+  toBanglaNumber,
 } from "@/lib/scoring";
 import { FajrCampaignCard } from "@/components/progress/FajrCampaignCard";
 import { StatsGrid } from "@/components/progress/StatsGrid";
@@ -38,9 +39,12 @@ import {
 import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
 import type { LeaderboardResponse } from "@/lib/leaderboard";
 
+type ProgressTab = "overview" | "prayer" | "leaderboard";
+
 const LAST_MONTH_KEY = "analytics:last";
 
 export default function ProgressPage() {
+  const [activeTab, setActiveTab] = useState<ProgressTab>("overview");
   const [boot] = useState(() => {
     const last = getCache<string>(LAST_MONTH_KEY)?.data ?? "";
     const data = last
@@ -274,29 +278,32 @@ export default function ProgressPage() {
   const canGoPrev = Boolean(month && minMonth && month > minMonth);
   const canGoNext = Boolean(month && maxMonth && month < maxMonth);
 
+  const myRank = leaderboard?.myEntry?.rank ?? null;
+  const totalParticipants = leaderboard?.totalParticipants ?? 0;
+
   return (
-    <div className="space-y-8 px-4 pt-5 pb-12 sm:px-8">
-      <header className="page-header pb-2">
+    <div className="space-y-5 px-4 pt-4 pb-12 sm:space-y-6 sm:px-8 sm:pt-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="eyebrow">
+          <p className="eyebrow mb-1">
             <span className="eyebrow-rule" aria-hidden="true" />
-            <span>মাসিক বিশ্লেষণ</span>
+            <span>মাসিক ও সাপ্তাহিক বিশ্লেষণ</span>
           </p>
           <h1 className="page-title">অগ্রগতি</h1>
-          <p className="page-description">আপনার নামাজ ও আমলের মাসিক হিসাব</p>
         </div>
-        <div className="segmented-rail">
+
+        <div className="segmented-rail self-start sm:self-auto">
           <button
             type="button"
             aria-label="আগের মাস"
             disabled={!canGoPrev}
             onClick={() => canGoPrev && goToMonth(shiftMonthString(month, -1))}
-            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full text-muted transition-colors hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full text-muted transition-colors hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
           <span
-            className="inline-flex min-w-36 items-center justify-center px-3 text-sm font-semibold text-text tabular-nums"
+            className="inline-flex min-w-28 items-center justify-center px-2 text-[13px] font-semibold text-text tabular-nums sm:min-w-32 sm:text-sm"
             aria-live="polite"
           >
             {month ? formatBanglaMonthYear(month) : "লোড হচ্ছে..."}
@@ -306,9 +313,9 @@ export default function ProgressPage() {
             aria-label="পরের মাস"
             disabled={!canGoNext}
             onClick={() => canGoNext && goToMonth(shiftMonthString(month, 1))}
-            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full text-muted transition-colors hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full text-muted transition-colors hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -318,12 +325,43 @@ export default function ProgressPage() {
               setLoading(true);
               setRetryCount((count) => count + 1);
             }}
-            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full border-l border-border pl-1 text-muted transition-colors hover:text-accent"
+            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border-l border-border pl-1 text-muted transition-colors hover:text-accent"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
           </button>
         </div>
       </header>
+
+      {/* 3 clean section tabs */}
+      <div
+        className="segmented-rail grid w-full grid-cols-3"
+        role="group"
+        aria-label="অগ্রগতির বিভাগ"
+      >
+        {(
+          [
+            { id: "overview", label: "সারসংক্ষেপ" },
+            { id: "prayer", label: "নামাজ ও চিত্র" },
+            {
+              id: "leaderboard",
+              label:
+                myRank && totalParticipants > 0
+                  ? `লিডারবোর্ড · #${toBanglaNumber(myRank)}`
+                  : "লিডারবোর্ড",
+            },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            aria-pressed={activeTab === tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className="segmented-tab min-h-10 px-2 text-[12px] whitespace-nowrap sm:text-[13px]"
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
       {loadError && (
         <InlineNotice tone="error">
@@ -372,14 +410,14 @@ export default function ProgressPage() {
       {loading || !data ? (
         !loadError ? (
           <div className="space-y-4" aria-label="অগ্রগতি লোড হচ্ছে">
-            <div className="h-28 animate-pulse rounded-2xl bg-surface-muted" />
-            <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" />
+            <div className="h-36 animate-pulse rounded-2xl bg-surface-muted" />
+            <div className="h-64 animate-pulse rounded-2xl bg-surface-muted" />
           </div>
         ) : null
       ) : (
         <>
-          {data.loggedDaysCount === 0 && (
-            <div className="surface flex items-start gap-3.5 p-5">
+          {data.loggedDaysCount === 0 && activeTab !== "leaderboard" && (
+            <div className="surface flex items-start gap-3.5 rounded-2xl p-5">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
                 <CalendarDays className="h-5 w-5" aria-hidden="true" />
               </span>
@@ -398,17 +436,45 @@ export default function ProgressPage() {
             </div>
           )}
 
-          <StatsGrid
-            monthlyAveragePoints={data.monthlyAveragePoints ?? 0}
-            monthlyAveragePercent={data.monthlyAveragePercent}
-            monthlyTotalPoints={data.monthlyTotalPoints ?? 0}
-            monthlyQazaCount={data.monthlyQazaCount ?? 0}
-            fullDaysCount={data.fullDaysCount}
-            loggedDaysCount={data.loggedDaysCount}
-          />
+          {activeTab === "overview" && (
+            <div className="space-y-5">
+              <FajrCampaignCard
+                currentFajrStreak={data.currentFajrStreak}
+                bestFajrStreak={data.bestFajrStreak}
+                fajrGoalDays={data.fajrGoalDays}
+                fajrCompletedInWindow={data.fajrCompletedInWindow}
+                myRank={myRank}
+                totalParticipants={totalParticipants}
+                onOpenLeaderboard={() => setActiveTab("leaderboard")}
+              />
 
-          <div className="grid gap-8 lg:grid-cols-5 lg:items-stretch lg:gap-12">
-            <div className="lg:col-span-3">
+              <WeeklyReportCard
+                month={data.month}
+                todayStr={data.todayStr}
+                days={data.days}
+                dayDetails={data.dayDetails}
+              />
+
+              <StatsGrid
+                monthlyAveragePoints={data.monthlyAveragePoints ?? 0}
+                monthlyAveragePercent={data.monthlyAveragePercent}
+                monthlyTotalPoints={data.monthlyTotalPoints ?? 0}
+                monthlyQazaCount={data.monthlyQazaCount ?? 0}
+                fullDaysCount={data.fullDaysCount}
+                loggedDaysCount={data.loggedDaysCount}
+              />
+
+              <ScoreTrendChart
+                month={data.month}
+                todayStr={data.todayStr}
+                days={data.days}
+                recentSevenDays={data.recentSevenDays}
+              />
+            </div>
+          )}
+
+          {activeTab === "prayer" && (
+            <div className="space-y-5">
               <MonthlyHeatmap
                 key={data.month}
                 month={data.month}
@@ -416,71 +482,47 @@ export default function ProgressPage() {
                 dayDetails={data.dayDetails}
                 todayStr={data.todayStr}
               />
-            </div>
-            <div className="lg:col-span-2">
-              <WaqtProgressList
-                waqtStats={data.waqtStats}
-                gender={data.gender ?? "male"}
-              />
-            </div>
-          </div>
 
-          <ScoreTrendChart
-            month={data.month}
-            todayStr={data.todayStr}
-            days={data.days}
-            recentSevenDays={data.recentSevenDays}
-          />
-
-          <WeeklyReportCard
-            month={data.month}
-            todayStr={data.todayStr}
-            days={data.days}
-            dayDetails={data.dayDetails}
-          />
-
-          <FajrCampaignCard
-            currentFajrStreak={data.currentFajrStreak}
-            bestFajrStreak={data.bestFajrStreak}
-            fajrGoalDays={data.fajrGoalDays}
-            fajrCompletedInWindow={data.fajrCompletedInWindow}
-          />
-
-          <div className="grid gap-8 lg:grid-cols-5 lg:items-start lg:gap-12">
-            {data.categoryStats && data.categoryStats.length > 0 && (
-              <div
-                className={
-                  leaderboard && leaderboard.totalParticipants > 0
-                    ? "lg:col-span-2"
-                    : "lg:col-span-5"
-                }
-              >
-                <CategoryBreakdownCard categoryStats={data.categoryStats} />
+              <div className="grid gap-5 lg:grid-cols-2 lg:items-stretch">
+                <WaqtProgressList
+                  waqtStats={data.waqtStats}
+                  gender={data.gender ?? "male"}
+                />
+                {data.categoryStats && data.categoryStats.length > 0 && (
+                  <CategoryBreakdownCard categoryStats={data.categoryStats} />
+                )}
               </div>
-            )}
-            {leaderboard && leaderboard.totalParticipants > 0 ? (
-              <div className="lg:col-span-3">
+            </div>
+          )}
+
+          {activeTab === "leaderboard" && (
+            <div>
+              {leaderboard && leaderboard.totalParticipants > 0 ? (
                 <LeaderboardCard
                   leaderboard={leaderboard}
                   isOfflineCached={leaderboardOffline}
                   cachedAt={leaderboardCachedAt}
                 />
-              </div>
-            ) : leaderboardError ? (
-              <div className="surface flex flex-wrap items-center justify-between gap-3 p-5 lg:col-span-3">
-                <p className="text-sm text-muted">
-                  লিডারবোর্ড এই মুহূর্তে লোড করা যায়নি।
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setRetryCount((count) => count + 1)}
-                  className="button button-secondary"
-                >
-                  আবার চেষ্টা করুন
-                </button>
-              </div>
-            ) : null}
-          </div>
+              ) : leaderboardError ? (
+                <div className="surface flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
+                  <p className="text-sm text-muted">
+                    লিডারবোর্ড এই মুহূর্তে লোড করা যায়নি।
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setRetryCount((count) => count + 1)}
+                    className="button button-secondary"
+                  >
+                    আবার চেষ্টা করুন
+                  </button>
+                </div>
+              ) : (
+                <div className="surface rounded-2xl p-6 text-center text-sm text-muted">
+                  এই মাসে এখনো লিডারবোর্ডের কোনো তথ্য পাওয়া যায়নি।
+                </div>
+              )}
+            </div>
+          )}
         </>
       )}
     </div>
