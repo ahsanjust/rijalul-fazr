@@ -27,13 +27,8 @@ import {
   PrayerName,
   PrayerStatus,
 } from "@/types/amal";
-import {
-  ADHKAR_SETS,
-  MORNING_EVENING_DUA_PDF_URL,
-  type AdhkarSetKey,
-} from "@/data/adhkarSets";
+import { MORNING_EVENING_DUA_PDF_URL } from "@/data/adhkarSets";
 import { SURAH_COLLECTION, type SurahKey } from "@/data/surahs";
-import { AmalReaderModal } from "@/components/today/AmalReaderModal";
 import { SurahReaderModal } from "@/components/today/SurahReaderModal";
 import { CustomAmalCard } from "@/components/today/CustomAmalCard";
 
@@ -137,9 +132,6 @@ export const PrayerCardList = memo(function PrayerCardList({
   });
   const [naflExpanded, setNaflExpanded] = useState(false);
   const [isNoteOpen, setIsNoteOpen] = useState(() => Boolean(log.note));
-  const [activeAdhkarSet, setActiveAdhkarSet] = useState<AdhkarSetKey | null>(
-    null
-  );
   const [activeSurah, setActiveSurah] = useState<SurahKey | null>(null);
   const note = log.note ?? "";
 
@@ -921,14 +913,6 @@ export const PrayerCardList = memo(function PrayerCardList({
                 href={MORNING_EVENING_DUA_PDF_URL}
                 actionLabelBn="PDF খুলুন ↗"
               />
-              <ReaderPromptRow
-                labelBn="সকালের আমল (ফজরের পর)"
-                onRead={() => setActiveAdhkarSet("fajr")}
-              />
-              <ReaderPromptRow
-                labelBn="সন্ধ্যার আমল (মাগরিবের পর)"
-                onRead={() => setActiveAdhkarSet("maghrib")}
-              />
             </div>
           </section>
         )}
@@ -1010,15 +994,6 @@ export const PrayerCardList = memo(function PrayerCardList({
           </div>
           <span>রিজালুল-ফজর · JUST IKSS</span>
         </footer>
-
-        {activeAdhkarSet && (
-          <AmalReaderModal
-            titleBn={ADHKAR_SETS[activeAdhkarSet].titleBn}
-            items={ADHKAR_SETS[activeAdhkarSet].items}
-            pdfUrl={ADHKAR_SETS[activeAdhkarSet].pdfUrl}
-            onClose={() => setActiveAdhkarSet(null)}
-          />
-        )}
 
         {activeSurah && (
           <SurahReaderModal
