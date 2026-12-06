@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useState, useSyncExternalStore } from "react";
-import { Bookmark, CheckCircle2, HelpCircle, Smartphone } from "lucide-react";
+import { Bookmark, HelpCircle, Smartphone } from "lucide-react";
 import {
   detectInstallPlatform,
   getInstallSnapshot,
@@ -77,7 +77,9 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard({
   const [installHelpOpen, setInstallHelpOpen] = useState(false);
 
   useEffect(() => {
-    setPlatform(detectInstallPlatform(window.navigator.userAgent));
+    queueMicrotask(() => {
+      setPlatform(detectInstallPlatform(window.navigator.userAgent));
+    });
   }, []);
 
   async function handleInstallClick() {
@@ -87,6 +89,7 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard({
     }
   }
 
+  const isStandalone = installState === "standalone";
   const copy = PLATFORM_GUIDE_COPY[platform];
   const supportsDirectInstallSurface = platform !== "desktop_other";
 
@@ -107,11 +110,11 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard({
           </span>
           <div>
             <h2 className="text-[15px] font-semibold text-text sm:text-base">
-              ক্যাম্পেইন নির্দেশিকা ও অ্যাপ
+              {isStandalone ? "ক্যাম্পেইন নির্দেশিকা" : "ক্যাম্পেইন নির্দেশিকা ও অ্যাপ"}
             </h2>
             <p className="mt-0.5 text-[12px] text-muted sm:text-[13px]">
-              {installState === "standalone"
-                ? "পয়েন্টের হিসাব দেখুন—অ্যাপটি বর্তমানে ইনস্টল করা আছে"
+              {isStandalone
+                ? "৪৫ পয়েন্টের হিসাব, ওজর ও কাজার নিয়মাবলি সহজে দেখে নিন"
                 : supportsDirectInstallSurface
                   ? "পয়েন্টের হিসাব বুঝে নিন এবং ডিভাইসে অ্যাপ হিসেবে রাখুন"
                   : "পয়েন্টের হিসাব বুঝে নিন এবং দ্রুত অ্যাক্সেসের তথ্য দেখুন"}
@@ -119,7 +122,7 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard({
           </div>
         </div>
 
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className={`grid gap-2.5 ${isStandalone ? "" : "sm:grid-cols-2"}`}>
           <button
             type="button"
             onClick={() => setGuideOpen(true)}
@@ -129,45 +132,47 @@ export const InstallAndGuideCard = memo(function InstallAndGuideCard({
             ৪৫ পয়েন্ট নিয়মাবলি দেখুন
           </button>
 
-          {installState === "standalone" ? (
-            <div className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-accent-line bg-surface-2 px-3 py-2 text-[13px] font-semibold text-accent">
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              অ্যাপ ইনস্টল করা আছে ✓
-            </div>
-          ) : installState === "prompt" ? (
-            <button
-              type="button"
-              onClick={() => void handleInstallClick()}
-              className="button button-primary px-3 py-2 text-[13px] font-semibold"
-            >
-              <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
-              অ্যাপ ইনস্টল করুন
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setInstallHelpOpen(true)}
-              className="button button-secondary px-3 py-2 text-[13px] font-semibold"
-            >
-              {supportsDirectInstallSurface ? (
-                <Smartphone className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-              ) : (
-                <Bookmark className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-              )}
-              <span>{copy.buttonLabel}</span>
-            </button>
-          )}
+          {!isStandalone &&
+            (installState === "prompt" ? (
+              <button
+                type="button"
+                onClick={() => void handleInstallClick()}
+                className="button button-primary px-3 py-2 text-[13px] font-semibold"
+              >
+                <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                অ্যাপ ইনস্টল করুন
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setInstallHelpOpen(true)}
+                className="button button-secondary px-3 py-2 text-[13px] font-semibold"
+              >
+                {supportsDirectInstallSurface ? (
+                  <Smartphone className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                ) : (
+                  <Bookmark className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                )}
+                <span>{copy.buttonLabel}</span>
+              </button>
+            ))}
         </div>
       </Wrapper>
 
       {guideOpen && <ScoringGuideModal onClose={() => setGuideOpen(false)} />}
 
-      {installHelpOpen && (
+      {!isStandalone && installHelpOpen && (
         <DialogShell title={copy.modalTitle} onClose={() => setInstallHelpOpen(false)}>
           <div className="notice notice-info space-y-2 leading-relaxed">
-            {copy.steps.map((step) => <p key={step}>{step}</p>)}
+            {copy.steps.map((step) => (
+              <p key={step}>{step}</p>
+            ))}
           </div>
-          <button type="button" onClick={() => setInstallHelpOpen(false)} className="button button-primary mt-4 w-full">
+          <button
+            type="button"
+            onClick={() => setInstallHelpOpen(false)}
+            className="button button-primary mt-4 w-full"
+          >
             বুঝেছি
           </button>
         </DialogShell>

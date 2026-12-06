@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detectInstallPlatform } from "@/lib/pwaInstall";
+import {
+  detectInstallPlatform,
+  isInstalledAppEnvironment,
+} from "@/lib/pwaInstall";
 
 test("detectInstallPlatform classifies browsers and devices accurately", () => {
   assert.equal(
@@ -32,5 +35,45 @@ test("detectInstallPlatform classifies browsers and devices accurately", () => {
       "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:129.0) Gecko/20100101 Firefox/129.0"
     ),
     "desktop_other"
+  );
+});
+
+test("isInstalledAppEnvironment detects Capacitor, TWA, and standalone PWA shells", () => {
+  const browserEnv = {
+    capacitorNative: false,
+    displayModeStandalone: false,
+    navigatorStandalone: false,
+    referrer: "",
+    search: "",
+    savedTwaFlag: false,
+  };
+
+  assert.equal(isInstalledAppEnvironment(browserEnv), false);
+  assert.equal(
+    isInstalledAppEnvironment({ ...browserEnv, capacitorNative: true }),
+    true
+  );
+  assert.equal(
+    isInstalledAppEnvironment({ ...browserEnv, displayModeStandalone: true }),
+    true
+  );
+  assert.equal(
+    isInstalledAppEnvironment({ ...browserEnv, navigatorStandalone: true }),
+    true
+  );
+  assert.equal(
+    isInstalledAppEnvironment({
+      ...browserEnv,
+      referrer: "android-app://bond.rijalul_fazr.app/",
+    }),
+    true
+  );
+  assert.equal(
+    isInstalledAppEnvironment({ ...browserEnv, search: "?apk=3" }),
+    true
+  );
+  assert.equal(
+    isInstalledAppEnvironment({ ...browserEnv, savedTwaFlag: true }),
+    true
   );
 });

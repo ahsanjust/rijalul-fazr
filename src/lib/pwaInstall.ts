@@ -1,3 +1,5 @@
+import { isCapacitorNative } from "./capacitorClient";
+
 export interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -12,12 +14,43 @@ export type InstallPlatform =
   | "desktop_chromium"
   | "desktop_other";
 
+export interface AppEnvironmentSignals {
+  capacitorNative: boolean;
+  displayModeStandalone: boolean;
+  navigatorStandalone: boolean;
+  referrer: string;
+  search: string;
+  savedTwaFlag: boolean;
+}
+
+const TWA_PACKAGE_REFERRER = "android-app://bond.rijalul_fazr.app";
+const TWA_STORAGE_KEY = "rf_is_twa";
+
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
 const LISTENERS = new Set<() => void>();
 let initialized = false;
 
 function emitChange(): void {
   for (const listener of LISTENERS) listener();
+}
+
+export function isInstalledAppEnvironment(signals: AppEnvironmentSignals): boolean {
+  if (signals.capacitorNative) return true;
+  if (signals.displayModeStandalone) return true;
+  if (signals.navigatorStandalone) return true;
+  if (signals.referrer.startsWith(TWA_PACKAGE_REFERRER)) return true;
+  if (signals.savedTwaFlag) return true;
+
+  if (signals.search) {
+    try {
+      const apkParam = Number(new URLSearchParams(signals.search).get("apk") || "0");
+      if (apkParam > 0) return true;
+    } catch {
+      // Ignore malformed query strings.
+    }
+  }
+
+  return false;
 }
 
 export function initPwaListeners(): void {
@@ -52,13 +85,34 @@ export function subscribeInstallState(listener: () => void): () => void {
 
 export function getInstallSnapshot(): InstallState {
   if (typeof window === "undefined") return "manual";
-  if (window.matchMedia?.("(display-mode: standalone)")?.matches) {
-    return "standalone";
-  }
+
   const nav = navigator as Navigator & { standalone?: boolean };
-  if (nav.standalone === true) {
+  const displayModeStandalone = Boolean(
+    window.matchMedia?.("(display-mode: standalone)")?.matches ||
+      window.matchMedia?.("(display-mode: fullscreen)")?.matches ||
+      window.matchMedia?.("(display-mode: minimal-ui)")?.matches
+  );
+
+  let savedTwaFlag = false;
+  try {
+    savedTwaFlag = window.localStorage.getItem(TWA_STORAGE_KEY) === "1";
+  } catch {
+    savedTwaFlag = false;
+  }
+
+  if (
+    isInstalledAppEnvironment({
+      capacitorNative: isCapacitorNative(),
+      displayModeStandalone,
+      navigatorStandalone: nav.standalone === true,
+      referrer: document.referrer || "",
+      search: window.location.search || "",
+      savedTwaFlag,
+    })
+  ) {
     return "standalone";
   }
+
   if (deferredPrompt) return "prompt";
   return "manual";
 }
