@@ -237,6 +237,16 @@ export function ProgressScreenView({
                     isOffline={isOffline}
                   />
                 </div>
+
+                <CommunitySection
+                  leaderboard={leaderboard}
+                  loading={leaderboardLoading}
+                  error={leaderboardError}
+                  isOffline={isOffline}
+                  onRetry={onRetryLeaderboard}
+                  previewLimit={3}
+                  onOpenFull={() => setSegment("community")}
+                />
               </div>
 
               {/* Segment 2 items (mobile) + bottom of right column (desktop) */}

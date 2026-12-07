@@ -56,6 +56,12 @@ export default function ProgressPage() {
         : null
   );
   const [loading, setLoading] = useState(!boot.data);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(
+    () =>
+      !(boot.month
+        ? getCache<LeaderboardResponse>(`leaderboard:${boot.month}`)?.data
+        : null)
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isOfflineNotice, setIsOfflineNotice] = useState(false);
   const [leaderboardError, setLeaderboardError] = useState(false);
@@ -69,6 +75,7 @@ export default function ProgressPage() {
   const prefetchedRef = useRef<Set<string>>(new Set());
   const dataMonthRef = useRef<string>(boot.data?.month ?? "");
   const lbMonthRef = useRef<string>(boot.month);
+  const deferInitialLoadRef = useRef(false);
 
   useEffect(() => {
     dataMonthRef.current = data?.month ?? "";
@@ -123,6 +130,9 @@ export default function ProgressPage() {
     if (!snap?.data) return;
 
     let active = true;
+    if (snap.data.month) {
+      deferInitialLoadRef.current = true;
+    }
     queueMicrotask(() => {
       if (!active) return;
       setData(snap.data);
@@ -136,6 +146,7 @@ export default function ProgressPage() {
       const lbSnap = readOfflineLeaderboardSnapshot(snap.data.month || undefined);
       if (lbSnap?.data) {
         setLeaderboard(lbSnap.data);
+        setLeaderboardLoading(false);
       }
       setLoading(false);
     });
@@ -157,6 +168,11 @@ export default function ProgressPage() {
   }, []);
 
   useEffect(() => {
+    if (deferInitialLoadRef.current) {
+      deferInitialLoadRef.current = false;
+      return;
+    }
+
     let active = true;
 
     function applyOfflineAnalyticsFallback(targetMonth: string): string {
@@ -271,7 +287,10 @@ export default function ProgressPage() {
         const resolvedMonth = applyOfflineAnalyticsFallback(month);
         applyOfflineLeaderboardFallback(resolvedMonth);
       } finally {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          setLeaderboardLoading(false);
+        }
       }
     }
 
@@ -306,6 +325,11 @@ export default function ProgressPage() {
     if (cachedLb) {
       setLeaderboard(cachedLb);
       setLeaderboardError(false);
+      setLeaderboardLoading(false);
+    } else {
+      setLeaderboard(null);
+      setLeaderboardError(false);
+      setLeaderboardLoading(true);
     }
     if (cached) {
       setData(cached);
@@ -479,7 +503,7 @@ export default function ProgressPage() {
       insightStats={insightStats}
       cachedMonths={cachedMonths}
       leaderboard={leaderboard}
-      leaderboardLoading={loading && !leaderboard}
+      leaderboardLoading={leaderboardLoading && !leaderboard}
       leaderboardError={leaderboardError}
       isOffline={isOfflineNotice}
       isStale={Boolean(loadError && data)}

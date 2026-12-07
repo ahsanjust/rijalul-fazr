@@ -99,8 +99,8 @@ export const bn = {
   /* Header and segments */
   page: { title: "মুহাসাবা" },
   segments: {
-    mobile: { overview: "সারসংক্ষেপ", analysis: "ক্যালেন্ডার", community: "কমিউনিটি" },
-    desktop: { mine: "আমার হিসাব", community: "কমিউনিটি" },
+    mobile: { overview: "সারসংক্ষেপ", analysis: "ক্যালেন্ডার", community: "লিডারবোর্ড" },
+    desktop: { mine: "আমার হিসাব", community: "লিডারবোর্ড" },
   },
   monthNav: { prev: "আগের মাস", next: "পরের মাস", refresh: "রিফ্রেশ করুন" },
   weekdaysShortMon: WEEKDAYS_SHORT_MON,
@@ -288,12 +288,13 @@ export const bn = {
     offline: "রিপোর্ট বানাতে ইন্টারনেট সংযোগ লাগবে।",
   },
   community: {
-    title: "কমিউনিটি",
-    header: "একসাথে এগিয়ে চলা। সবার নাম গোপন রাখা হয়েছে।",
+    title: "রিজালুল-ফজর লিডারবোর্ড",
+    header: "একসাথে এগিয়ে চলা। গোপনীয়তা রক্ষায় অন্য সবার নাম গোপন রাখা হয়েছে।",
     todayCount: (count: number) => `আজ ${n(count)} জন ফজরে হিসাব রেখেছেন`,
     weekTotal: (count: number) => `এই সপ্তাহে সম্মিলিত ফজর: ${n(count)}`,
     ownRow: "আপনি",
     ownPosition: (rank: number) => `আপনার অবস্থান: ${n(rank)}তম`,
+    viewFull: "সম্পূর্ণ লিডারবোর্ড দেখুন",
     empty: "এখনও কোনো তথ্য নেই।",
   },
 

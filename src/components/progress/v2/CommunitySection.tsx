@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw, Users } from "lucide-react";
+import { ArrowRight, RefreshCw, Trophy, Users } from "lucide-react";
 import { bn, fmt } from "@/lib/i18n/progressBn";
 import type { LeaderboardResponse } from "@/lib/leaderboard";
 
@@ -10,6 +10,9 @@ export interface CommunitySectionProps {
   error: boolean;
   isOffline: boolean;
   onRetry: () => void;
+  /** When set, shows top 3 + own rank as a compact preview card with a button to open the full tab. */
+  previewLimit?: number;
+  onOpenFull?: () => void;
 }
 
 export function CommunitySection({
@@ -18,17 +21,24 @@ export function CommunitySection({
   error,
   isOffline,
   onRetry,
+  previewLimit,
+  onOpenFull,
 }: CommunitySectionProps) {
-  const entries = leaderboard?.topEntries ?? [];
+  const allEntries = leaderboard?.topEntries ?? [];
+  const entries = previewLimit ? allEntries.slice(0, previewLimit) : allEntries;
   const myEntry = leaderboard?.myEntry ?? null;
-  const selfInTop = Boolean(myEntry && entries.some((e) => e.isSelf));
+  const selfInShown = Boolean(myEntry && entries.some((e) => e.isSelf));
 
   return (
     <section aria-label={bn.community.title} className="pg-card p-5">
       <div className="mb-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="rf-display m-0 flex items-center gap-2 text-[20px] leading-7 font-semibold text-[var(--ink)]">
-            <Users className="size-5 text-[var(--brand)]" aria-hidden="true" />
+            {previewLimit ? (
+              <Trophy className="size-5 text-[var(--brand)]" aria-hidden="true" />
+            ) : (
+              <Users className="size-5 text-[var(--brand)]" aria-hidden="true" />
+            )}
             {bn.community.title}
           </h2>
           {isOffline ? (
@@ -109,7 +119,7 @@ export function CommunitySection({
             })}
           </ul>
 
-          {myEntry && !selfInTop ? (
+          {myEntry && !selfInShown ? (
             <div className="mt-3 flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-[var(--brand)] bg-[var(--brand-tint)] px-3.5 py-2.5">
               <div>
                 <span className="block text-[15px] font-semibold text-[var(--ink)]">
@@ -123,6 +133,17 @@ export function CommunitySection({
                 {fmt.num(myEntry.monthTotalPoints)}
               </span>
             </div>
+          ) : null}
+
+          {previewLimit && onOpenFull ? (
+            <button
+              type="button"
+              onClick={onOpenFull}
+              className="rf-btn rf-btn-tonal mt-3 w-full"
+            >
+              <span>{bn.community.viewFull}</span>
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </button>
           ) : null}
         </>
       )}

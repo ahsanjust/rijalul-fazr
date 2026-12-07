@@ -71,21 +71,27 @@ export async function GET(request: NextRequest) {
     serviceDb
       .from("profiles")
       .select("id, full_name, gender, role")
-      .neq("role", "admin"),
+      .neq("role", "admin")
+      .limit(5000),
     serviceDb
       .from("prayer_logs")
       .select("*")
       .gte("log_date", monthStart)
-      .lte("log_date", monthEnd),
+      .lte("log_date", monthEnd)
+      .limit(10000),
     serviceDb
       .from("prayer_logs")
       .select("user_id, log_date, fajr_status")
       .gte("log_date", streakLookbackStart)
-      .lte("log_date", todayStr),
+      .lte("log_date", todayStr)
+      .limit(10000),
   ]);
 
   if (profilesRes.error || monthLogsRes.error) {
-    return NextResponse.json(empty);
+    return NextResponse.json(
+      { error: "লিডারবোর্ড লোড করা যায়নি।" },
+      { status: 500 }
+    );
   }
 
   const profiles = (profilesRes.data ?? []).map((p) => ({
