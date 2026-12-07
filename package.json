@@ -2,12 +2,14 @@
   "name": "fozor-campaigns",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import ./tests/register-ts.mjs --test tests/*.test.ts"
+    "test": "node --import ./tests/register-ts.mjs --test --test-concurrency=1 tests/*.test.ts",
+    "test:fast": "node --import ./tests/register-ts.mjs --test tests/*.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
