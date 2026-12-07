@@ -1,5 +1,8 @@
 import type { PrayerName } from "@/types/amal";
-import type { DailyPrayerSchedule } from "@/lib/prayerTimes";
+import {
+  getClockInTimezone,
+  type DailyPrayerSchedule,
+} from "@/lib/prayerTimes";
 import { bn } from "@/lib/i18n/todayBn";
 
 /* ───────────────────────────── Phase keys & metadata ───────────────────── */
@@ -60,6 +63,8 @@ export interface PhaseOptions {
    * Fajr is assumed to be today's Fajr + 24h (off by about a minute at most).
    */
   nextFajrMinutes?: number;
+  /** Optional IANA timezone for GPS regions outside Asia/Dhaka. */
+  timeZone?: string;
 }
 
 function nextFajrSeconds(
@@ -105,7 +110,10 @@ export function getPhase(
   schedule: DailyPrayerSchedule,
   options: PhaseOptions = {}
 ): PhaseState {
-  const nowSec = getDhakaSecondsOfDay(now);
+  const nowSec =
+    options.timeZone && options.timeZone !== "Asia/Dhaka"
+      ? getClockInTimezone(now, options.timeZone).nowSeconds
+      : getDhakaSecondsOfDay(now);
   const s = {
     fajr: schedule.fajr * 60,
     sunrise: schedule.sunrise * 60,

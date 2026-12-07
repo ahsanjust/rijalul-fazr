@@ -6,8 +6,29 @@ export interface DailyPrayerSchedule {
   sunrise: number;
   dhuhr: number;
   asr: number;
+  sunset?: number;
   maghrib: number;
   isha: number;
+}
+
+export type ForbiddenTimeKey = "sunrise" | "zawal" | "sunset";
+
+export interface ForbiddenTimeWindow {
+  key: ForbiddenTimeKey;
+  labelBn: string;
+  shortLabelBn: string;
+  noteBn: string;
+  startMinutes: number;
+  endMinutes: number;
+  rangeBn: string;
+}
+
+export interface ActiveForbiddenTimeInfo {
+  isForbidden: boolean;
+  current: ForbiddenTimeWindow | null;
+  next: ForbiddenTimeWindow;
+  secondsRemaining: number;
+  windows: ForbiddenTimeWindow[];
 }
 
 export interface ActivePrayerInfo {
@@ -91,16 +112,45 @@ function toMinutes(hours: number): number {
 }
 
 /**
- * Computes local prayer times (in minutes since midnight) for a YYYY-MM-DD date
- * using Bangladesh Islamic Foundation angles (Fajr 18°, Isha 18°) and Hanafi Asr.
+ * Parses an AlAdhan timing string like "05:12" or "05:12 (+06)" into minutes since midnight.
  */
-export function calculateJashorePrayerTimes(
-  dateStr: string
+export function parseAladhanTimeToMinutes(raw: string): number | null {
+  const match = /^\s*(\d{1,2}):(\d{2})/.exec(raw);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (
+    !Number.isInteger(hour) ||
+    !Number.isInteger(minute) ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59
+  ) {
+    return null;
+  }
+  return hour * 60 + minute;
+}
+
+export interface PrayerLocationCoords {
+  lat: number;
+  lng: number;
+  timezoneHours: number;
+}
+
+/**
+ * Computes local prayer times (in minutes since midnight) for any region coordinates
+ * using University of Islamic Sciences, Karachi angles (Fajr 18°, Isha 18°) and Hanafi Asr.
+ * Used as the immediate/offline fallback when the AlAdhan API response is not cached yet.
+ */
+export function calculatePrayerTimesForLocation(
+  dateStr: string,
+  coords: PrayerLocationCoords
 ): DailyPrayerSchedule {
   const [year, month, day] = dateStr.split("-").map(Number);
   const jd =
     toJulianDay(year || 2026, month || 12, day || 1) +
-    (12 - JUST_COORDS.timezoneHours) / 24;
+    (12 - coords.timezoneHours) / 24;
   const d = jd - 2451545.0;
 
   const g = normalizeAngle(357.529 + 0.98560028 * d);
@@ -127,25 +177,36 @@ export function calculateJashorePrayerTimes(
 
   const solarNoon =
     12 +
-    JUST_COORDS.timezoneHours -
-    JUST_COORDS.lng / 15 -
+    coords.timezoneHours -
+    coords.lng / 15 -
     normalizedEqt;
 
-  const fajrDelta = hourAngleForAltitude(-18, JUST_COORDS.lat, declDeg);
-  const sunDelta = hourAngleForAltitude(-0.833, JUST_COORDS.lat, declDeg);
-  const asrShadowFactor = 2 + dtan(Math.abs(JUST_COORDS.lat - declDeg));
+  const fajrDelta = hourAngleForAltitude(-18, coords.lat, declDeg);
+  const sunDelta = hourAngleForAltitude(-0.833, coords.lat, declDeg);
+  const asrShadowFactor = 2 + dtan(Math.abs(coords.lat - declDeg));
   const asrAltitude = Math.atan(1 / asrShadowFactor) * RAD_TO_DEG;
-  const asrDelta = hourAngleForAltitude(asrAltitude, JUST_COORDS.lat, declDeg);
-  const ishaDelta = hourAngleForAltitude(-18, JUST_COORDS.lat, declDeg);
+  const asrDelta = hourAngleForAltitude(asrAltitude, coords.lat, declDeg);
+  const ishaDelta = hourAngleForAltitude(-18, coords.lat, declDeg);
 
+  const sunsetMin = toMinutes(solarNoon + sunDelta);
   return {
     fajr: toMinutes(solarNoon - fajrDelta),
     sunrise: toMinutes(solarNoon - sunDelta),
-    dhuhr: toMinutes(solarNoon) + 1,
+    dhuhr: toMinutes(solarNoon),
     asr: toMinutes(solarNoon + asrDelta),
-    maghrib: toMinutes(solarNoon + sunDelta) + 1,
+    sunset: sunsetMin,
+    maghrib: sunsetMin,
     isha: toMinutes(solarNoon + ishaDelta),
   };
+}
+
+/**
+ * Computes local prayer times (in minutes since midnight) for JUST/Jashore.
+ */
+export function calculateJashorePrayerTimes(
+  dateStr: string
+): DailyPrayerSchedule {
+  return calculatePrayerTimesForLocation(dateStr, JUST_COORDS);
 }
 
 /**
@@ -210,19 +271,36 @@ export function formatCountdownHmsBn(secondsTotal: number): string {
 }
 
 /**
- * Returns Asia/Dhaka date string and current second-of-day from any Date.
+ * Returns local calendar date string and current second-of-day for any IANA timezone.
  */
-function getDhakaClock(now: Date): { dateStr: string; nowSeconds: number } {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Dhaka",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).formatToParts(now);
+export function getClockInTimezone(
+  now: Date,
+  timeZone = "Asia/Dhaka"
+): { dateStr: string; nowSeconds: number } {
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    }).formatToParts(now);
+  } catch {
+    parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Dhaka",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    }).formatToParts(now);
+  }
 
   const get = (type: string) =>
     parts.find((p) => p.type === type)?.value ?? "00";
@@ -236,13 +314,24 @@ function getDhakaClock(now: Date): { dateStr: string; nowSeconds: number } {
   };
 }
 
+export interface ActivePrayerOptions {
+  schedule?: DailyPrayerSchedule;
+  timeZone?: string;
+}
+
 /**
  * Computes active waqt, live current clock, second-level countdown for the active window,
- * and remaining-time percentage for JUST/Jashore.
+ * and remaining-time percentage for the selected region (defaults to JUST/Jashore).
  */
-export function getActivePrayerInfo(now: Date = new Date()): ActivePrayerInfo {
-  const { dateStr, nowSeconds } = getDhakaClock(now);
-  const schedule = calculateJashorePrayerTimes(dateStr);
+export function getActivePrayerInfo(
+  now: Date = new Date(),
+  options: ActivePrayerOptions = {}
+): ActivePrayerInfo {
+  const { dateStr, nowSeconds } = getClockInTimezone(
+    now,
+    options.timeZone ?? "Asia/Dhaka"
+  );
+  const schedule = options.schedule ?? calculateJashorePrayerTimes(dateStr);
 
   const formattedTimes: Record<PrayerName, string> = {
     fajr: formatMinutesToBangla(schedule.fajr),
@@ -381,6 +470,105 @@ export function getActivePrayerInfo(now: Date = new Date()): ActivePrayerInfo {
     minutesRemaining: Math.ceil(secondsRemaining / 60),
     schedule,
     formattedTimes,
+  };
+}
+
+/**
+ * Computes the 3 Makruh / forbidden prayer windows derived from a region's
+ * solar anchor times (Sunrise, Dhuhr/Zawal, and Sunset) following Hanafi / IFB standards:
+ * 1) Sunrise: sunrise .. sunrise + 15 min
+ * 2) Zawal (solar noon): dhuhr - 6 .. dhuhr
+ * 3) Sunset: sunset - 15 .. sunset
+ */
+export function getForbiddenPrayerTimes(
+  schedule: DailyPrayerSchedule
+): ForbiddenTimeWindow[] {
+  const sunriseStart = schedule.sunrise;
+  const sunriseEnd = schedule.sunrise + 15;
+  const zawalStart = schedule.dhuhr - 6;
+  const zawalEnd = schedule.dhuhr;
+  const sunsetTime = schedule.sunset ?? schedule.maghrib;
+  const sunsetStart = sunsetTime - 15;
+  const sunsetEnd = sunsetTime;
+
+  return [
+    {
+      key: "sunrise",
+      labelBn: "সূর্যোদয়ের নিষিদ্ধ সময়",
+      shortLabelBn: "সূর্যোদয়",
+      noteBn: "সূর্য ওঠা থেকে ১৫ মিনিট — সব নামাজ নিষিদ্ধ",
+      startMinutes: sunriseStart,
+      endMinutes: sunriseEnd,
+      rangeBn: `${formatMinutesToBangla(sunriseStart)} – ${formatMinutesToBangla(sunriseEnd)}`,
+    },
+    {
+      key: "zawal",
+      labelBn: "দ্বিপ্রহর (যাওয়াল) নিষিদ্ধ সময়",
+      shortLabelBn: "দ্বিপ্রহর",
+      noteBn: "যোহরের ঠিক আগে সূর্য মধ্যাকাশে — সব নামাজ নিষিদ্ধ",
+      startMinutes: zawalStart,
+      endMinutes: zawalEnd,
+      rangeBn: `${formatMinutesToBangla(zawalStart)} – ${formatMinutesToBangla(zawalEnd)}`,
+    },
+    {
+      key: "sunset",
+      labelBn: "সূর্যাস্তের নিষিদ্ধ সময়",
+      shortLabelBn: "সূর্যাস্ত",
+      noteBn: "মাগরিবের আগে ১৫ মিনিট — নফল নিষিদ্ধ; ঐ দিনের আসর পড়া যাবে",
+      startMinutes: sunsetStart,
+      endMinutes: sunsetEnd,
+      rangeBn: `${formatMinutesToBangla(sunsetStart)} – ${formatMinutesToBangla(sunsetEnd)}`,
+    },
+  ];
+}
+
+/**
+ * Evaluates whether `now` falls inside one of the 3 forbidden prayer windows
+ * and returns remaining seconds plus the upcoming forbidden window.
+ */
+export function getActiveForbiddenTimeInfo(
+  now: Date = new Date(),
+  schedule?: DailyPrayerSchedule,
+  nextSchedule?: DailyPrayerSchedule,
+  timeZone = "Asia/Dhaka"
+): ActiveForbiddenTimeInfo {
+  const { dateStr, nowSeconds } = getClockInTimezone(now, timeZone);
+  const todaySchedule = schedule ?? calculateJashorePrayerTimes(dateStr);
+  const windows = getForbiddenPrayerTimes(todaySchedule);
+
+  const activeIdx = windows.findIndex(
+    (w) => nowSeconds >= w.startMinutes * 60 && nowSeconds < w.endMinutes * 60
+  );
+
+  if (activeIdx >= 0) {
+    const current = windows[activeIdx];
+    const next =
+      windows[activeIdx + 1] ??
+      getForbiddenPrayerTimes(
+        nextSchedule ?? calculateJashorePrayerTimes(shiftDateYmd(dateStr, 1))
+      )[0];
+    return {
+      isForbidden: true,
+      current,
+      next,
+      secondsRemaining: Math.max(0, current.endMinutes * 60 - nowSeconds),
+      windows,
+    };
+  }
+
+  const upcomingToday = windows.find((w) => w.startMinutes * 60 > nowSeconds);
+  const next =
+    upcomingToday ??
+    getForbiddenPrayerTimes(
+      nextSchedule ?? calculateJashorePrayerTimes(shiftDateYmd(dateStr, 1))
+    )[0];
+
+  return {
+    isForbidden: false,
+    current: null,
+    next,
+    secondsRemaining: 0,
+    windows,
   };
 }
 

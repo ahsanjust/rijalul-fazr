@@ -20,6 +20,58 @@ import { SetupBanner } from "@/components/SetupBanner";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import type { Gender } from "@/types/amal";
 
+function getLoginErrorMessage(error: {
+  message?: string;
+  name?: string;
+  status?: number;
+  code?: string;
+}): string {
+  const msg = (error.message || "").toLowerCase();
+  const name = (error.name || "").toLowerCase();
+
+  if (
+    name.includes("fetch") ||
+    error.status === 0 ||
+    msg.includes("failed to fetch") ||
+    msg.includes("network") ||
+    msg.includes("load failed") ||
+    msg.includes("timeout")
+  ) {
+    return "সার্ভারের সাথে সংযোগ করা যাচ্ছে না। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।";
+  }
+
+  if (
+    error.status === 429 ||
+    error.code === "over_request_rate_limit" ||
+    msg.includes("rate limit") ||
+    msg.includes("too many")
+  ) {
+    return "অনেকবার চেষ্টা করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।";
+  }
+
+  if (
+    error.code === "email_not_confirmed" ||
+    msg.includes("email not confirmed")
+  ) {
+    return "আপনার ইমেইল এখনো যাচাই করা হয়নি। ইনবক্সের যাচাইকরণ লিংকে ক্লিক করুন।";
+  }
+
+  if (typeof error.status === "number" && error.status >= 500) {
+    return "সার্ভারে সাময়িক সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করুন।";
+  }
+
+  if (
+    error.code === "invalid_credentials" ||
+    msg.includes("invalid login credentials") ||
+    msg.includes("invalid_grant") ||
+    (!error.code && !msg)
+  ) {
+    return "ইমেইল অথবা পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।";
+  }
+
+  return `লগইন করা যায়নি (${error.message || error.code})। অনুগ্রহ করে আবার চেষ্টা করুন।`;
+}
+
 function getNextPath(): string {
   if (typeof window === "undefined") return "/dashboard";
   const next = new URLSearchParams(window.location.search).get("next");
@@ -27,6 +79,30 @@ function getNextPath(): string {
   return next && next.startsWith("/") && !next.startsWith("//")
     ? next
     : "/dashboard";
+}
+
+const LOGIN_EMAIL_DRAFT_KEY = "rf_login_email_draft";
+
+function readEmailDraft(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.sessionStorage.getItem(LOGIN_EMAIL_DRAFT_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function writeEmailDraft(value: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (value) {
+      window.sessionStorage.setItem(LOGIN_EMAIL_DRAFT_KEY, value);
+    } else {
+      window.sessionStorage.removeItem(LOGIN_EMAIL_DRAFT_KEY);
+    }
+  } catch {
+    // Ignore storage quota / privacy-mode errors.
+  }
 }
 
 export default function LoginPage() {
@@ -44,11 +120,16 @@ export default function LoginPage() {
   const configured = isSupabaseConfigured();
 
   useEffect(() => {
+    const draft = readEmailDraft();
     const err = new URLSearchParams(window.location.search).get("error");
-    if (err !== "oauth") return;
+    if (!draft && err !== "oauth") return;
     let active = true;
     queueMicrotask(() => {
-      if (active) {
+      if (!active) return;
+      if (draft) {
+        setEmail((prev) => prev || draft);
+      }
+      if (err === "oauth") {
         setErrorMsg(
           "Google লগইন সম্পন্ন হয়নি। আবার চেষ্টা করুন অথবা ইমেইল দিয়ে প্রবেশ করুন।"
         );
@@ -58,6 +139,11 @@ export default function LoginPage() {
       active = false;
     };
   }, []);
+
+  function handleEmailChange(nextEmail: string) {
+    setEmail(nextEmail);
+    writeEmailDraft(nextEmail);
+  }
 
   function handleGoogleClick(e: MouseEvent<HTMLAnchorElement>) {
     setErrorMsg(null);
@@ -107,8 +193,30 @@ export default function LoginPage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (loading || googleLoading) return;
+    if (!configured) {
+      setErrorMsg("এই মুহূর্তে লগইন করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।");
+      return;
+    }
+
     setErrorMsg(null);
     setInfoMsg(null);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !trimmedEmail.includes("@")) {
+      setErrorMsg("অনুগ্রহ করে সঠিক ইমেইল লিখুন।");
+      return;
+    }
+
+    if (mode === "signup" && !fullName.trim()) {
+      setErrorMsg("অনুগ্রহ করে আপনার নাম লিখুন।");
+      return;
+    }
+
+    if (mode !== "reset" && password.length < 6) {
+      setErrorMsg("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
+      return;
+    }
 
     const supabase = createClient();
     if (!supabase) {
@@ -120,11 +228,11 @@ export default function LoginPage() {
     try {
       if (mode === "login") {
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: trimmedEmail,
           password,
         });
         if (error) {
-          setErrorMsg("ইমেইল অথবা পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।");
+          setErrorMsg(getLoginErrorMessage(error));
           return;
         }
         let targetPath = getNextPath();
@@ -140,11 +248,12 @@ export default function LoginPage() {
             targetPath = "/dashboard";
           }
         }
+        writeEmailDraft("");
         invalidatePrefix("");
         window.location.replace(targetPath);
       } else if (mode === "reset") {
         const { error } = await supabase.auth.resetPasswordForEmail(
-          email.trim(),
+          trimmedEmail,
           {
             redirectTo: `${window.location.origin}/auth/callback?next=/dashboard/me#password`,
           }
@@ -160,11 +269,11 @@ export default function LoginPage() {
         );
       } else {
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: trimmedEmail,
           password,
           options: {
             data: {
-              full_name: fullName.trim() || email.split("@")[0],
+              full_name: fullName.trim() || trimmedEmail.split("@")[0],
               gender,
             },
           },
@@ -191,6 +300,7 @@ export default function LoginPage() {
           return;
         }
         if (data.session) {
+          writeEmailDraft("");
           invalidatePrefix("");
           window.location.replace("/dashboard");
         } else {
@@ -199,6 +309,8 @@ export default function LoginPage() {
           );
         }
       }
+    } catch {
+      setErrorMsg("সার্ভারের সাথে সংযোগ করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
     } finally {
       setLoading(false);
     }
@@ -399,7 +511,7 @@ export default function LoginPage() {
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} noValidate className="space-y-4">
                   {mode === "signup" && (
                     <>
                       <div>
@@ -474,9 +586,12 @@ export default function LoginPage() {
                         id="email"
                         type="email"
                         autoComplete="email"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
                         required
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={(e) => handleEmailChange(e.target.value)}
                         placeholder="name@example.com"
                         className="rf-input !rounded-2xl !border-[color:var(--line-strong)] !bg-[var(--paper)]/70 py-3 pl-10 pr-4 placeholder:!text-[color:var(--ink-muted)]/65 focus:!bg-[var(--surface)]"
                       />
@@ -515,6 +630,9 @@ export default function LoginPage() {
                               ? "new-password"
                               : "current-password"
                           }
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
                           required
                           minLength={6}
                           value={password}
@@ -578,8 +696,10 @@ export default function LoginPage() {
 
                   <button
                     type="submit"
-                    disabled={loading || googleLoading || !configured}
-                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--brand)] px-5 py-3 text-base font-bold text-[color:var(--on-brand)] shadow-[var(--shadow-brand)] transition-opacity hover:opacity-95 disabled:opacity-50"
+                    aria-disabled={loading || googleLoading || !configured}
+                    className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--brand)] px-5 py-3 text-base font-bold text-[color:var(--on-brand)] shadow-[var(--shadow-brand)] transition-opacity hover:opacity-95 ${
+                      loading || googleLoading || !configured ? "opacity-50" : ""
+                    }`}
                   >
                     <span>
                       {loading

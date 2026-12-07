@@ -2,14 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   calculateJashorePrayerTimes,
+  calculatePrayerTimesForLocation,
   formatCountdownHmsBn,
   formatMinutesRemainingBn,
   formatMinutesToBangla,
   formatSecondsClockBangla,
+  getActiveForbiddenTimeInfo,
   getActivePrayerInfo,
   getAmalDateString,
+  getForbiddenPrayerTimes,
   isAmalDateEditable,
+  parseAladhanTimeToMinutes,
 } from "@/lib/prayerTimes";
+import {
+  BANGLADESH_PRAYER_REGIONS,
+  createGpsPrayerRegion,
+  findNearestRegion,
+  getPrayerRegionById,
+} from "@/lib/prayerRegions";
 
 test("calculateJashorePrayerTimes produces ordered winter schedule for JUST", () => {
   const dec = calculateJashorePrayerTimes("2026-12-01");
@@ -84,4 +94,124 @@ test("getAmalDateString and isAmalDateEditable roll over at Fajr start time", ()
   assert.equal(isAmalDateEditable("2026-12-02", atFajrUtc), true);
   assert.equal(isAmalDateEditable("2026-12-01", atFajrUtc), true);
   assert.equal(isAmalDateEditable("2026-12-03", atFajrUtc), false);
+});
+
+test("getForbiddenPrayerTimes computes ordered sunrise, zawal, and sunset forbidden windows", () => {
+  const dec = calculateJashorePrayerTimes("2026-12-07");
+  const windows = getForbiddenPrayerTimes(dec);
+
+  assert.equal(windows.length, 3);
+  assert.deepEqual(
+    windows.map((w) => w.key),
+    ["sunrise", "zawal", "sunset"]
+  );
+
+  const [sunrise, zawal, sunset] = windows;
+  assert.equal(sunrise.startMinutes, dec.sunrise);
+  assert.equal(sunrise.endMinutes, dec.sunrise + 15);
+  assert.equal(zawal.startMinutes, dec.dhuhr - 6);
+  assert.equal(zawal.endMinutes, dec.dhuhr);
+  assert.equal(sunset.startMinutes, dec.maghrib - 15);
+  assert.equal(sunset.endMinutes, dec.maghrib);
+
+  assert.ok(sunrise.endMinutes < zawal.startMinutes);
+  assert.ok(zawal.endMinutes < sunset.startMinutes);
+});
+
+test("getActiveForbiddenTimeInfo detects active forbidden windows and next transition", () => {
+  const dateStr = "2026-12-07";
+  const dec = calculateJashorePrayerTimes(dateStr);
+  const nextDec = calculateJashorePrayerTimes("2026-12-08");
+  const dhakaInstant = (minutes: number, extraSec = 0) =>
+    new Date(
+      Date.UTC(2026, 11, 7, 0, minutes, extraSec) - 6 * 3600 * 1000
+    );
+
+  // Inside sunrise forbidden window (5 mins after sunrise)
+  const atSunrise = getActiveForbiddenTimeInfo(
+    dhakaInstant(dec.sunrise + 5),
+    dec,
+    nextDec
+  );
+  assert.equal(atSunrise.isForbidden, true);
+  assert.equal(atSunrise.current?.key, "sunrise");
+  assert.equal(atSunrise.secondsRemaining, 10 * 60);
+  assert.equal(atSunrise.next.key, "zawal");
+
+  // Just after sunrise window ends -> safe Duha time, next is zawal
+  const afterSunrise = getActiveForbiddenTimeInfo(
+    dhakaInstant(dec.sunrise + 15),
+    dec,
+    nextDec
+  );
+  assert.equal(afterSunrise.isForbidden, false);
+  assert.equal(afterSunrise.current, null);
+  assert.equal(afterSunrise.next.key, "zawal");
+
+  // Inside zawal window (2 mins before Dhuhr)
+  const atZawal = getActiveForbiddenTimeInfo(
+    dhakaInstant(dec.dhuhr - 2),
+    dec,
+    nextDec
+  );
+  assert.equal(atZawal.isForbidden, true);
+  assert.equal(atZawal.current?.key, "zawal");
+  assert.equal(atZawal.secondsRemaining, 2 * 60);
+  assert.equal(atZawal.next.key, "sunset");
+
+  // Inside sunset window (10 mins before Maghrib)
+  const atSunset = getActiveForbiddenTimeInfo(
+    dhakaInstant(dec.maghrib - 10),
+    dec,
+    nextDec
+  );
+  assert.equal(atSunset.isForbidden, true);
+  assert.equal(atSunset.current?.key, "sunset");
+  assert.equal(atSunset.secondsRemaining, 10 * 60);
+  assert.equal(atSunset.next.key, "sunrise");
+  assert.equal(atSunset.next.startMinutes, nextDec.sunrise);
+
+  // At Maghrib -> forbidden window ended
+  const atMaghrib = getActiveForbiddenTimeInfo(
+    dhakaInstant(dec.maghrib),
+    dec,
+    nextDec
+  );
+  assert.equal(atMaghrib.isForbidden, false);
+  assert.equal(atMaghrib.current, null);
+  assert.equal(atMaghrib.next.key, "sunrise");
+});
+
+test("parseAladhanTimeToMinutes parses AlAdhan timestamps and rejects invalid input", () => {
+  assert.equal(parseAladhanTimeToMinutes("05:12 (+06)"), 5 * 60 + 12);
+  assert.equal(parseAladhanTimeToMinutes("17:18"), 17 * 60 + 18);
+  assert.equal(parseAladhanTimeToMinutes("00:05 (+06)"), 5);
+  assert.equal(parseAladhanTimeToMinutes("24:10"), null);
+  assert.equal(parseAladhanTimeToMinutes("invalid"), null);
+});
+
+test("calculatePrayerTimesForLocation reflects Bangladesh east-to-west longitude shift", () => {
+  const ctg = getPrayerRegionById("chattogram")!;
+  const dhaka = getPrayerRegionById("dhaka")!;
+  const jashore = getPrayerRegionById("just-jashore")!;
+  assert.ok(ctg && dhaka && jashore);
+  assert.ok(BANGLADESH_PRAYER_REGIONS.length >= 15);
+
+  const ctgSchedule = calculatePrayerTimesForLocation("2026-12-07", ctg);
+  const dhakaSchedule = calculatePrayerTimesForLocation("2026-12-07", dhaka);
+  const jashoreSchedule = calculatePrayerTimesForLocation("2026-12-07", jashore);
+
+  // Eastern cities reach solar noon (Dhuhr) earlier than western cities
+  assert.ok(ctgSchedule.dhuhr < dhakaSchedule.dhuhr);
+  assert.ok(dhakaSchedule.dhuhr < jashoreSchedule.dhuhr);
+});
+
+test("findNearestRegion and createGpsPrayerRegion resolve nearest Bangladesh district cleanly", () => {
+  const nearDhaka = findNearestRegion(23.81, 90.41);
+  assert.equal(nearDhaka.region.id, "dhaka");
+  assert.ok(nearDhaka.distanceKm < 2);
+
+  const gpsRegion = createGpsPrayerRegion(23.8103, 90.4125);
+  assert.equal(gpsRegion.isCustomGps, true);
+  assert.ok(gpsRegion.nameBn.includes("ঢাকা"));
 });

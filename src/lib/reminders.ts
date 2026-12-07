@@ -1,5 +1,11 @@
 import { readOfflineDailySnapshot } from "@/lib/offlineSnapshot";
-import { getActivePrayerInfo, getAmalDateString } from "@/lib/prayerTimes";
+import { readSavedPrayerRegion } from "@/lib/prayerRegions";
+import { getRegionDaySchedule } from "@/lib/prayerScheduleClient";
+import {
+  getActivePrayerInfo,
+  getAmalDateString,
+  getClockInTimezone,
+} from "@/lib/prayerTimes";
 import { getStatusField, isPrayerDone } from "@/lib/scoring";
 
 export interface ReminderPreferences {
@@ -149,21 +155,8 @@ function markFiredToday(dateStr: string, kind: string): void {
   }
 }
 
-function getDhakaHourMinute(now: Date): { hour: number; minute: number } {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Dhaka",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(now);
-
-  const hour = Number(parts.find((p) => p.type === "hour")?.value ?? "0") % 24;
-  const minute = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
-  return { hour, minute };
-}
-
 /**
- * Evaluates active prayer windows and Dhaka clock against user reminder
+ * Evaluates active prayer windows and selected region clock against user reminder
  * preferences and fires at most one notification per reminder type per day.
  */
 export async function evaluateAndFireReminders(
@@ -174,7 +167,13 @@ export async function evaluateAndFireReminders(
   if (getNotificationPermissionState() !== "granted") return;
 
   const amalDate = getAmalDateString(now);
-  const info = getActivePrayerInfo(now);
+  const region = readSavedPrayerRegion();
+  const { dateStr: localDate, nowSeconds } = getClockInTimezone(
+    now,
+    region.timezone
+  );
+  const { schedule, timezone } = getRegionDaySchedule(region, localDate);
+  const info = getActivePrayerInfo(now, { schedule, timeZone: timezone });
   const snapshot = readOfflineDailySnapshot(amalDate);
   const log = snapshot?.log;
 
@@ -209,10 +208,9 @@ export async function evaluateAndFireReminders(
     );
   }
 
-  // 3. Night early-sleep reminder (10:30 PM - 11:15 PM Dhaka time)
+  // 3. Night early-sleep reminder (10:30 PM - 11:15 PM local time)
   if (prefs.ishaSleep) {
-    const { hour, minute } = getDhakaHourMinute(now);
-    const mins = hour * 60 + minute;
+    const mins = Math.floor(nowSeconds / 60);
     if (
       mins >= 22 * 60 + 30 &&
       mins <= 23 * 60 + 15 &&

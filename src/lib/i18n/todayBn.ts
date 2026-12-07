@@ -132,9 +132,24 @@ export const bn = {
 
   sections: {
     fiveWaqt: "পাঁচ ওয়াক্ত",
+    forbiddenTimes: "নামাজের নিষিদ্ধ সময়",
     extraAmal: "অন্যান্য আমল",
     myAmal: "আমার আমল",
     desktopHeading: "আজকের আমল",
+  },
+
+  forbidden: {
+    cardTitle: "নামাজের নিষিদ্ধ ৩টি সময়",
+    activeBadge: "নিষিদ্ধ সময় চলছে",
+    locationBadge: "যশোর",
+    heroAlert: (label: string, rangeBn: string, remainingBn: string) =>
+      `${label} (${rangeBn}) · ${remainingBn}`,
+    nextCaption: (label: string, rangeBn: string) =>
+      `পরবর্তী নিষিদ্ধ সময়: ${label} (${rangeBn})`,
+    ruleToggleShow: "নিয়ম জানুন",
+    ruleToggleHide: "নিয়ম লুকান",
+    disclaimer:
+      "হাদীস অনুযায়ী এই ৩ সময়ে নফল ও আগের কাজা নামাজ নিষিদ্ধ; তবে সূর্যাস্তের আগে কেবল ঐ দিনের আসর বাকি থাকলে তা দ্রুত আদায় করা যাবে।",
   },
 
   extra: {

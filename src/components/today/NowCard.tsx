@@ -1,9 +1,12 @@
 "use client";
 
-import { Check, CheckCheck, PencilLine, Users } from "lucide-react";
+import { AlertTriangle, Check, CheckCheck, MapPin, PencilLine, Users } from "lucide-react";
 import { MAX_DAILY_POINTS } from "@/types/amal";
 import type { Gender, PrayerName, PrayerStatus } from "@/types/amal";
-import { formatMinutesToBangla } from "@/lib/prayerTimes";
+import {
+  formatMinutesToBangla,
+  type ActiveForbiddenTimeInfo,
+} from "@/lib/prayerTimes";
 import {
   PHASE_META,
   formatCountdown,
@@ -35,6 +38,9 @@ export interface NowHeroProps {
   phase: PhaseState;
   /** From bn.greeting(phase.phase, firstName). */
   greetingBn: string;
+  forbidden?: ActiveForbiddenTimeInfo | null;
+  locationNameBn?: string;
+  onOpenRegionPicker?: () => void;
   className?: string;
 }
 
@@ -43,15 +49,25 @@ export interface NowHeroProps {
  * (28/32), rendered directly on the sky. Text colours come from --sky-text,
  * which is verified at 4.5:1 for every phase in both themes.
  */
-export function NowHero({ phase, greetingBn, className }: NowHeroProps) {
+export function NowHero({
+  phase,
+  greetingBn,
+  forbidden,
+  locationNameBn,
+  onOpenRegionPicker,
+  className,
+}: NowHeroProps) {
   const meta = PHASE_META[phase.phase];
   const isDuha = phase.phase === "duha";
   const prefix = isDuha ? bn.countdown.duhaPrefix(bn.waqt.dhuhr) : undefined;
   const countdown = formatCountdown(phase.secondsRemaining, prefix);
   const nextTimeBn = formatMinutesToBangla(Math.floor(phase.nextPrayerStartSec / 60));
-  const caption = isDuha
-    ? bn.now.location
-    : `${bn.now.nextCaption(bn.waqt[phase.nextPrayer], nextTimeBn)} · ${bn.now.location}`;
+  const resolvedLocation = locationNameBn || bn.now.location;
+  const activeForbidden =
+    forbidden?.isForbidden && forbidden.current ? forbidden.current : null;
+  const forbiddenCountdown = activeForbidden
+    ? formatCountdown(forbidden?.secondsRemaining ?? 0).fullBn
+    : null;
 
   return (
     <div className={cx("rf-sky-text text-center lg:text-left", className)}>
@@ -81,7 +97,46 @@ export function NowHero({ phase, greetingBn, className }: NowHeroProps) {
         <span className="rf-sky-muted text-[15px] leading-6 opacity-85">{countdown.suffixBn}</span>
       </p>
 
-      <p className="rf-sky-muted mt-1 text-[13px] leading-5 opacity-80">{caption}</p>
+      <div className="rf-sky-muted mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13px] leading-5 opacity-85 lg:justify-start">
+        {!isDuha ? (
+          <>
+            <span>{bn.now.nextCaption(bn.waqt[phase.nextPrayer], nextTimeBn)}</span>
+            <span aria-hidden="true">·</span>
+          </>
+        ) : null}
+        {onOpenRegionPicker ? (
+          <button
+            type="button"
+            onClick={onOpenRegionPicker}
+            className="rf-sky-btn inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium underline decoration-current/45 underline-offset-2"
+            aria-label={`অঞ্চল পরিবর্তন করুন (বর্তমান: ${resolvedLocation})`}
+          >
+            <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>{resolvedLocation}</span>
+          </button>
+        ) : (
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>{resolvedLocation}</span>
+          </span>
+        )}
+      </div>
+
+      {activeForbidden && forbiddenCountdown ? (
+        <p
+          role="status"
+          className="rf-sky-pill rf-num mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold"
+        >
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            {bn.forbidden.heroAlert(
+              activeForbidden.labelBn,
+              activeForbidden.rangeBn,
+              forbiddenCountdown
+            )}
+          </span>
+        </p>
+      ) : null}
     </div>
   );
 }

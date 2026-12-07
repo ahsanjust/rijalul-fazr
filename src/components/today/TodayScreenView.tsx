@@ -9,6 +9,10 @@ import { DailyNote, type DailyNoteProps } from "./DailyNote";
 import { DateStrip, type DateStripProps } from "./DateStrip";
 import { DuaFooter } from "./DuaFooter";
 import { ExtraAmalChips, type ExtraAmalChipsProps } from "./ExtraAmalChips";
+import {
+  ForbiddenTimesCard,
+  type ForbiddenTimesCardProps,
+} from "./ForbiddenTimesCard";
 import { MyAmalRow, type MyAmalRowProps } from "./MyAmalRow";
 import { NaflSheet, type NaflSheetProps } from "./NaflSheet";
 import { ReaderSuggestionCard, type ReaderSuggestionCardProps } from "./ReaderSuggestionCard";
@@ -56,6 +60,7 @@ export interface TodayScreenViewProps {
   campaign?: CampaignStripProps | null;
   dateStrip: DateStripProps;
   waqtList: WaqtListProps;
+  forbiddenTimes?: ForbiddenTimesCardProps;
   extra: ExtraAmalChipsProps;
   nafl: NaflSheetProps;
   reader: ReaderSuggestionCardProps;
@@ -88,6 +93,7 @@ export function TodayScreenView({
   campaign,
   dateStrip,
   waqtList,
+  forbiddenTimes,
   extra,
   nafl,
   reader,
@@ -191,6 +197,11 @@ export function TodayScreenView({
           <section className="order-4" aria-labelledby="today-waqt-title">
             <SectionTitle id="today-waqt-title">{bn.sections.fiveWaqt}</SectionTitle>
             <WaqtList {...waqtList} sealed={sealed} />
+            {forbiddenTimes ? (
+              <div className="mt-4">
+                <ForbiddenTimesCard {...forbiddenTimes} isPastDay={isPastDay} />
+              </div>
+            ) : null}
           </section>
 
           <section className="order-6" aria-labelledby="today-extra-title">

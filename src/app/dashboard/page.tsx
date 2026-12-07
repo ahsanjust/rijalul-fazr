@@ -52,6 +52,13 @@ const TodayDatePickerDialog = dynamic(
     ),
   { ssr: false }
 );
+const RegionPickerModal = dynamic(
+  () =>
+    import("@/components/today/RegionPickerModal").then(
+      (m) => m.RegionPickerModal
+    ),
+  { ssr: false }
+);
 import {
   calculateCampaignDayProgress,
   DEFAULT_CAMPAIGN_DAYS,
@@ -86,10 +93,12 @@ import {
   writePendingLog,
 } from "@/lib/pendingLogs";
 import { getDayTimeline, getPhase } from "@/lib/prayerPhase";
+import { useRegionPrayerSchedules } from "@/lib/prayerScheduleClient";
 import {
-  calculateJashorePrayerTimes,
   formatMinutesToBangla,
+  getActiveForbiddenTimeInfo,
   getAmalDateString,
+  getForbiddenPrayerTimes,
 } from "@/lib/prayerTimes";
 import {
   calculateDailyPoints,
@@ -228,6 +237,7 @@ export default function DashboardTodayPage() {
   const [expandedWaqt, setExpandedWaqt] = useState<PrayerName | null>(null);
   const [naflOpen, setNaflOpen] = useState(false);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [regionPickerOpen, setRegionPickerOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -842,26 +852,73 @@ export default function DashboardTodayPage() {
       (newDayTarget && effectiveAmalDate < newDayTarget)
   );
 
-  const schedule = useMemo(
-    () => calculateJashorePrayerTimes(dhakaCalendarDate),
+  const tomorrowCalendarDate = useMemo(
+    () => getDhakaTomorrowDateStr(dhakaCalendarDate),
     [dhakaCalendarDate]
+  );
+  const amalNextCalendarDate = useMemo(
+    () => getDhakaTomorrowDateStr(effectiveAmalDate),
+    [effectiveAmalDate]
+  );
+  const neededScheduleDates = useMemo(
+    () => [
+      dhakaCalendarDate,
+      tomorrowCalendarDate,
+      effectiveAmalDate,
+      amalNextCalendarDate,
+    ],
+    [
+      dhakaCalendarDate,
+      tomorrowCalendarDate,
+      effectiveAmalDate,
+      amalNextCalendarDate,
+    ]
+  );
+  const {
+    region,
+    timezone: regionTimezone,
+    source: scheduleSource,
+    getSchedule,
+  } = useRegionPrayerSchedules(neededScheduleDates);
+
+  const schedule = useMemo(
+    () => getSchedule(dhakaCalendarDate).schedule,
+    [getSchedule, dhakaCalendarDate]
   );
   const nextDaySchedule = useMemo(
-    () => calculateJashorePrayerTimes(getDhakaTomorrowDateStr(dhakaCalendarDate)),
-    [dhakaCalendarDate]
+    () => getSchedule(tomorrowCalendarDate).schedule,
+    [getSchedule, tomorrowCalendarDate]
   );
   const amalSchedule = useMemo(
-    () => calculateJashorePrayerTimes(effectiveAmalDate),
-    [effectiveAmalDate]
+    () => getSchedule(effectiveAmalDate).schedule,
+    [getSchedule, effectiveAmalDate]
   );
   const amalNextSchedule = useMemo(
-    () => calculateJashorePrayerTimes(getDhakaTomorrowDateStr(effectiveAmalDate)),
-    [effectiveAmalDate]
+    () => getSchedule(amalNextCalendarDate).schedule,
+    [getSchedule, amalNextCalendarDate]
   );
 
   const phaseState = useMemo(
-    () => getPhase(now, schedule, { nextFajrMinutes: nextDaySchedule.fajr }),
-    [now, schedule, nextDaySchedule.fajr]
+    () =>
+      getPhase(now, schedule, {
+        nextFajrMinutes: nextDaySchedule.fajr,
+        timeZone: regionTimezone,
+      }),
+    [now, schedule, nextDaySchedule.fajr, regionTimezone]
+  );
+  const forbiddenInfo = useMemo(
+    () =>
+      getActiveForbiddenTimeInfo(
+        now,
+        schedule,
+        nextDaySchedule,
+        regionTimezone
+      ),
+    [now, schedule, nextDaySchedule, regionTimezone]
+  );
+  const amalForbiddenWindows = useMemo(
+    () => getForbiddenPrayerTimes(amalSchedule),
+    [amalSchedule]
   );
   const timeline = useMemo(
     () => getDayTimeline(amalSchedule, { nextFajrMinutes: amalNextSchedule.fajr }),
@@ -1175,6 +1232,14 @@ export default function DashboardTodayPage() {
           onQuickLog: handleQuickLog,
           onToggleFullDayExcused: handleToggleFullDayExcused,
         }}
+        forbiddenTimes={{
+          windows: amalForbiddenWindows,
+          activeKey: isPastDay ? null : (forbiddenInfo.current?.key ?? null),
+          secondsRemaining: forbiddenInfo.secondsRemaining,
+          locationNameBn: region.nameBn,
+          source: scheduleSource,
+          onOpenRegionPicker: () => setRegionPickerOpen(true),
+        }}
         extra={{
           quran: Boolean(log.quran_recitation),
           hadith: Boolean(log.hadith_reading),
@@ -1270,7 +1335,13 @@ export default function DashboardTodayPage() {
             />
           ),
           hero: isPastDay ? undefined : (
-            <NowHero phase={phaseState} greetingBn={greetingBn} />
+            <NowHero
+              phase={phaseState}
+              greetingBn={greetingBn}
+              forbidden={forbiddenInfo}
+              locationNameBn={region.nameBn}
+              onOpenRegionPicker={() => setRegionPickerOpen(true)}
+            />
           ),
           nowCard: isPastDay ? (
             <SealedSummaryCard
@@ -1314,6 +1385,14 @@ export default function DashboardTodayPage() {
           selectedDate={effectiveAmalDate}
           onSelectDate={handleSelectDate}
           onClose={() => setDatePickerOpen(false)}
+        />
+      ) : null}
+
+      {regionPickerOpen ? (
+        <RegionPickerModal
+          open={regionPickerOpen}
+          activeRegion={region}
+          onClose={() => setRegionPickerOpen(false)}
         />
       ) : null}
 
