@@ -271,12 +271,12 @@ export function formatCountdownHmsBn(secondsTotal: number): string {
 }
 
 /**
- * Returns local calendar date string and current second-of-day for any IANA timezone.
+ * Returns local calendar date string, second-of-day, and Friday flag for any IANA timezone.
  */
 export function getClockInTimezone(
   now: Date,
   timeZone = "Asia/Dhaka"
-): { dateStr: string; nowSeconds: number } {
+): { dateStr: string; nowSeconds: number; isFriday: boolean } {
   let parts: Intl.DateTimeFormatPart[];
   try {
     parts = new Intl.DateTimeFormat("en-CA", {
@@ -304,13 +304,18 @@ export function getClockInTimezone(
 
   const get = (type: string) =>
     parts.find((p) => p.type === type)?.value ?? "00";
+  const yearNum = Number(get("year")) || 2026;
+  const monthNum = Number(get("month")) || 1;
+  const dayNum = Number(get("day")) || 1;
   const dateStr = `${get("year")}-${get("month")}-${get("day")}`;
   const hourNum = Number(get("hour")) % 24;
   const minuteNum = Number(get("minute"));
   const secondNum = Number(get("second"));
+  const isFriday = new Date(Date.UTC(yearNum, monthNum - 1, dayNum)).getUTCDay() === 5;
   return {
     dateStr,
     nowSeconds: hourNum * 3600 + minuteNum * 60 + secondNum,
+    isFriday,
   };
 }
 
@@ -601,9 +606,9 @@ function getDhakaCalendarAndMinutes(now = new Date()): {
   };
 }
 
-function shiftDateYmd(ymd: string, deltaDays: number): string {
+export function shiftDateYmd(ymd: string, deltaDays: number): string {
   const [y, m, d] = ymd.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + deltaDays));
+  const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, (d || 1) + deltaDays));
   return dt.toISOString().slice(0, 10);
 }
 

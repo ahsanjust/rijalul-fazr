@@ -94,12 +94,17 @@ import {
 } from "@/lib/pendingLogs";
 import { getDayTimeline, getPhase } from "@/lib/prayerPhase";
 import { isCapacitorNative } from "@/lib/capacitorClient";
-import { useRegionPrayerSchedules } from "@/lib/prayerScheduleClient";
+import {
+  usePrayerRegion,
+  useRegionPrayerSchedules,
+} from "@/lib/prayerScheduleClient";
 import {
   formatMinutesToBangla,
   getActiveForbiddenTimeInfo,
   getAmalDateString,
+  getClockInTimezone,
   getForbiddenPrayerTimes,
+  shiftDateYmd,
 } from "@/lib/prayerTimes";
 import {
   calculateDailyPoints,
@@ -160,34 +165,6 @@ function pickLaterDate(...dates: string[]): string {
 function isOfflineNow(flaggedOffline: boolean): boolean {
   if (flaggedOffline) return true;
   return typeof navigator !== "undefined" && navigator.onLine === false;
-}
-
-function getDhakaCalendarInfo(now: Date): {
-  dateStr: string;
-  isFriday: boolean;
-} {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Dhaka",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-  }).formatToParts(now);
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return {
-    dateStr: `${get("year")}-${get("month")}-${get("day")}`,
-    isFriday: get("weekday") === "Fri",
-  };
-}
-
-function getDhakaTomorrowDateStr(dateStr: string): string {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1, 12, 0, 0));
-  dt.setUTCDate(dt.getUTCDate() + 1);
-  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(
-    2,
-    "0"
-  )}-${String(dt.getUTCDate()).padStart(2, "0")}`;
 }
 
 export type DailyLogUpdater =
@@ -843,9 +820,11 @@ export default function DashboardTodayPage() {
   }, [persistLog]);
 
   // Derived phase, schedule, timeline & past-day state (past days remain editable)
-  const { dateStr: dhakaCalendarDate, isFriday } = useMemo(
-    () => getDhakaCalendarInfo(now),
-    [now]
+  const selectedRegion = usePrayerRegion();
+  const regionCalendarDate = useMemo(
+    () =>
+      getClockInTimezone(now, selectedRegion.timezone || "Asia/Dhaka").dateStr,
+    [now, selectedRegion.timezone]
   );
   const effectiveAmalDate = selectedDate || todayStr || getAmalDateString(now);
   const isPastDay = Boolean(
@@ -854,22 +833,22 @@ export default function DashboardTodayPage() {
   );
 
   const tomorrowCalendarDate = useMemo(
-    () => getDhakaTomorrowDateStr(dhakaCalendarDate),
-    [dhakaCalendarDate]
+    () => shiftDateYmd(regionCalendarDate, 1),
+    [regionCalendarDate]
   );
   const amalNextCalendarDate = useMemo(
-    () => getDhakaTomorrowDateStr(effectiveAmalDate),
+    () => shiftDateYmd(effectiveAmalDate, 1),
     [effectiveAmalDate]
   );
   const neededScheduleDates = useMemo(
     () => [
-      dhakaCalendarDate,
+      regionCalendarDate,
       tomorrowCalendarDate,
       effectiveAmalDate,
       amalNextCalendarDate,
     ],
     [
-      dhakaCalendarDate,
+      regionCalendarDate,
       tomorrowCalendarDate,
       effectiveAmalDate,
       amalNextCalendarDate,
@@ -882,13 +861,22 @@ export default function DashboardTodayPage() {
     getSchedule,
   } = useRegionPrayerSchedules(neededScheduleDates);
 
+  const { dateStr: resolvedRegionDate, isFriday } = useMemo(
+    () => getClockInTimezone(now, regionTimezone),
+    [now, regionTimezone]
+  );
+  const resolvedTomorrowDate = useMemo(
+    () => shiftDateYmd(resolvedRegionDate, 1),
+    [resolvedRegionDate]
+  );
+
   const schedule = useMemo(
-    () => getSchedule(dhakaCalendarDate).schedule,
-    [getSchedule, dhakaCalendarDate]
+    () => getSchedule(resolvedRegionDate).schedule,
+    [getSchedule, resolvedRegionDate]
   );
   const nextDaySchedule = useMemo(
-    () => getSchedule(tomorrowCalendarDate).schedule,
-    [getSchedule, tomorrowCalendarDate]
+    () => getSchedule(resolvedTomorrowDate).schedule,
+    [getSchedule, resolvedTomorrowDate]
   );
   const amalSchedule = useMemo(
     () => getSchedule(effectiveAmalDate).schedule,

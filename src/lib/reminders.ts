@@ -2,16 +2,19 @@ import { readOfflineDailySnapshot } from "@/lib/offlineSnapshot";
 import { readSavedPrayerRegion } from "@/lib/prayerRegions";
 import { getRegionDaySchedule } from "@/lib/prayerScheduleClient";
 import {
+  getActiveForbiddenTimeInfo,
   getActivePrayerInfo,
   getAmalDateString,
   getClockInTimezone,
+  shiftDateYmd,
 } from "@/lib/prayerTimes";
-import { getStatusField, isPrayerDone } from "@/lib/scoring";
+import { getStatusField, isPrayerDone, toBanglaNumber } from "@/lib/scoring";
 
 export interface ReminderPreferences {
   enabled: boolean;
   fajrStart: boolean;
   endingSoon: boolean;
+  forbiddenTime: boolean;
   ishaSleep: boolean;
 }
 
@@ -19,6 +22,7 @@ export const DEFAULT_REMINDER_PREFS: ReminderPreferences = {
   enabled: false,
   fajrStart: true,
   endingSoon: true,
+  forbiddenTime: true,
   ishaSleep: true,
 };
 
@@ -56,6 +60,7 @@ export function readReminderPreferences(): ReminderPreferences {
       enabled: Boolean(parsed.enabled),
       fajrStart: parsed.fajrStart !== false,
       endingSoon: parsed.endingSoon !== false,
+      forbiddenTime: parsed.forbiddenTime !== false,
       ishaSleep: parsed.ishaSleep !== false,
     };
     return cachedSnapshot;
@@ -173,11 +178,37 @@ export async function evaluateAndFireReminders(
     region.timezone
   );
   const { schedule, timezone } = getRegionDaySchedule(region, localDate);
+  const { schedule: nextSchedule } = getRegionDaySchedule(
+    region,
+    shiftDateYmd(localDate, 1)
+  );
   const info = getActivePrayerInfo(now, { schedule, timeZone: timezone });
+  const forbidden = getActiveForbiddenTimeInfo(
+    now,
+    schedule,
+    nextSchedule,
+    timezone
+  );
   const snapshot = readOfflineDailySnapshot(amalDate);
   const log = snapshot?.log;
 
-  // 1. Fajr start reminder (during Fajr window while Fajr is still pending)
+  // 1. Forbidden prayer time alert (sunrise, zawal, or sunset window)
+  if (
+    prefs.forbiddenTime &&
+    forbidden.isForbidden &&
+    forbidden.current &&
+    !wasFiredToday(localDate, `forbidden_${forbidden.current.key}`)
+  ) {
+    markFiredToday(localDate, `forbidden_${forbidden.current.key}`);
+    const remMins = Math.max(1, Math.ceil(forbidden.secondsRemaining / 60));
+    await showLocalNotification(
+      `${forbidden.current.labelBn} চলছে`,
+      `${forbidden.current.noteBn} (${forbidden.current.rangeBn} · আর ${toBanglaNumber(remMins)} মিনিট বাকি)।`,
+      `rf-forbidden-${forbidden.current.key}-${localDate}`
+    );
+  }
+
+  // 2. Fajr start reminder (during Fajr window while Fajr is still pending)
   if (
     prefs.fajrStart &&
     info.currentKey === "fajr" &&

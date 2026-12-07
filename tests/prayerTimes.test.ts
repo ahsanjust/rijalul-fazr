@@ -10,10 +10,17 @@ import {
   getActiveForbiddenTimeInfo,
   getActivePrayerInfo,
   getAmalDateString,
+  getClockInTimezone,
   getForbiddenPrayerTimes,
   isAmalDateEditable,
   parseAladhanTimeToMinutes,
+  shiftDateYmd,
 } from "@/lib/prayerTimes";
+import {
+  DEFAULT_REMINDER_PREFS,
+  evaluateAndFireReminders,
+  saveReminderPreferences,
+} from "@/lib/reminders";
 import {
   BANGLADESH_PRAYER_REGIONS,
   createGpsPrayerRegion,
@@ -214,4 +221,102 @@ test("findNearestRegion and createGpsPrayerRegion resolve nearest Bangladesh dis
   const gpsRegion = createGpsPrayerRegion(23.8103, 90.4125);
   assert.equal(gpsRegion.isCustomGps, true);
   assert.ok(gpsRegion.nameBn.includes("ঢাকা"));
+});
+
+test("getClockInTimezone resolves local calendar date and Friday across timezones", () => {
+  // 2026-12-05T04:00:00Z is Saturday 10:00 AM in Asia/Dhaka, Friday 11:00 PM in America/New_York
+  const instant = new Date("2026-12-05T04:00:00Z");
+  const dhaka = getClockInTimezone(instant, "Asia/Dhaka");
+  const ny = getClockInTimezone(instant, "America/New_York");
+
+  assert.equal(dhaka.dateStr, "2026-12-05");
+  assert.equal(dhaka.nowSeconds, 10 * 3600);
+  assert.equal(dhaka.isFriday, false);
+
+  assert.equal(ny.dateStr, "2026-12-04");
+  assert.equal(ny.nowSeconds, 23 * 3600);
+  assert.equal(ny.isFriday, true);
+  assert.equal(shiftDateYmd(ny.dateStr, 1), "2026-12-05");
+});
+
+test("evaluateAndFireReminders fires once per forbidden window when enabled", async () => {
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const prevNotification = (globalThis as { Notification?: unknown }).Notification;
+  const prevNavigator = (globalThis as { navigator?: unknown }).navigator;
+  const store = new Map<string, string>();
+  const fired: Array<{ title: string; tag?: string }> = [];
+
+  class MockNotification {
+    static permission: NotificationPermission = "granted";
+    constructor(title: string, opts?: NotificationOptions) {
+      fired.push({ title, tag: opts?.tag });
+    }
+  }
+
+  Object.defineProperty(globalThis, "window", {
+    value: {
+      Notification: MockNotification,
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => store.set(k, v),
+      },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    },
+    configurable: true,
+    writable: true,
+  });
+  Object.defineProperty(globalThis, "Notification", {
+    value: MockNotification,
+    configurable: true,
+    writable: true,
+  });
+  Object.defineProperty(globalThis, "navigator", {
+    value: {},
+    configurable: true,
+    writable: true,
+  });
+
+  try {
+    const dec = calculateJashorePrayerTimes("2026-12-07");
+    const zawalMoment = new Date(
+      Date.UTC(2026, 11, 7, 0, dec.dhuhr - 3, 0) - 6 * 3600 * 1000
+    );
+
+    saveReminderPreferences({
+      ...DEFAULT_REMINDER_PREFS,
+      enabled: true,
+      forbiddenTime: true,
+    });
+    await evaluateAndFireReminders(zawalMoment);
+    await evaluateAndFireReminders(zawalMoment);
+
+    assert.equal(fired.length, 1);
+    assert.ok(fired[0].title.includes("যাওয়াল"));
+    assert.equal(fired[0].tag, "rf-forbidden-zawal-2026-12-07");
+  } finally {
+    if (prevWindow === undefined) Reflect.deleteProperty(globalThis, "window");
+    else
+      Object.defineProperty(globalThis, "window", {
+        value: prevWindow,
+        configurable: true,
+        writable: true,
+      });
+    if (prevNotification === undefined)
+      Reflect.deleteProperty(globalThis, "Notification");
+    else
+      Object.defineProperty(globalThis, "Notification", {
+        value: prevNotification,
+        configurable: true,
+        writable: true,
+      });
+    if (prevNavigator === undefined)
+      Reflect.deleteProperty(globalThis, "navigator");
+    else
+      Object.defineProperty(globalThis, "navigator", {
+        value: prevNavigator,
+        configurable: true,
+        writable: true,
+      });
+  }
 });

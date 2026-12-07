@@ -68,7 +68,9 @@ export const ReminderSettingsCard = memo(function ReminderSettingsCard({
     void enableWithPermission({ ...prefs, enabled: true });
   }
 
-  function handleSubToggle(key: "fajrStart" | "endingSoon" | "ishaSleep") {
+  function handleSubToggle(
+    key: "fajrStart" | "endingSoon" | "forbiddenTime" | "ishaSleep"
+  ) {
     const next = { ...prefs, [key]: !prefs[key] };
     saveReminderPreferences(next);
   }
@@ -106,7 +108,7 @@ export const ReminderSettingsCard = memo(function ReminderSettingsCard({
               নামাজ রিমাইন্ডার
             </h2>
             <p className="mt-0.5 text-[12px] text-muted sm:text-[13px]">
-              ফজর, ওয়াক্ত শেষের সতর্কতা ও রাতের ঘুমের স্মরণ
+              ফজর, নিষিদ্ধ সময়, ওয়াক্ত শেষের সতর্কতা ও রাতের ঘুমের স্মরণ
             </p>
           </div>
         </div>
@@ -136,6 +138,11 @@ export const ReminderSettingsCard = memo(function ReminderSettingsCard({
                   key: "fajrStart",
                   title: "ফজর ওয়াক্ত শুরু রিমাইন্ডার",
                   hint: "ফজর শুরু হলে মনে করিয়ে দেবে",
+                },
+                {
+                  key: "forbiddenTime",
+                  title: "নামাজের নিষিদ্ধ সময় সতর্কতা",
+                  hint: "সূর্যোদয়, দ্বিপ্রহর ও সূর্যাস্তের নিষিদ্ধ সময় শুরু হলে জানাবে",
                 },
                 {
                   key: "endingSoon",
