@@ -77,7 +77,7 @@ export function WeeklyChart({
         extra: parts.extra,
         fajrDone: d.fajrDone,
         fullFive: d.completedCount === 5,
-        hasLog: d.points > 0 || d.completedCount > 0 || Boolean(detail),
+        hasLog: d.points > 0 || d.completedCount > 0,
         isToday: d.date === todayStr,
       };
     });

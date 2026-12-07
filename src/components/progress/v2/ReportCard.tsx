@@ -25,15 +25,16 @@ export function ReportCard({
     "idle" | "generating" | "success" | "error"
   >("idle");
   const [reportLang, setReportLang] = useState<ReportLanguage>("bn");
-  const [canShare] = useState(() =>
-    typeof navigator !== "undefined" && typeof navigator.canShare === "function"
-  );
+  const [canShare, setCanShare] = useState(false);
 
   useEffect(() => {
     const saved = getSavedReportLanguage();
-    if (saved !== "bn") {
-      queueMicrotask(() => setReportLang(saved));
-    }
+    const shareSupported =
+      typeof navigator !== "undefined" && typeof navigator.canShare === "function";
+    queueMicrotask(() => {
+      if (saved !== "bn") setReportLang(saved);
+      if (shareSupported) setCanShare(true);
+    });
   }, []);
 
   const handleLangChange = (next: ReportLanguage) => {

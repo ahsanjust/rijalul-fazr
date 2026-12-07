@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceAdminClient } from "@/lib/supabase/admin";
+import { getCampaignSettingsServer } from "@/lib/campaignServer";
 import { evaluateProfileUpdate, readProfileLocks } from "@/lib/profileLocks";
 import {
   addDaysToDateStr,
@@ -9,6 +10,7 @@ import {
   isDayLogged,
   isFajrStreakBridgeStatus,
   isFajrStreakStatus,
+  sanitizeWaqtInvariants,
 } from "@/lib/scoring";
 import type {
   DailyPrayerLog,
@@ -35,7 +37,8 @@ function computeProfileSummary(
   let totalFajrDays = 0;
   const fajrStatusByDate = new Map<string, PrayerStatus>();
 
-  for (const row of logs) {
+  for (const rawRow of logs) {
+    const row = sanitizeWaqtInvariants(rawRow, gender);
     if (isDayLogged(row)) {
       totalLoggedDays += 1;
       totalPoints += calculateDailyPoints(row, gender);
@@ -119,11 +122,12 @@ export async function GET() {
     const emailPrefix = user.email ? user.email.split("@")[0] : "";
     const gender: Gender = metadata.gender === "female" ? "female" : "male";
 
+    const campaign = await getCampaignSettingsServer();
     const fallbackProfile = {
       id: user.id,
       full_name: metaName || emailPrefix || "নামাজি",
       gender,
-      fajr_goal_days: DEFAULT_FAJR_GOAL_DAYS,
+      fajr_goal_days: campaign.campaignDays || DEFAULT_FAJR_GOAL_DAYS,
     };
 
     const { data: created, error: createError } = await supabase
@@ -151,11 +155,15 @@ export async function GET() {
 
   const genderForSummary: Gender =
     profile.gender === "female" ? "female" : "male";
-  const { data: logsData } = await supabase
+  const { data: logsData, error: logsError } = await supabase
     .from("prayer_logs")
     .select("*")
     .eq("user_id", user.id)
     .order("log_date", { ascending: true });
+
+  if (logsError) {
+    return jsonError(logsError.message, 500);
+  }
 
   const summary = computeProfileSummary(
     (logsData ?? []) as DailyPrayerLog[],
@@ -210,11 +218,15 @@ export async function PATCH(request: Request) {
 
   const payload = body as Record<string, unknown>;
 
-  const { data: currentRow } = await supabase
+  const { data: currentRow, error: currentRowError } = await supabase
     .from("profiles")
     .select("full_name, gender")
     .eq("id", user.id)
     .maybeSingle();
+
+  if (currentRowError) {
+    return jsonError(currentRowError.message, 500);
+  }
 
   const locks = readProfileLocks(user.app_metadata, user.user_metadata);
   const evaluation = evaluateProfileUpdate({
@@ -324,24 +336,33 @@ export async function PATCH(request: Request) {
     }
   } else if (isChangingName || isChangingGender) {
     if (serviceDb) {
-      await serviceDb.auth.admin.updateUserById(user.id, {
-        app_metadata: {
-          ...(user.app_metadata ?? {}),
-          ...lockFlags,
-        },
-        user_metadata: {
-          ...(user.user_metadata ?? {}),
-          full_name: fullName,
-          ...lockFlags,
-        },
-      });
+      const { error: metaErr } = await serviceDb.auth.admin.updateUserById(
+        user.id,
+        {
+          app_metadata: {
+            ...(user.app_metadata ?? {}),
+            ...lockFlags,
+          },
+          user_metadata: {
+            ...(user.user_metadata ?? {}),
+            full_name: fullName,
+            ...lockFlags,
+          },
+        }
+      );
+      if (metaErr) {
+        return jsonError("প্রোফাইল লক সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।", 500);
+      }
     } else {
-      await supabase.auth.updateUser({
+      const { error: metaErr } = await supabase.auth.updateUser({
         data: {
           full_name: fullName,
           ...lockFlags,
         },
       });
+      if (metaErr) {
+        return jsonError("প্রোফাইল লক সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।", 500);
+      }
     }
   }
 

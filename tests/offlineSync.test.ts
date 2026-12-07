@@ -8,6 +8,7 @@ import {
 } from "@/lib/pendingLogs";
 import {
   clearOfflineDailySnapshots,
+  hasCachedOfflineDailyDay,
   readOfflineAnalyticsSnapshot,
   readOfflineDailySnapshot,
   readOfflineLeaderboardSnapshot,
@@ -222,6 +223,8 @@ test("an uncached date keeps user metadata but never reuses prayers", () => {
 
   // With no date argument the snapshot's own day is returned.
   assert.equal(readOfflineDailySnapshot()?.log.fajr_status, "ontime");
+  assert.equal(hasCachedOfflineDailyDay("2026-12-02"), true);
+  assert.equal(hasCachedOfflineDailyDay("2026-12-03"), false);
 });
 
 test("readOfflineDailySnapshot returns null when nothing was persisted", () => {

@@ -1,5 +1,5 @@
 import type { AnalyticsDayDetail } from "@/app/api/analytics/route";
-import { isPrayerDone, toBanglaNumber } from "@/lib/scoring";
+import { isFajrStreakStatus, toBanglaNumber } from "@/lib/scoring";
 import { MAX_DAILY_POINTS, type MonthlyProgressAnalytics } from "@/types/amal";
 
 export interface WeeklyWindowStats {
@@ -48,14 +48,21 @@ function summarizeWindow(
     }
     totalPoints += day.points;
 
-    const fajrStatus = dayDetails?.[day.date]?.statuses.fajr ?? "pending";
-    if (isPrayerDone(fajrStatus)) {
+    const detail = dayDetails?.[day.date];
+    if (
+      detail
+        ? isFajrStreakStatus(detail.statuses.fajr)
+        : day.fajrDone
+    ) {
       fajrDays += 1;
     }
   }
 
   const daysInWindow = dayList.length;
-  const avgPoints = daysInWindow > 0 ? Math.round(totalPoints / daysInWindow) : 0;
+  const avgPoints =
+    loggedDays > 0
+      ? Math.round(totalPoints / loggedDays)
+      : 0;
 
   return {
     daysInWindow,
@@ -101,7 +108,7 @@ export function computeWeeklyReport(
   const current = summarizeWindow(currentDays, dayDetails);
   const previous = summarizeWindow(previousDays, dayDetails);
   const hasPreviousComparison =
-    previous.daysInWindow >= 3 && previous.loggedDays > 0;
+    previous.daysInWindow >= 7 && previous.loggedDays > 0;
 
   const fajrDelta = current.fajrDays - previous.fajrDays;
   const avgPointsDelta = current.avgPoints - previous.avgPoints;

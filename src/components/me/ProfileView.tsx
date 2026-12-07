@@ -505,6 +505,7 @@ export function ProfileView() {
       }
       try {
         await window.caches?.delete("rf-pages-v1");
+        await window.caches?.delete("rf-pages-v2");
       } catch {
         // Cache storage is unavailable in some browsers.
       }

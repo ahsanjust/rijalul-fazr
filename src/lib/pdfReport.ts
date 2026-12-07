@@ -615,19 +615,19 @@ export async function downloadUserMonthlyPdfReport(
     builder.y += headerH + 4;
   };
 
-  builder.drawSectionTitle(
-    isBn ? "প্রতিদিনের নামাজ ও আমলের হিসাব" : "Daily Muhasabah Log",
-    isBn
-      ? `মোট ${fmtNum(analytics.days.length, lang)} দিন`
-      : `Total ${fmtNum(analytics.days.length, lang)} days`
-  );
-  builder.ensureSpace(headerH + rowH);
-  drawTableHeader();
-
   const visibleDays = analytics.days.filter(
     (d) => !analytics.todayStr || d.date <= analytics.todayStr
   );
   const rowsToPrint = visibleDays.length > 0 ? visibleDays : analytics.days;
+
+  builder.drawSectionTitle(
+    isBn ? "প্রতিদিনের নামাজ ও আমলের হিসাব" : "Daily Muhasabah Log",
+    isBn
+      ? `মোট ${fmtNum(rowsToPrint.length, lang)} দিন`
+      : `Total ${fmtNum(rowsToPrint.length, lang)} days`
+  );
+  builder.ensureSpace(headerH + rowH);
+  drawTableHeader();
 
   rowsToPrint.forEach((day, rowIdx) => {
     builder.ensureSpace(rowH + 4, () => {

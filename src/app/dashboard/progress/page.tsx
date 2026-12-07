@@ -71,8 +71,9 @@ export default function ProgressPage() {
   const [cachedMonths, setCachedMonths] = useState<
     Record<string, MonthlyProgressAnalytics["days"]>
   >(() => (boot.data ? { [boot.data.month]: boot.data.days } : {}));
-  const [prevMonthCache, setPrevMonthCache] =
-    useState<AnalyticsApiResponse | null>(null);
+  const [analyticsByMonth, setAnalyticsByMonth] = useState<
+    Record<string, AnalyticsApiResponse>
+  >(() => (boot.data ? { [boot.data.month]: boot.data } : {}));
   const [storageHydrated, setStorageHydrated] = useState(false);
 
   const prefetchedRef = useRef<Set<string>>(new Set());
@@ -116,6 +117,9 @@ export default function ProgressPage() {
     const existing = getCache<AnalyticsApiResponse>(`analytics:${target}`)?.data;
     if (existing) {
       setCachedMonths((prev) => ({ ...prev, [target]: existing.days }));
+      setAnalyticsByMonth((prev) =>
+        prev[target] ? prev : { ...prev, [target]: existing }
+      );
       return;
     }
 
@@ -128,7 +132,7 @@ export default function ProgressPage() {
       setCache(`analytics:${target}`, json);
       saveOfflineAnalyticsSnapshot(target, json, { updateLastMonth: false });
       setCachedMonths((prev) => ({ ...prev, [target]: json.days }));
-      setPrevMonthCache((curr) => curr ?? json);
+      setAnalyticsByMonth((prev) => ({ ...prev, [json.month]: json }));
     } catch {
       // Best-effort prefetch
     }
@@ -155,6 +159,10 @@ export default function ProgressPage() {
         setCachedMonths((prev) => ({
           ...prev,
           [snap.data.month]: snap.data.days,
+        }));
+        setAnalyticsByMonth((prev) => ({
+          ...prev,
+          [snap.data.month]: snap.data,
         }));
         setLoading(false);
       }
@@ -208,7 +216,13 @@ export default function ProgressPage() {
           ...prev,
           [snap.data.month]: snap.data.days,
         }));
-        if (!targetMonth && snap.data.month) setMonth(snap.data.month);
+        setAnalyticsByMonth((prev) => ({
+          ...prev,
+          [snap.data.month]: snap.data,
+        }));
+        if (snap.data.month && snap.data.month !== targetMonth) {
+          setMonth(snap.data.month);
+        }
         setIsOfflineNotice(true);
         setLoadError(null);
         return snap.data.month;
@@ -280,19 +294,20 @@ export default function ProgressPage() {
           saveOfflineAnalyticsSnapshot(json.month, json);
           setData(json);
           setCachedMonths((prev) => ({ ...prev, [json.month]: json.days }));
+          setAnalyticsByMonth((prev) => ({ ...prev, [json.month]: json }));
           setIsOfflineNotice(false);
-          if (!month) setMonth(json.month);
+          if (json.month && json.month !== month) setMonth(json.month);
 
           const curMonth = json.todayStr.slice(0, 7);
           const { minMonth } = getAllowedMonthRange(curMonth);
           const prevM = shiftMonthString(json.month, -1);
           if (prevM >= minMonth) {
             void prefetchMonth(prevM);
-            const cachedPrev =
-              getCache<AnalyticsApiResponse>(`analytics:${prevM}`)?.data ??
-              readOfflineAnalyticsSnapshot(prevM)?.data ??
-              null;
-            if (cachedPrev) setPrevMonthCache(cachedPrev);
+          }
+          if (json.month !== curMonth) {
+            void prefetchMonth(curMonth);
+            const prevOfCur = shiftMonthString(curMonth, -1);
+            if (prevOfCur >= minMonth) void prefetchMonth(prevOfCur);
           }
         }
 
@@ -325,17 +340,29 @@ export default function ProgressPage() {
     };
   }, [month, prefetchMonth, retryCount, storageHydrated]);
 
-  const dataMonth = data?.month ?? null;
-  const resolvedPrevMonth = useMemo(() => {
-    if (prevMonthCache) return prevMonthCache;
-    if (!dataMonth) return null;
-    const prevM = shiftMonthString(dataMonth, -1);
+  const currentMonthStr = data?.todayStr ? data.todayStr.slice(0, 7) : "";
+  const resolvedCurMonthData = useMemo(() => {
+    if (!currentMonthStr) return data;
+    if (data?.month === currentMonthStr) return data;
     return (
+      analyticsByMonth[currentMonthStr] ??
+      getCache<AnalyticsApiResponse>(`analytics:${currentMonthStr}`)?.data ??
+      readOfflineAnalyticsSnapshot(currentMonthStr)?.data ??
+      data
+    );
+  }, [currentMonthStr, data, analyticsByMonth]);
+
+  const resolvedPrevMonth = useMemo(() => {
+    const anchorMonth = resolvedCurMonthData?.month ?? data?.month;
+    if (!anchorMonth) return null;
+    const prevM = shiftMonthString(anchorMonth, -1);
+    return (
+      analyticsByMonth[prevM] ??
       getCache<AnalyticsApiResponse>(`analytics:${prevM}`)?.data ??
       readOfflineAnalyticsSnapshot(prevM)?.data ??
       null
     );
-  }, [dataMonth, prevMonthCache]);
+  }, [resolvedCurMonthData, data, analyticsByMonth]);
 
   const goToMonth = useCallback((next: string) => {
     const cached =
@@ -358,6 +385,9 @@ export default function ProgressPage() {
     }
     if (cached) {
       setData(cached);
+      setAnalyticsByMonth((prev) =>
+        prev[cached.month] ? prev : { ...prev, [cached.month]: cached }
+      );
       setLoading(false);
     } else {
       setLoading(true);
@@ -421,7 +451,7 @@ export default function ProgressPage() {
       gender: data?.gender ?? "male",
     });
 
-    // Insight days: combine current + prev month details + recentSevenDetails
+    // Insight days: combine current calendar month + prev month details + recentSevenDetails
     const insightDayMap = new Map<string, InsightDay>();
     const ingest = (
       details?: AnalyticsApiResponse["dayDetails"],
@@ -429,7 +459,7 @@ export default function ProgressPage() {
     ) => {
       for (const d of dayList ?? []) {
         const det = details?.[d.date];
-        const logged = d.points > 0 || d.completedCount > 0 || Boolean(det);
+        const logged = d.points > 0 || d.completedCount > 0;
         insightDayMap.set(d.date, {
           date: d.date,
           logged,
@@ -445,7 +475,7 @@ export default function ProgressPage() {
       }
     };
     ingest(resolvedPrevMonth?.dayDetails, resolvedPrevMonth?.days);
-    ingest(data?.dayDetails, data?.days);
+    ingest(resolvedCurMonthData?.dayDetails, resolvedCurMonthData?.days);
     for (const [d, det] of Object.entries(data?.recentSevenDetails ?? {})) {
       insightDayMap.set(d, {
         date: d,
@@ -456,7 +486,7 @@ export default function ProgressPage() {
     }
 
     const fajrJamatThis =
-      data?.waqtStats.find((w) => w.key === "fajr")?.jamatDays ?? 0;
+      resolvedCurMonthData?.waqtStats.find((w) => w.key === "fajr")?.jamatDays ?? 0;
     const fajrJamatPrev =
       resolvedPrevMonth?.waqtStats.find((w) => w.key === "fajr")?.jamatDays ?? 0;
 
@@ -471,7 +501,7 @@ export default function ProgressPage() {
     };
 
     return { malaWindow: malaWin, malaBeads: beads, insightStats: stats };
-  }, [data, campaign, resolvedPrevMonth, clockNow]);
+  }, [data, campaign, resolvedCurMonthData, resolvedPrevMonth, clockNow]);
 
   if (loading && !data) {
     return (

@@ -14,10 +14,12 @@ import {
   countCompletedWaqts,
   getStatusField,
   getJamatField,
+  hasAnyNaflDone,
   isDayLogged,
   isFajrStreakStatus,
   isPrayerDone,
   pointsToPercent,
+  sanitizeWaqtInvariants,
 } from "@/lib/scoring";
 import {
   CategoryProgressStat,
@@ -238,7 +240,9 @@ export async function GET(request: NextRequest) {
       .lte("log_date", todayStr)
       .order("log_date", { ascending: true }),
   ]);
-  const monthLogs = (monthLogsRes.data ?? []) as DailyPrayerLog[];
+  const monthLogs = ((monthLogsRes.data ?? []) as DailyPrayerLog[]).map((row) =>
+    sanitizeWaqtInvariants(row, gender)
+  );
   const logByDate = new Map<string, DailyPrayerLog>();
   for (const row of monthLogs) {
     logByDate.set(row.log_date, row);
@@ -265,10 +269,11 @@ export async function GET(request: NextRequest) {
       return { date, completedCount: 0, points: 0, score: 0, fajrDone: false };
     }
     const completedCount = countCompletedWaqts(row);
-    // Recompute dynamically using the 45-point scale so older logs stay consistent.
+    // Recompute dynamically using the 46-point scale so older logs stay consistent.
     const points = calculateDailyPoints(row, gender);
     const score = pointsToPercent(points);
     const logged = isDayLogged(row);
+    const naflDone = hasAnyNaflDone(row);
 
     if (logged) {
       loggedDaysCount += 1;
@@ -284,7 +289,7 @@ export async function GET(request: NextRequest) {
       }
       if (row.quran_recitation) extraCounts.quran_recitation += 1;
       if (row.hadith_reading) extraCounts.hadith_reading += 1;
-      if (row.nafl_prayer) extraCounts.nafl_prayer += 1;
+      if (naflDone) extraCounts.nafl_prayer += 1;
     }
     if (completedCount === 5) {
       fullDaysCount += 1;
@@ -318,7 +323,7 @@ export async function GET(request: NextRequest) {
       extras: {
         quran_recitation: Boolean(row.quran_recitation),
         hadith_reading: Boolean(row.hadith_reading),
-        nafl_prayer: Boolean(row.nafl_prayer),
+        nafl_prayer: naflDone,
       },
     };
     return {
@@ -401,11 +406,20 @@ export async function GET(request: NextRequest) {
     let ontimeDays = 0;
     for (const row of monthLogs) {
       const status = row[getStatusField(meta.key)] as PrayerStatus;
-      const jamat = Boolean(row[getJamatField(meta.key)]);
+      const jamat =
+        gender !== "female" &&
+        status === "ontime" &&
+        Boolean(row[getJamatField(meta.key)]);
       if (isPrayerDone(status)) {
         completedDays += 1;
         if (jamat) jamatDays += 1;
-        if (status === "ontime" || status === "excused") ontimeDays += 1;
+        if (
+          status === "ontime" ||
+          status === "late" ||
+          (gender === "female" && status === "excused")
+        ) {
+          ontimeDays += 1;
+        }
       }
     }
     const totalDays = loggedDaysCount > 0 ? loggedDaysCount : elapsedDays;
@@ -430,9 +444,21 @@ export async function GET(request: NextRequest) {
   const fajrStatusByDate = new Map<string, PrayerStatus>();
   const fajrHistory: Record<string, FajrHistoryEntry> = {};
   for (const row of streakLogsRes.data ?? []) {
-    const status = row.fajr_status as PrayerStatus;
-    const sunnah = Boolean((row as { fajr_sunnah?: boolean }).fajr_sunnah);
-    const jamat = Boolean((row as { fajr_jamat?: boolean }).fajr_jamat);
+    const rawStatus = row.fajr_status as PrayerStatus;
+    const status: PrayerStatus =
+      gender === "male" && rawStatus === "excused"
+        ? "pending"
+        : rawStatus === "late"
+          ? "ontime"
+          : rawStatus;
+    const sunnah =
+      status === "excused"
+        ? false
+        : Boolean((row as { fajr_sunnah?: boolean }).fajr_sunnah);
+    const jamat =
+      gender !== "female" &&
+      status === "ontime" &&
+      Boolean((row as { fajr_jamat?: boolean }).fajr_jamat);
     fajrStatusByDate.set(row.log_date, status);
     fajrHistory[row.log_date] = {
       status,
@@ -465,7 +491,8 @@ export async function GET(request: NextRequest) {
   }
 
   const recentByDate = new Map<string, DailyPrayerLog>();
-  for (const row of (recentSevenRes.data ?? []) as DailyPrayerLog[]) {
+  for (const rawRow of (recentSevenRes.data ?? []) as DailyPrayerLog[]) {
+    const row = sanitizeWaqtInvariants(rawRow, gender);
     recentByDate.set(row.log_date, row);
   }
   const recentSevenDetails: Record<string, AnalyticsDayDetail> = {};
@@ -507,7 +534,7 @@ export async function GET(request: NextRequest) {
       extras: {
         quran_recitation: Boolean(row.quran_recitation),
         hadith_reading: Boolean(row.hadith_reading),
-        nafl_prayer: Boolean(row.nafl_prayer),
+        nafl_prayer: hasAnyNaflDone(row),
       },
     };
     return {

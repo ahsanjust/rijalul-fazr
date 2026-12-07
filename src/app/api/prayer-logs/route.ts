@@ -8,6 +8,7 @@ import {
   calculateDailyPoints,
   countCompletedWaqts,
   getSevenDayStrip,
+  isValidCalendarDate,
   normalizeNaflDetails,
   normalizePrayerLog,
   pointsToPercent,
@@ -39,7 +40,12 @@ function normalizeStatus(val: unknown): PrayerStatus {
 export async function GET(request: NextRequest) {
   const todayStr = getAmalDateString();
   const dateParam = request.nextUrl.searchParams.get("date") ?? todayStr;
-  const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : todayStr;
+  const dateStr =
+    isValidCalendarDate(dateParam) &&
+    dateParam >= "2020-01-01" &&
+    dateParam <= todayStr
+      ? dateParam
+      : todayStr;
   const strip = getSevenDayStrip(todayStr);
 
   if (!isSupabaseConfigured()) {
@@ -97,14 +103,23 @@ export async function GET(request: NextRequest) {
     getCampaignSettingsServer(),
   ]);
 
-  const weekCounts: Record<string, number> = {};
-  for (const d of strip) weekCounts[d.date] = 0;
-  for (const row of (weekRes.data ?? []) as DailyPrayerLog[]) {
-    weekCounts[row.log_date] = countCompletedWaqts(row);
+  if (profileRes.error) {
+    return NextResponse.json(
+      { error: "প্রোফাইল তথ্য লোড করা যায়নি।" },
+      { status: 500 }
+    );
   }
 
   const gender: Gender =
     profileRes.data?.gender === "female" ? "female" : "male";
+
+  const weekCounts: Record<string, number> = {};
+  for (const d of strip) weekCounts[d.date] = 0;
+  for (const row of (weekRes.data ?? []) as DailyPrayerLog[]) {
+    const cleanRow = normalizePrayerLog(row, row.log_date, gender);
+    weekCounts[row.log_date] = countCompletedWaqts(cleanRow);
+  }
+
   const log: DailyPrayerLog = normalizePrayerLog(
     logRes.data as Partial<DailyPrayerLog> | null,
     dateStr,
@@ -155,7 +170,7 @@ export async function POST(request: NextRequest) {
   }
 
   const rawDate = body?.log_date;
-  if (typeof rawDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+  if (!isValidCalendarDate(rawDate)) {
     return NextResponse.json(
       { error: "সংরক্ষণের জন্য সঠিক তারিখ (YYYY-MM-DD) প্রয়োজন।" },
       { status: 400 }

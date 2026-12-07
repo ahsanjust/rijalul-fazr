@@ -5,7 +5,7 @@ import { CalendarCheck2, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import type { AnalyticsDayDetail } from "@/app/api/analytics/route";
 import { toBanglaNumber } from "@/lib/scoring";
 import { computeWeeklyReport } from "@/lib/weeklyReport";
-import type { MonthlyProgressAnalytics } from "@/types/amal";
+import { MAX_DAILY_POINTS, type MonthlyProgressAnalytics } from "@/types/amal";
 
 interface WeeklyReportCardProps {
   month: string;
@@ -85,7 +85,9 @@ export const WeeklyReportCard = memo(function WeeklyReportCard({
           },
           {
             label: "সাপ্তাহিক গড়",
-            value: `${toBanglaNumber(current.avgPoints)}/৪৫`,
+            value: `${toBanglaNumber(current.avgPoints)}/${toBanglaNumber(
+              MAX_DAILY_POINTS
+            )}`,
           },
           {
             label: "মোট পয়েন্ট",

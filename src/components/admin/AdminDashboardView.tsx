@@ -191,6 +191,7 @@ export function AdminDashboardView() {
       }
       try {
         await window.caches?.delete("rf-pages-v1");
+        await window.caches?.delete("rf-pages-v2");
       } catch {
         // Cache storage is unavailable in some browsers.
       }
@@ -771,7 +772,7 @@ export function AdminDashboardView() {
                             <span>
                               গড়:{" "}
                               <strong className="text-text">
-                                {toBanglaNumber(u.monthAveragePoints ?? 0)}/৪৫
+                                {toBanglaNumber(u.monthAveragePoints ?? 0)}/৪৬
                               </strong>
                             </span>
                             <span className="inline-flex items-center gap-1">

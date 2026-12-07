@@ -187,6 +187,7 @@ export function restoreCustomAmalsBackup(
   }
   const existing = readCustomAmals(userId);
   const seen = new Set(existing.map((i) => i.titleBn));
+  const seenIds = new Set(existing.map((i) => i.id));
   const merged = [...existing];
   let added = 0;
 
@@ -200,11 +201,19 @@ export function restoreCustomAmalsBackup(
       const titleBn = (item as CustomAmalItem).titleBn.trim().slice(0, 60);
       if (titleBn && !seen.has(titleBn)) {
         seen.add(titleBn);
+        const rawId =
+          typeof (item as CustomAmalItem).id === "string"
+            ? (item as CustomAmalItem).id.trim()
+            : "";
+        let resolvedId = rawId;
+        if (!resolvedId || seenIds.has(resolvedId)) {
+          resolvedId = `ca_${Date.now().toString(36)}_${added}_${Math.random()
+            .toString(36)
+            .slice(2, 6)}`;
+        }
+        seenIds.add(resolvedId);
         merged.push({
-          id:
-            typeof (item as CustomAmalItem).id === "string"
-              ? (item as CustomAmalItem).id
-              : `ca_${Date.now().toString(36)}_${added}`,
+          id: resolvedId,
           titleBn,
         });
         added += 1;

@@ -118,7 +118,10 @@ export async function showLocalNotification(
 
   try {
     if ("serviceWorker" in navigator) {
-      const registration = await navigator.serviceWorker.ready;
+      const registration = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+      ]);
       if (registration?.showNotification) {
         await registration.showNotification(title, {
           body,
@@ -189,8 +192,18 @@ export async function evaluateAndFireReminders(
     nextSchedule,
     timezone
   );
-  const snapshot = readOfflineDailySnapshot(amalDate);
-  const log = snapshot?.log;
+  const regionAmalDate =
+    nowSeconds < schedule.fajr * 60
+      ? shiftDateYmd(localDate, -1)
+      : localDate;
+  const snapshot =
+    readOfflineDailySnapshot(regionAmalDate) ??
+    readOfflineDailySnapshot(amalDate);
+  const log =
+    snapshot?.log?.log_date === regionAmalDate ||
+    snapshot?.log?.log_date === amalDate
+      ? snapshot.log
+      : undefined;
 
   // 1. Forbidden prayer time alert (sunrise, zawal, or sunset window)
   if (
@@ -199,13 +212,13 @@ export async function evaluateAndFireReminders(
     forbidden.current &&
     !wasFiredToday(localDate, `forbidden_${forbidden.current.key}`)
   ) {
-    markFiredToday(localDate, `forbidden_${forbidden.current.key}`);
     const remMins = Math.max(1, Math.ceil(forbidden.secondsRemaining / 60));
-    await showLocalNotification(
+    const shown = await showLocalNotification(
       `${forbidden.current.labelBn} চলছে`,
       `${forbidden.current.noteBn} (${forbidden.current.rangeBn} · আর ${toBanglaNumber(remMins)} মিনিট বাকি)।`,
       `rf-forbidden-${forbidden.current.key}-${localDate}`
     );
+    if (shown) markFiredToday(localDate, `forbidden_${forbidden.current.key}`);
   }
 
   // 2. Fajr start reminder (during Fajr window while Fajr is still pending)
@@ -213,46 +226,46 @@ export async function evaluateAndFireReminders(
     prefs.fajrStart &&
     info.currentKey === "fajr" &&
     (!log || !isPrayerDone(log.fajr_status)) &&
-    !wasFiredToday(amalDate, "fajr_start")
+    !wasFiredToday(regionAmalDate, "fajr_start")
   ) {
-    markFiredToday(amalDate, "fajr_start");
-    await showLocalNotification(
+    const shown = await showLocalNotification(
       "ফজরের ওয়াক্ত শুরু হয়েছে",
       `সূর্যোদয়ের আগেই ফজর আদায় করে আজকের হিসাব শুরু করুন (${info.formattedTimes.fajr})।`,
-      `rf-fajr-${amalDate}`
+      `rf-fajr-${regionAmalDate}`
     );
+    if (shown) markFiredToday(regionAmalDate, "fajr_start");
   }
 
-  // 2. Active waqt ending-soon reminder (<= 20 mins left and still pending)
+  // 3. Active waqt ending-soon reminder (<= 20 mins left and still pending)
   if (
     prefs.endingSoon &&
     info.currentKey &&
     info.secondsRemaining <= 20 * 60 &&
     (!log || !isPrayerDone(log[getStatusField(info.currentKey)])) &&
-    !wasFiredToday(amalDate, `ending_${info.currentKey}`)
+    !wasFiredToday(regionAmalDate, `ending_${info.currentKey}`)
   ) {
-    markFiredToday(amalDate, `ending_${info.currentKey}`);
-    await showLocalNotification(
+    const shown = await showLocalNotification(
       `${info.currentLabelBn} শেষ হতে যাচ্ছে`,
       `${info.countdownTitleBn} — এখনো আদায় চিহ্নিত হয়নি।`,
-      `rf-ending-${info.currentKey}-${amalDate}`
+      `rf-ending-${info.currentKey}-${regionAmalDate}`
     );
+    if (shown) markFiredToday(regionAmalDate, `ending_${info.currentKey}`);
   }
 
-  // 3. Night early-sleep reminder (10:30 PM - 11:15 PM local time)
+  // 4. Night early-sleep reminder (10:30 PM - 11:15 PM local time)
   if (prefs.ishaSleep) {
     const mins = Math.floor(nowSeconds / 60);
     if (
       mins >= 22 * 60 + 30 &&
       mins <= 23 * 60 + 15 &&
-      !wasFiredToday(amalDate, "isha_sleep")
+      !wasFiredToday(regionAmalDate, "isha_sleep")
     ) {
-      markFiredToday(amalDate, "isha_sleep");
-      await showLocalNotification(
+      const shown = await showLocalNotification(
         "ফজরের জন্য তাড়াতাড়ি ঘুমের প্রস্তুতি নিন",
         "এশা ও বিতর আদায় করে ওযুসহ ঘুমালে ফজরে ওঠা সহজ হয়।",
-        `rf-sleep-${amalDate}`
+        `rf-sleep-${regionAmalDate}`
       );
+      if (shown) markFiredToday(regionAmalDate, "isha_sleep");
     }
   }
 }

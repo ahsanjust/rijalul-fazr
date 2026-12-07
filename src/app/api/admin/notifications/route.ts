@@ -190,7 +190,12 @@ export async function DELETE(request: NextRequest) {
   if (!adminClient) return jsonError("সার্ভিস রোল কী কনফিগার করা নেই।", 500);
 
   const id = request.nextUrl.searchParams.get("id")?.trim();
-  if (!id) return jsonError("নোটিফিকেশন আইডি প্রয়োজন।", 400);
+  if (
+    !id ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+  ) {
+    return jsonError("সঠিক নোটিফিকেশন আইডি প্রয়োজন।", 400);
+  }
 
   const { error } = await adminClient.from("notifications").delete().eq("id", id);
   if (error) {

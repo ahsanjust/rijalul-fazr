@@ -172,4 +172,38 @@ test("customAmals manages additions, removals, backups, and restore cleanly", ()
   const restored = restoreCustomAmalsBackup(uid, backupJson);
   assert.equal(restored, 1);
   assert.equal(readCustomAmals(uid).length, 2);
+
+  // Conflicting or empty IDs in backup must receive fresh unique IDs
+  const conflictBackup = JSON.stringify({
+    version: 1,
+    customAmals: [
+      { id: items[1].id, titleBn: "ইস্তিগফার" },
+      { id: "", titleBn: "সূরা ইখলাস" },
+    ],
+  });
+  assert.equal(restoreCustomAmalsBackup(uid, conflictBackup), 2);
+  const afterConflict = readCustomAmals(uid);
+  assert.equal(afterConflict.length, 4);
+  assert.equal(new Set(afterConflict.map((i) => i.id)).size, 4);
+  assert.ok(afterConflict.every((i) => i.id.length > 0));
+});
+
+test("buildLeaderboard sanitizes male excused rows before scoring", () => {
+  const dirtyMale = createEmptyPrayerLog("2026-12-01");
+  dirtyMale.user_id = "male-1";
+  dirtyMale.fajr_status = "excused";
+  dirtyMale.fajr_sunnah = true;
+
+  const res = buildLeaderboard({
+    month: "2026-12",
+    todayStr: "2026-12-01",
+    currentUserId: "male-1",
+    profiles: [{ id: "male-1", full_name: "তারেক", gender: "male" }],
+    monthLogs: [dirtyMale],
+    streakLogs: [{ user_id: "male-1", log_date: "2026-12-01", fajr_status: "excused" }],
+  });
+
+  assert.equal(res.myEntry?.monthTotalPoints, 0);
+  assert.equal(res.myEntry?.monthLoggedDays, 0);
+  assert.equal(res.myEntry?.currentFajrStreak, 0);
 });

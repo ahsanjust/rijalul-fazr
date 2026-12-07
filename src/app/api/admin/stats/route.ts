@@ -14,10 +14,12 @@ import {
   countCompletedWaqts,
   getJamatField,
   getStatusField,
+  hasAnyNaflDone,
   isDayLogged,
   isFajrStreakStatus,
   isPrayerDone,
   pointsToPercent,
+  sanitizeWaqtInvariants,
 } from "@/lib/scoring";
 import {
   AdminOverviewResponse,
@@ -114,11 +116,11 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const { start: monthStart, end: monthEnd, daysInMonth } =
-    getMonthBounds(month);
-  const streakLookbackStart = addDays(todayStr, -90);
+  const { start: monthStart, end: monthEnd } = getMonthBounds(month);
+  const streakLookbackStart = addDays(todayStr, -120);
+  const isCurrentMonth = month === defaultMonth;
 
-  const [profilesRes, monthLogsRes, streakLogsRes, authUsersRes] =
+  const [profilesRes, monthLogsRes, streakLogsRes, todayLogsRes, authUsersRes] =
     await Promise.all([
       db
         .from("profiles")
@@ -128,20 +130,30 @@ export async function GET(request: NextRequest) {
         .from("prayer_logs")
         .select("*")
         .gte("log_date", monthStart)
-        .lte("log_date", monthEnd),
+        .lte("log_date", monthEnd)
+        .limit(10000),
       db
         .from("prayer_logs")
         .select("user_id, log_date, fajr_status")
         .gte("log_date", streakLookbackStart)
-        .lte("log_date", todayStr),
+        .lte("log_date", todayStr)
+        .limit(10000),
+      isCurrentMonth
+        ? Promise.resolve({ data: null, error: null })
+        : db.from("prayer_logs").select("*").eq("log_date", todayStr),
       serviceDb
         ? serviceDb.auth.admin.listUsers({ page: 1, perPage: 1000 })
         : Promise.resolve({ data: { users: [] }, error: null }),
     ]);
 
-  if (profilesRes.error) {
+  const queryError =
+    profilesRes.error ||
+    monthLogsRes.error ||
+    streakLogsRes.error ||
+    todayLogsRes.error;
+  if (queryError) {
     return NextResponse.json(
-      { error: profilesRes.error.message },
+      { error: queryError.message },
       { status: 500 }
     );
   }
@@ -181,11 +193,21 @@ export async function GET(request: NextRequest) {
     logsByUser.set(row.user_id, list);
   }
 
+  const todayRowByUser = new Map<string, DailyPrayerLog>();
+  for (const row of (todayLogsRes.data ?? []) as DailyPrayerLog[]) {
+    if (row.user_id) todayRowByUser.set(row.user_id, row);
+  }
+
   const fajrStatusByUser = new Map<string, Map<string, PrayerStatus>>();
+  const latestActivityByUser = new Map<string, string>();
   for (const row of streakLogs) {
     const map = fajrStatusByUser.get(row.user_id) ?? new Map<string, PrayerStatus>();
     map.set(row.log_date, row.fajr_status);
     fajrStatusByUser.set(row.user_id, map);
+    const prevLatest = latestActivityByUser.get(row.user_id);
+    if (row.fajr_status !== "pending" && (!prevLatest || row.log_date > prevLatest)) {
+      latestActivityByUser.set(row.user_id, row.log_date);
+    }
   }
 
   let maleCount = 0;
@@ -221,14 +243,20 @@ export async function GET(request: NextRequest) {
     else maleCount += 1;
 
     const uLogs = logsByUser.get(p.id) ?? [];
-    let todayRow: DailyPrayerLog | undefined;
+    const rawToday = isCurrentMonth ? undefined : todayRowByUser.get(p.id);
+    let todayRow: DailyPrayerLog | undefined = rawToday
+      ? sanitizeWaqtInvariants(rawToday, gender)
+      : undefined;
     let monthLoggedDays = 0;
     let monthFullDays = 0;
     let pointsSum = 0;
     let scoreSum = 0;
     let monthJamatCount = 0;
     let monthWitrCount = 0;
-    let lastLogDate: string | null = null;
+    let lastLogDate: string | null = latestActivityByUser.get(p.id) ?? null;
+    if (todayRow && isDayLogged(todayRow) && (!lastLogDate || todayRow.log_date > lastLogDate)) {
+      lastLogDate = todayRow.log_date;
+    }
     const recentLogs: AdminUserDayLog[] = [];
 
     const monthExtraCounts: Record<ExtraAmalKey, number> = {
@@ -252,7 +280,8 @@ export async function GET(request: NextRequest) {
       isha: 0,
     };
 
-    for (const row of uLogs) {
+    for (const rawRow of uLogs) {
+      const row = sanitizeWaqtInvariants(rawRow, gender);
       if (row.log_date === todayStr) {
         todayRow = row;
       }
@@ -260,6 +289,7 @@ export async function GET(request: NextRequest) {
       const pts = calculateDailyPoints(row, gender);
       const pct = pointsToPercent(pts);
       const logged = isDayLogged(row);
+      const naflDone = hasAnyNaflDone(row);
       if (logged) {
         monthLoggedDays += 1;
         pointsSum += pts;
@@ -271,7 +301,7 @@ export async function GET(request: NextRequest) {
       if (completed === 5) {
         monthFullDays += 1;
       }
-      if (row.witr_done) {
+      if (row.witr_done && row.isha_status !== "excused") {
         monthWitrCount += 1;
       }
       if (row.quran_recitation) {
@@ -282,13 +312,16 @@ export async function GET(request: NextRequest) {
         monthExtraCounts.hadith_reading += 1;
         orgExtraTotals.hadith_reading += 1;
       }
-      if (row.nafl_prayer) {
+      if (naflDone) {
         monthExtraCounts.nafl_prayer += 1;
         orgExtraTotals.nafl_prayer += 1;
       }
       for (const meta of PRAYER_METADATA) {
         const status = row[getStatusField(meta.key)] as PrayerStatus;
-        const jamat = Boolean(row[getJamatField(meta.key)]);
+        const jamat =
+          gender !== "female" &&
+          status === "ontime" &&
+          Boolean(row[getJamatField(meta.key)]);
         if (isPrayerDone(status)) {
           waqtCompletedCounts[meta.key] += 1;
           orgWaqtTotals[meta.key].completed += 1;
@@ -299,7 +332,7 @@ export async function GET(request: NextRequest) {
           }
         }
       }
-      if (logged || row.note?.trim() || row.witr_done) {
+      if (logged || row.note?.trim() || (row.witr_done && row.isha_status !== "excused")) {
         recentLogs.push({
           date: row.log_date,
           points: pts,
@@ -315,9 +348,9 @@ export async function GET(request: NextRequest) {
           extras: {
             quran_recitation: Boolean(row.quran_recitation),
             hadith_reading: Boolean(row.hadith_reading),
-            nafl_prayer: Boolean(row.nafl_prayer),
+            nafl_prayer: naflDone,
           },
-          witrDone: Boolean(row.witr_done),
+          witrDone: Boolean(row.witr_done && row.isha_status !== "excused"),
           note: row.note ?? "",
         });
       }
@@ -345,7 +378,7 @@ export async function GET(request: NextRequest) {
     const todayExtras: Record<ExtraAmalKey, boolean> = {
       quran_recitation: Boolean(todayRow?.quran_recitation),
       hadith_reading: Boolean(todayRow?.hadith_reading),
-      nafl_prayer: Boolean(todayRow?.nafl_prayer),
+      nafl_prayer: todayRow ? hasAnyNaflDone(todayRow) : false,
     };
 
     if (todayRow && isDayLogged(todayRow)) activeTodayCount += 1;
@@ -366,12 +399,16 @@ export async function GET(request: NextRequest) {
     }
     totalMonthFullDays += monthFullDays;
 
-    const fajrMap = fajrStatusByUser.get(p.id) ?? new Map<string, PrayerStatus>();
+    const rawFajrMap = fajrStatusByUser.get(p.id) ?? new Map<string, PrayerStatus>();
+    const fajrMap = new Map<string, PrayerStatus>();
+    for (const [d, st] of rawFajrMap) {
+      fajrMap.set(d, gender === "male" && st === "excused" ? "pending" : st);
+    }
     const { currentFajrStreak, bestFajrStreak } = computeFajrStreakStats({
       todayStr,
       gender,
       statusByDate: fajrMap,
-      lookbackDays: 90,
+      lookbackDays: 120,
     });
 
     const authInfo = authUserMap.get(p.id);
@@ -411,17 +448,7 @@ export async function GET(request: NextRequest) {
     };
   });
 
-  const elapsedDaysInMonth =
-    month === defaultMonth
-      ? Number(todayStr.slice(8, 10))
-      : month > defaultMonth
-        ? 0
-        : daysInMonth;
-
-  const orgDenominator = Math.max(
-    1,
-    orgTotalLoggedDays || profiles.length * Math.max(1, elapsedDaysInMonth)
-  );
+  const orgDenominator = Math.max(1, orgTotalLoggedDays);
 
   const orgWaqtStats: WaqtProgressStat[] = PRAYER_METADATA.map((meta) => {
     const completedDays = orgWaqtTotals[meta.key].completed;

@@ -32,10 +32,18 @@ export function WaqtBreakdown({
     }
 
     return waqtStats.map((w) => {
-      const denom = Math.max(1, loggedDays - (excusedByWaqt[w.key] ?? 0));
-      const pct = loggedDays > 0 ? Math.min(100, Math.round((w.completedDays / denom) * 100)) : 0;
+      const excusedCount = excusedByWaqt[w.key] ?? 0;
+      const nonExcusedDenom = loggedDays - excusedCount;
+      const denom = Math.max(1, nonExcusedDenom);
+      const nonExcusedCompleted = Math.max(0, w.completedDays - excusedCount);
+      const pct =
+        loggedDays > 0 && nonExcusedDenom > 0
+          ? Math.min(100, Math.round((nonExcusedCompleted / denom) * 100))
+          : 0;
       const jamatPct =
-        loggedDays > 0 ? Math.min(100, Math.round((w.jamatDays / denom) * 100)) : 0;
+        loggedDays > 0 && nonExcusedDenom > 0
+          ? Math.min(100, Math.round((w.jamatDays / denom) * 100))
+          : 0;
       return {
         ...w,
         pct,

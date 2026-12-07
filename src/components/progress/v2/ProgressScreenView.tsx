@@ -61,9 +61,9 @@ export function ProgressScreenView({
     Object.keys(analytics.fajrHistory ?? {}).length === 0;
 
   const recentSeven = analytics.recentSevenDays ?? [];
-  const hasRecentLogs = recentSeven.some(
-    (d) => d.points > 0 || d.completedCount > 0
-  );
+  const hasRecentLogs =
+    analytics.loggedDaysCount > 0 ||
+    recentSeven.some((d) => d.points > 0 || d.completedCount > 0);
   const mergedDayDetails = {
     ...(analytics.recentSevenDetails ?? {}),
     ...analytics.dayDetails,

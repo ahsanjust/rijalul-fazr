@@ -83,6 +83,7 @@ import {
 import { bn } from "@/lib/i18n/todayBn";
 import type { ReaderKind } from "@/lib/i18n/todayBn.part2";
 import {
+  hasCachedOfflineDailyDay,
   readOfflineDailySnapshot,
   saveOfflineDailySnapshot,
 } from "@/lib/offlineSnapshot";
@@ -174,7 +175,8 @@ export type DailyLogUpdater =
 export default function DashboardTodayPage() {
   const [boot] = useState(() => {
     const meta = getCache<DailyApiResponse>(META_KEY)?.data;
-    const date = meta?.todayStr ?? "";
+    const rawDate = meta?.todayStr ?? "";
+    const date = rawDate && rawDate >= getAmalDateString() ? rawDate : "";
     const cached = date
       ? getCache<DailyApiResponse>(`daily:${date}`)?.data
       : undefined;
@@ -256,10 +258,40 @@ export default function DashboardTodayPage() {
   const deferInitialLoadRef = useRef(false);
   const skipNextLoadForDateRef = useRef<string | null>(null);
   const urlDateAppliedRef = useRef(false);
+  const notifiedNewDayRef = useRef<string | null>(null);
+  const weekCountsRef = useRef(weekCounts);
+  const todayStrRef = useRef(todayStr);
+  const genderRef = useRef(gender);
+  const userNameRef = useRef(userName);
+  const fajrGoalDaysRef = useRef(
+    campaign?.campaignDays ?? boot.cached?.fajrGoalDays ?? DEFAULT_CAMPAIGN_DAYS
+  );
 
   useEffect(() => {
     userIdRef.current = userId;
   }, [userId]);
+
+  useEffect(() => {
+    weekCountsRef.current = weekCounts;
+  }, [weekCounts]);
+
+  useEffect(() => {
+    todayStrRef.current = todayStr;
+  }, [todayStr]);
+
+  useEffect(() => {
+    genderRef.current = gender;
+  }, [gender]);
+
+  useEffect(() => {
+    userNameRef.current = userName;
+  }, [userName]);
+
+  useEffect(() => {
+    if (campaign?.campaignDays) {
+      fajrGoalDaysRef.current = campaign.campaignDays;
+    }
+  }, [campaign]);
 
   const updateOffline = useCallback((value: boolean) => {
     offlineRef.current = value;
@@ -284,17 +316,31 @@ export default function DashboardTodayPage() {
         ? paramDate
         : "";
     if (validParamDate) urlDateAppliedRef.current = true;
-    const snapshot = readOfflineDailySnapshot(validParamDate || undefined);
+    const activeAmalDate = getAmalDateString();
+    const targetDate = validParamDate || activeAmalDate;
+    const snapshot = readOfflineDailySnapshot(targetDate);
     if (!snapshot || (!snapshot.userId && !snapshot.todayStr)) return;
 
-    const resolvedDate =
-      validParamDate || snapshot.log.log_date || snapshot.todayStr || getAmalDateString();
-    const maxDate = pickLaterDate(snapshot.todayStr, getAmalDateString());
-    if (maxDate && resolvedDate > maxDate) return;
+    const latestToday = pickLaterDate(snapshot.todayStr, activeAmalDate);
+    if (validParamDate && latestToday && validParamDate > latestToday) return;
+    if (
+      validParamDate &&
+      validParamDate < activeAmalDate &&
+      !readPendingLog(snapshot.userId || "local", validParamDate) &&
+      !hasCachedOfflineDailyDay(validParamDate)
+    ) {
+      return;
+    }
 
-    const resolvedUserId = snapshot.userId || "local";
+    const resolvedDate = validParamDate || latestToday;
+    const resolvedSnapshot =
+      resolvedDate === targetDate
+        ? snapshot
+        : (readOfflineDailySnapshot(resolvedDate) ?? snapshot);
+
+    const resolvedUserId = resolvedSnapshot.userId || "local";
     const pendingDraft = readPendingLog(resolvedUserId, resolvedDate);
-    const hydratedLog = pendingDraft ?? snapshot.log;
+    const hydratedLog = pendingDraft ?? resolvedSnapshot.log;
     if (!hydratedLog.log_date) return;
 
     let active = true;
@@ -303,16 +349,22 @@ export default function DashboardTodayPage() {
       if (!active) return;
       latestLogRef.current = hydratedLog;
       userIdRef.current = resolvedUserId;
+      todayStrRef.current = latestToday;
+      genderRef.current = resolvedSnapshot.gender;
+      userNameRef.current = resolvedSnapshot.userName;
+      fajrGoalDaysRef.current = resolvedSnapshot.fajrGoalDays;
+      const nextCounts = {
+        ...resolvedSnapshot.weekCounts,
+        [resolvedDate]: countCompletedWaqts(hydratedLog),
+      };
+      weekCountsRef.current = nextCounts;
       setLog(hydratedLog);
-      setTodayStr((prev) => pickLaterDate(prev, snapshot.todayStr, resolvedDate));
+      setTodayStr((prev) => pickLaterDate(prev, latestToday, resolvedDate));
       setSelectedDate(resolvedDate);
       setUserId(resolvedUserId);
-      setGender(snapshot.gender);
-      setUserName(snapshot.userName);
-      setWeekCounts({
-        ...snapshot.weekCounts,
-        [resolvedDate]: countCompletedWaqts(hydratedLog),
-      });
+      setGender(resolvedSnapshot.gender);
+      setUserName(resolvedSnapshot.userName);
+      setWeekCounts(nextCounts);
       setLoading(false);
     });
 
@@ -341,11 +393,11 @@ export default function DashboardTodayPage() {
       if (todayStr) {
         const currentAmal = getAmalDateString(current);
         if (currentAmal > todayStr) {
-          setNewDayTarget((prev) => {
-            if (prev === currentAmal) return prev;
+          setNewDayTarget((prev) => (prev === currentAmal ? prev : currentAmal));
+          if (notifiedNewDayRef.current !== currentAmal) {
+            notifiedNewDayRef.current = currentAmal;
             setToast({ kind: "newDay", id: `newday-${currentAmal}` });
-            return currentAmal;
-          });
+          }
         }
       }
     };
@@ -427,16 +479,36 @@ export default function DashboardTodayPage() {
         }
 
         if (json.log && isLatestForDate) {
+          const updatedCounts = {
+            ...weekCountsRef.current,
+            [targetDate]: countCompletedWaqts(json.log),
+          };
+          weekCountsRef.current = updatedCounts;
           const dateKey = `daily:${targetDate}`;
           const cached = getCache<DailyApiResponse>(dateKey)?.data;
           if (cached) {
             setCache(dateKey, {
               ...cached,
               log: json.log,
-              weekCounts: {
-                ...cached.weekCounts,
-                [targetDate]: countCompletedWaqts(json.log),
-              },
+              weekCounts: updatedCounts,
+            });
+          }
+
+          const hasQueuedEdit = pendingLogRef.current?.log_date === targetDate;
+          if (!hasQueuedEdit) {
+            if (aliveRef.current && latestLogRef.current.log_date === targetDate) {
+              latestLogRef.current = json.log;
+              setLog(json.log);
+              setWeekCounts(updatedCounts);
+            }
+            saveOfflineDailySnapshot({
+              userId: effectiveUserId,
+              gender: genderRef.current,
+              userName: userNameRef.current,
+              fajrGoalDays: fajrGoalDaysRef.current,
+              todayStr: todayStrRef.current || targetDate,
+              weekCounts: updatedCounts,
+              log: json.log,
             });
           }
         }
@@ -470,11 +542,18 @@ export default function DashboardTodayPage() {
   );
 
   const applyOfflineFallback = useCallback((requestedDate: string) => {
-    const fallbackDate = requestedDate || getAmalDateString();
+    const activeAmal = getAmalDateString();
+    const fallbackDate = requestedDate || activeAmal;
     const snapshot = readOfflineDailySnapshot(fallbackDate);
     const resolvedUserId = snapshot?.userId || userIdRef.current;
     const pendingDraft = readPendingLog(resolvedUserId, fallbackDate);
-    const fallbackLog = pendingDraft ?? snapshot?.log;
+    const isPastUnCached =
+      fallbackDate < activeAmal &&
+      !pendingDraft &&
+      !hasCachedOfflineDailyDay(fallbackDate);
+    const fallbackLog = isPastUnCached
+      ? undefined
+      : (pendingDraft ?? snapshot?.log);
 
     if (!fallbackLog) {
       if (!getCache<DailyApiResponse>(`daily:${requestedDate}`)) {
@@ -489,7 +568,7 @@ export default function DashboardTodayPage() {
     setLog(fallbackLog);
     setSelectedDate((prev) => prev || loadedDate);
     setTodayStr((prev) =>
-      pickLaterDate(prev, snapshot?.todayStr ?? "", loadedDate)
+      pickLaterDate(prev, snapshot?.todayStr ?? "", activeAmal, loadedDate)
     );
     if (resolvedUserId) {
       userIdRef.current = resolvedUserId;
@@ -499,15 +578,20 @@ export default function DashboardTodayPage() {
       setGender(snapshot.gender);
       setUserName(snapshot.userName);
     }
-    setWeekCounts((prev) => ({
-      ...(snapshot?.weekCounts ?? prev),
+    const nextCounts = {
+      ...(snapshot?.weekCounts ?? weekCountsRef.current),
       [loadedDate]: countCompletedWaqts(fallbackLog),
-    }));
+    };
+    weekCountsRef.current = nextCounts;
+    setWeekCounts(nextCounts);
     setLoadError(null);
     setLoading(false);
     setSavingState("idle");
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      updateOffline(true);
+    }
     return true;
-  }, []);
+  }, [updateOffline]);
 
   const flushPendingSave = useCallback(() => {
     if (saveTimerRef.current) {
@@ -712,15 +796,23 @@ export default function DashboardTodayPage() {
         setLog(cached.log);
         setGender(cached.gender);
         if (typeof cached.userName === "string") setUserName(cached.userName);
-        setWeekCounts(cached.weekCounts ?? {});
+        setWeekCounts({
+          ...(cached.weekCounts ?? {}),
+          ...weekCountsRef.current,
+        });
         setLoading(false);
-      } else if (snapshot) {
+      } else if (
+        snapshot &&
+        (date >= pickLaterDate(todayStrRef.current, getAmalDateString()) ||
+          hasCachedOfflineDailyDay(date))
+      ) {
         latestLogRef.current = snapshot.log;
         setLog(snapshot.log);
         setGender(snapshot.gender);
         setUserName(snapshot.userName);
         setWeekCounts({
           ...snapshot.weekCounts,
+          ...weekCountsRef.current,
           [date]: countCompletedWaqts(snapshot.log),
         });
         setLoading(false);
@@ -778,13 +870,25 @@ export default function DashboardTodayPage() {
 
       latestLogRef.current = optimistic;
       writePendingLog(userIdRef.current, optimistic);
-      setLog(optimistic);
-      setWeekCounts((prev) => ({
-        ...prev,
+      const nextWeekCounts = {
+        ...weekCountsRef.current,
         [optimistic.log_date]: nextCompleted,
-      }));
+      };
+      weekCountsRef.current = nextWeekCounts;
+      setLog(optimistic);
+      setWeekCounts(nextWeekCounts);
       setSavingState(isOfflineNow(offlineRef.current) ? "offline" : "saving");
       pendingLogRef.current = optimistic;
+
+      saveOfflineDailySnapshot({
+        userId: userIdRef.current,
+        gender,
+        userName: userNameRef.current,
+        fajrGoalDays: fajrGoalDaysRef.current,
+        todayStr: todayStr || optimistic.log_date,
+        weekCounts: nextWeekCounts,
+        log: optimistic,
+      });
 
       const dateKey = `daily:${optimistic.log_date}`;
       const cached = getCache<DailyApiResponse>(dateKey)?.data;
@@ -792,10 +896,7 @@ export default function DashboardTodayPage() {
         setCache(dateKey, {
           ...cached,
           log: optimistic,
-          weekCounts: {
-            ...cached.weekCounts,
-            [optimistic.log_date]: nextCompleted,
-          },
+          weekCounts: nextWeekCounts,
         });
       }
 
@@ -962,14 +1063,21 @@ export default function DashboardTodayPage() {
     const currentIdx = phaseState.prayer
       ? WAQT_ORDER.indexOf(phaseState.prayer)
       : -1;
+    const isBeforeRegionFajr = phaseState.nowSec < schedule.fajr * 60;
+    const effectiveMatchesRegionPrevDay =
+      effectiveAmalDate < resolvedRegionDate;
 
     return WAQT_ORDER.map((prayer, idx) => {
       let timing: WaqtTiming;
       if (isPastDay) {
         timing = "past";
+      } else if (effectiveMatchesRegionPrevDay && !isBeforeRegionFajr) {
+        timing = "past";
+      } else if (!effectiveMatchesRegionPrevDay && isBeforeRegionFajr) {
+        timing = "future";
       } else if (phaseState.phase === "duha") {
         timing = prayer === "fajr" ? "past" : "future";
-      } else if (phaseState.nowSec < schedule.fajr * 60) {
+      } else if (isBeforeRegionFajr) {
         // Midnight to Fajr: still yesterday's Amal day, so Isha is current & earlier 4 are past
         timing = prayer === "isha" ? "current" : "past";
       } else if (idx < currentIdx) {
@@ -989,7 +1097,17 @@ export default function DashboardTodayPage() {
         startBn: ranges[prayer].start,
       };
     });
-  }, [amalSchedule, amalNextSchedule, gender, isPastDay, log, phaseState, schedule.fajr]);
+  }, [
+    amalSchedule,
+    amalNextSchedule,
+    effectiveAmalDate,
+    gender,
+    isPastDay,
+    log,
+    phaseState,
+    resolvedRegionDate,
+    schedule.fajr,
+  ]);
 
   // Set default expanded waqt once log & live clock are ready, and on phase changes
   useEffect(() => {
@@ -1199,6 +1317,14 @@ export default function DashboardTodayPage() {
   const showEndOfDay = !isPastDay && phaseState.phase === "isha";
   const effectiveNaflDetails = log.nafl_details ?? {};
   const naflChecked = hasAnyNaflDone(log);
+  const regionBoundaryMismatch =
+    (effectiveAmalDate < resolvedRegionDate &&
+      phaseState.nowSec >= schedule.fajr * 60) ||
+    (effectiveAmalDate === resolvedRegionDate &&
+      phaseState.nowSec < schedule.fajr * 60);
+  const nowCardPhase = regionBoundaryMismatch
+    ? { ...phaseState, prayer: null }
+    : phaseState;
 
   return (
     <>
@@ -1206,7 +1332,11 @@ export default function DashboardTodayPage() {
         phase={phaseState.phase}
         sealed={false}
         isPastDay={isPastDay}
-        onBackToToday={() => handleSelectDate(todayStr || getAmalDateString())}
+        onBackToToday={() =>
+          handleSelectDate(
+            pickLaterDate(newDayTarget ?? "", todayStr, getAmalDateString())
+          )
+        }
         showEndOfDay={showEndOfDay}
         heading={{
           titleBn: isPastDay ? bn.pastDay.desktopHeading : bn.sections.desktopHeading,
@@ -1353,7 +1483,7 @@ export default function DashboardTodayPage() {
             />
           ) : (
             <NowCard
-              phase={phaseState}
+              phase={nowCardPhase}
               timeline={timeline}
               logStates={logStates}
               statuses={statuses}

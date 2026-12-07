@@ -163,7 +163,7 @@ function WaqtRowImpl({
     onPatch(prayer, patch as Partial<DailyPrayerLog>);
   };
   const toggleSunnah = () => {
-    if (status === "excused") return;
+    if (status === "pending" || status === "excused") return;
     onPatch(prayer, { [sunnahField]: !sunnah } as Partial<DailyPrayerLog>);
   };
   const toggleWitr = () => {
@@ -172,7 +172,7 @@ function WaqtRowImpl({
   };
 
   /* ── chip model ──────────────────────────────────────────────────────── */
-  const jamatPressed = (status === "ontime" || status === "late") && jamat;
+  const jamatPressed = status === "ontime" && jamat;
   const ontimeSoloPressed =
     (status === "ontime" && (!values.hasJamatChip || !jamat)) ||
     status === "late";
@@ -370,7 +370,7 @@ function WaqtRowImpl({
                   ariaLabel={bn.chip.aria(bn.chip.sunnahShort, values.sunnah, sunnah)}
                   floatLabel={bn.now.gain(values.sunnah)}
                   pressed={sunnah}
-                  disabled={status === "excused"}
+                  disabled={status === "pending" || status === "excused"}
                   onToggle={toggleSunnah}
                 />
                 {showWitr ? (

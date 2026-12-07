@@ -48,8 +48,10 @@ function parseDmyToYmd(dmy: string | undefined): string | null {
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const lat = Number(searchParams.get("lat"));
-  const lng = Number(searchParams.get("lng"));
+  const rawLat = searchParams.get("lat");
+  const rawLng = searchParams.get("lng");
+  const lat = rawLat !== null && rawLat.trim() !== "" ? Number(rawLat) : NaN;
+  const lng = rawLng !== null && rawLng.trim() !== "" ? Number(rawLng) : NaN;
   const month = parseMonthParam(
     searchParams.get("month"),
     searchParams.get("date")

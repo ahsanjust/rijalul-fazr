@@ -9,6 +9,7 @@ import {
   isMissingTableError,
 } from "@/lib/campaign";
 import { getCampaignSettingsServer } from "@/lib/campaignServer";
+import { isValidCalendarDate } from "@/lib/scoring";
 
 function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
@@ -68,7 +69,7 @@ export async function PATCH(request: NextRequest) {
   let startDate: string | null = null;
   if (typeof body.startDate === "string" && body.startDate.trim()) {
     const trimmedDate = body.startDate.trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedDate)) {
+    if (!isValidCalendarDate(trimmedDate)) {
       return jsonError("শুরুর তারিখ সঠিক ফরম্যাটে (YYYY-MM-DD) দিন।", 400);
     }
     startDate = trimmedDate;
@@ -107,10 +108,13 @@ export async function PATCH(request: NextRequest) {
   const shouldSyncProfiles = body.syncAllProfiles !== false;
   if (shouldSyncProfiles) {
     // Keep member profiles aligned with the official admin-announced campaign duration.
-    await adminClient
+    const { error: syncError } = await adminClient
       .from("profiles")
       .update({ fajr_goal_days: days, updated_at: nowIso })
       .neq("fajr_goal_days", days);
+    if (syncError) {
+      return jsonError(syncError.message, 500);
+    }
   }
 
   return NextResponse.json({

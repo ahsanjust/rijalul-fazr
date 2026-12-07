@@ -52,6 +52,10 @@ export async function GET() {
     return jsonError(notifRes.error.message, 500);
   }
 
+  if (readsRes.error && !isMissingTableError(readsRes.error)) {
+    return jsonError(readsRes.error.message, 500);
+  }
+
   const readIds = new Set(
     (readsRes.data ?? []).map((row) => String(row.notification_id))
   );
@@ -116,7 +120,15 @@ export async function PATCH(request: NextRequest) {
     }
     targetIds = (visible ?? []).map((r) => String(r.id));
   } else if (typeof body.notificationId === "string" && body.notificationId.trim()) {
-    targetIds = [body.notificationId.trim()];
+    const trimmed = body.notificationId.trim();
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        trimmed
+      )
+    ) {
+      return jsonError("সঠিক নোটিফিকেশন আইডি দিন।", 400);
+    }
+    targetIds = [trimmed];
   } else {
     return jsonError("নোটিফিকেশন আইডি পাওয়া যায়নি।", 400);
   }

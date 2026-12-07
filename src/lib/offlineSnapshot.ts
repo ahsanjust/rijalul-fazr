@@ -135,6 +135,20 @@ export function readOfflineDailySnapshot(
   }
 }
 
+/** Returns true only when an actual day log for `dateStr` exists in offline storage. */
+export function hasCachedOfflineDailyDay(dateStr: string): boolean {
+  const store = getStorage();
+  if (!store || !dateStr) return false;
+  try {
+    const rawDay = store.getItem(`${DAY_KEY_PREFIX}${dateStr}`);
+    if (!rawDay) return false;
+    const parsed = JSON.parse(rawDay) as Partial<DailyPrayerLog> | null;
+    return Boolean(parsed && typeof parsed === "object" && parsed.log_date === dateStr);
+  } catch {
+    return false;
+  }
+}
+
 export interface OfflineTimedEntry<T> {
   data: T;
   savedAt: number;

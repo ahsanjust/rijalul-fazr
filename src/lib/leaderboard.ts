@@ -4,6 +4,7 @@ import {
   countCompletedWaqts,
   isDayLogged,
   pointsToPercent,
+  sanitizeWaqtInvariants,
   toBanglaNumber,
 } from "@/lib/scoring";
 import type { DailyPrayerLog, Gender, PrayerStatus } from "@/types/amal";
@@ -105,7 +106,8 @@ export function buildLeaderboard(params: {
     let monthFullDays = 0;
     let scoreSum = 0;
 
-    for (const row of uLogs) {
+    for (const rawRow of uLogs) {
+      const row = sanitizeWaqtInvariants(rawRow, gender);
       if (!isDayLogged(row)) continue;
       const pts = calculateDailyPoints(row, gender);
       monthTotalPoints += pts;
@@ -118,12 +120,16 @@ export function buildLeaderboard(params: {
 
     if (monthLoggedDays === 0 && !isSelf) continue;
 
-    const fajrMap = fajrStatusByUser.get(p.id) ?? new Map<string, PrayerStatus>();
+    const rawFajrMap = fajrStatusByUser.get(p.id) ?? new Map<string, PrayerStatus>();
+    const fajrMap = new Map<string, PrayerStatus>();
+    for (const [d, st] of rawFajrMap) {
+      fajrMap.set(d, gender === "male" && st === "excused" ? "pending" : st);
+    }
     const { currentFajrStreak } = computeFajrStreakStats({
       todayStr,
       gender,
       statusByDate: fajrMap,
-      lookbackDays: 90,
+      lookbackDays: 120,
     });
 
     candidates.push({

@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
   }
 
   const { start: monthStart, end: monthEnd } = getMonthBounds(month);
-  const streakLookbackStart = addDays(todayStr, -90);
+  const streakLookbackStart = addDays(todayStr, -120);
 
   const [profilesRes, monthLogsRes, streakLogsRes] = await Promise.all([
     serviceDb
@@ -78,16 +78,18 @@ export async function GET(request: NextRequest) {
       .select("*")
       .gte("log_date", monthStart)
       .lte("log_date", monthEnd)
+      .order("log_date", { ascending: false })
       .limit(10000),
     serviceDb
       .from("prayer_logs")
       .select("user_id, log_date, fajr_status")
       .gte("log_date", streakLookbackStart)
       .lte("log_date", todayStr)
+      .order("log_date", { ascending: false })
       .limit(10000),
   ]);
 
-  if (profilesRes.error || monthLogsRes.error) {
+  if (profilesRes.error || monthLogsRes.error || streakLogsRes.error) {
     return NextResponse.json(
       { error: "লিডারবোর্ড লোড করা যায়নি।" },
       { status: 500 }

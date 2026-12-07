@@ -70,6 +70,22 @@ export function isFajrStreakBridgeStatus(
 }
 
 /**
+ * Returns true when `dateStr` is a real Gregorian calendar date in YYYY-MM-DD format.
+ */
+export function isValidCalendarDate(dateStr: unknown): dateStr is string {
+  if (typeof dateStr !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    return false;
+  }
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() + 1 === m &&
+    dt.getUTCDate() === d
+  );
+}
+
+/**
  * Shifts a YYYY-MM-DD date string by `delta` calendar days using UTC arithmetic.
  */
 export function addDaysToDateStr(dateStr: string, delta: number): string {
@@ -103,7 +119,7 @@ export function computeFajrStreakStats(params: {
     todayStatus === "pending" ? addDaysToDateStr(todayStr, -1) : todayStr;
 
   let currentFajrStreak = 0;
-  for (let steps = 0; steps <= lookbackDays + 2; steps += 1) {
+  for (let steps = 0; steps <= lookbackDays; steps += 1) {
     const st = statusByDate.get(cursor) ?? "pending";
     if (isFajrStreakStatus(st)) {
       currentFajrStreak += 1;
@@ -188,7 +204,8 @@ export function calculateWaqtPoints(
     fardPoints = rule.excused;
   }
 
-  return fardPoints + (sunnah ? rule.sunnah : 0) + witrPoints;
+  const sunnahPoints = sunnah && status !== "excused" ? rule.sunnah : 0;
+  return fardPoints + sunnahPoints + witrPoints;
 }
 
 /**
@@ -339,7 +356,7 @@ export function sanitizeWaqtInvariants(
           next.witr_done = false;
         }
       }
-    } else if (status !== "ontime") {
+    } else if (status !== "ontime" || gender === "female") {
       next[jamatField] = false;
     }
   }

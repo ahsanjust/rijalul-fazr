@@ -54,6 +54,8 @@ export function MalaHero({
   const [focusIdx, setFocusIdx] = useState<number>(() =>
     Math.max(0, beads.length - 1)
   );
+  const activeFocusIdx =
+    beads.length > 0 ? Math.min(focusIdx, beads.length - 1) : 0;
   const malaWrapRef = useRef<HTMLDivElement>(null);
 
   const { milestone, dismiss } = useMilestoneBanner(streak);
@@ -142,7 +144,10 @@ export function MalaHero({
           </p>
           {malaWindow.mode === "campaign-ended" && malaWindow.campaign ? (
             <p className="mt-0.5 text-[14px] font-semibold text-[var(--gold-300)]">
-              {bn.hero.campaignEndedLine(fajrDays, malaWindow.campaign.totalDays)}
+              {bn.hero.campaignEndedLine(
+                fajrDays,
+                beads.length || malaWindow.campaign.totalDays
+              )}
             </p>
           ) : null}
         </div>
@@ -245,7 +250,7 @@ export function MalaHero({
                 key={bead.date}
                 type="button"
                 data-bead-idx={idx}
-                tabIndex={idx === focusIdx ? 0 : -1}
+                tabIndex={idx === activeFocusIdx ? 0 : -1}
                 aria-label={bn.beads.beadLabel(bead.date, bead.state)}
                 aria-pressed={selectedIdx === idx}
                 onClick={() => {

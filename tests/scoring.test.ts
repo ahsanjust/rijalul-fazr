@@ -19,6 +19,7 @@ import {
   getWaqtMaxPoints,
   hasAnyNaflDone,
   isDayLogged,
+  isValidCalendarDate,
   normalizeNaflDetails,
   normalizePrayerLog,
   pointsToPercent,
@@ -397,4 +398,65 @@ test("normalizePrayerLog migrates legacy late to ontime and restricts excused to
   assert.equal(femaleNormalized.fajr_sunnah, false);
   assert.equal(femaleNormalized.fajr_jamat, false);
   assert.equal(femaleNormalized.daily_points, 15);
+});
+
+test("scoring invariants block male excused points, excused sunnah bonus, and invalid calendar dates", () => {
+  const maleExcused = normalizePrayerLog(
+    { fajr_status: "excused", fajr_sunnah: true },
+    "2026-12-05",
+    "male"
+  );
+  assert.equal(maleExcused.fajr_status, "pending");
+  assert.equal(maleExcused.daily_points, 0);
+
+  const femaleExcusedWithSunnah = createEmptyPrayerLog("2026-12-05");
+  femaleExcusedWithSunnah.fajr_status = "excused";
+  femaleExcusedWithSunnah.fajr_sunnah = true;
+  assert.equal(calculateWaqtPoints("fajr", femaleExcusedWithSunnah, "female"), 15);
+
+  const femaleJamat = normalizePrayerLog(
+    { fajr_status: "ontime", fajr_jamat: true },
+    "2026-12-05",
+    "female"
+  );
+  assert.equal(femaleJamat.fajr_jamat, false);
+
+  assert.equal(isValidCalendarDate("2026-12-07"), true);
+  assert.equal(isValidCalendarDate("2026-02-30"), false);
+  assert.equal(isValidCalendarDate("2026-04-31"), false);
+});
+
+test("computeWeeklyReport excludes Qaza Fajr from fajrDays and avoids partial-week comparison", () => {
+  const days = Array.from({ length: 10 }, (_, idx) => {
+    const dayNum = String(idx + 1).padStart(2, "0");
+    return {
+      date: `2026-12-${dayNum}`,
+      completedCount: idx >= 3 ? 1 : 0,
+      points: idx >= 3 ? 5 : 0,
+      score: idx >= 3 ? 11 : 0,
+      fajrDone: false,
+    };
+  });
+  const dayDetails: Record<string, AnalyticsDayDetail> = {};
+  for (const d of days) {
+    dayDetails[d.date] = {
+      date: d.date,
+      points: d.points,
+      score: d.score,
+      completedCount: d.completedCount,
+      statuses: {
+        fajr: d.points > 0 ? "qaza" : "pending",
+        dhuhr: "pending",
+        asr: "pending",
+        maghrib: "pending",
+        isha: "pending",
+      },
+      extras: { quran_recitation: false, hadith_reading: false, nafl_prayer: false },
+    };
+  }
+  const report = computeWeeklyReport(days, dayDetails, "2026-12-10");
+  assert.ok(report);
+  assert.equal(report.current.fajrDays, 0);
+  assert.equal(report.current.avgPoints, 5);
+  assert.equal(report.hasPreviousComparison, false);
 });
