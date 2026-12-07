@@ -107,8 +107,9 @@ export interface BeadContext {
  * `future` (never "missed"); then today is `today-open` while the fajr/duha phase is
  * current, otherwise `none`.
  *
- * `full` = on-time Fard + Sunnah + Jamat (20/20). For women Jamat is not required,
- * matching `calculateWaqtPoints`. A late Fajr is a logged Fard → `fard`, never `full`.
+ * `full` = on-time Fajr in Jamat (regardless of Sunnah). For women Jamat is not
+ * tracked, so `full` = on-time Fard + Sunnah (20/20). A late Fajr is a logged
+ * Fard → `fard`, never `full`.
  */
 export function getFajrBeadState(day: FajrBeadDay, ctx: BeadContext): BeadState {
   if (day.date > ctx.todayStr) return "future";
@@ -117,8 +118,9 @@ export function getFajrBeadState(day: FajrBeadDay, ctx: BeadContext): BeadState 
   if (status === "excused") return "excused";
   if (status === "qaza") return "qaza";
   if (status === "ontime" || status === "late") {
-    const jamatOk = Boolean(day.jamat) || ctx.gender === "female";
-    return status === "ontime" && Boolean(day.sunnah) && jamatOk ? "full" : "fard";
+    const isFull =
+      ctx.gender === "female" ? Boolean(day.sunnah) : Boolean(day.jamat);
+    return status === "ontime" && isFull ? "full" : "fard";
   }
 
   // Nothing logged for Fajr from here on.

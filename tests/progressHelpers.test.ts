@@ -53,9 +53,13 @@ describe("getFajrBeadState", () => {
     );
   });
 
-  it("full: on-time + sunnah + jamat (20/20)", () => {
+  it("full: on-time + jamat (with or without sunnah)", () => {
     assert.equal(
       getFajrBeadState({ date: past, status: "ontime", sunnah: true, jamat: true }, ctx),
+      "full"
+    );
+    assert.equal(
+      getFajrBeadState({ date: past, status: "ontime", sunnah: false, jamat: true }, ctx),
       "full"
     );
   });

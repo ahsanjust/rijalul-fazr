@@ -75,7 +75,7 @@ export const prayerBn: Record<PrayerName, string> = {
 };
 
 const BEAD_LEGEND = {
-  full: "জামাতসহ পূর্ণ (ফরজ, সুন্নত ও জামাত)",
+  full: "জামাতে আদায় (সময়মতো জামাতসহ; বোনদের ক্ষেত্রে সুন্নতসহ সময়মতো)",
   fard: "সময়মতো (ওয়াক্তের মধ্যে আদায়)",
   qaza: "কাজা (পয়েন্ট যুক্ত, স্ট্রিকে গণনা হয় না)",
   excused: "ওজর (বোনদের জন্য · স্ট্রিক অটুট থাকে)",
@@ -86,7 +86,7 @@ const BEAD_LEGEND = {
 
 /** Short result words used in the bead popover. */
 const BEAD_RESULT = {
-  full: "জামাতসহ পূর্ণ",
+  full: "জামাতে আদায়",
   fard: "ওয়াক্তের মধ্যে আদায়",
   qaza: "কাজা",
   excused: "ওজর",
