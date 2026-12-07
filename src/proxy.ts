@@ -52,8 +52,16 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const { data: claimsData } = await supabase.auth.getClaims();
-  const userId = claimsData?.claims?.sub ?? null;
+  let userId: string | null = null;
+  if (pathname.startsWith("/admin") || pathname === "/login") {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    userId = user?.id ?? null;
+  } else {
+    const { data: claimsData } = await supabase.auth.getClaims();
+    userId = claimsData?.claims?.sub ?? null;
+  }
 
   if (!userId && (pathname.startsWith("/dashboard") || pathname.startsWith("/admin"))) {
     const loginUrl = request.nextUrl.clone();

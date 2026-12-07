@@ -3,7 +3,6 @@
 import { FormEvent, MouseEvent, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
@@ -31,7 +30,6 @@ function getNextPath(): string {
 }
 
 export default function LoginPage() {
-  const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup" | "reset">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -143,8 +141,7 @@ export default function LoginPage() {
           }
         }
         invalidatePrefix("");
-        router.push(targetPath);
-        router.refresh();
+        window.location.replace(targetPath);
       } else if (mode === "reset") {
         const { error } = await supabase.auth.resetPasswordForEmail(
           email.trim(),
@@ -195,8 +192,7 @@ export default function LoginPage() {
         }
         if (data.session) {
           invalidatePrefix("");
-          router.push("/dashboard");
-          router.refresh();
+          window.location.replace("/dashboard");
         } else {
           setInfoMsg(
             "অ্যাকাউন্ট তৈরি হয়েছে। ইমেইলে পাঠানো যাচাইকরণ লিংকে ক্লিক করে অ্যাকাউন্ট নিশ্চিত করুন, এরপর লগইন করুন।"
