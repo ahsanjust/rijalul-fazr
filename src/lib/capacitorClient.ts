@@ -50,6 +50,31 @@ export function isCapacitorNative(): boolean {
   return Boolean(window.Capacitor?.isNativePlatform?.());
 }
 
+export interface ApkUpdateBannerSignals {
+  capacitorNative: boolean;
+  displayModeStandalone: boolean;
+  fromTwaReferrer: boolean;
+  sessionTwaFlag: boolean;
+  knownVersion: number;
+  latestVersion: number;
+  dismissed: boolean;
+}
+
+/**
+ * Shows the APK upgrade prompt strictly inside Android APK shells
+ * (Capacitor native WebView or legacy TWA standalone sessions) and never
+ * in normal desktop/mobile website browsers.
+ */
+export function shouldShowApkUpdateBanner(
+  signals: ApkUpdateBannerSignals
+): boolean {
+  if (signals.dismissed) return false;
+  if (signals.knownVersion >= signals.latestVersion) return false;
+  if (signals.capacitorNative) return true;
+  if (signals.fromTwaReferrer) return true;
+  return signals.displayModeStandalone && signals.sessionTwaFlag;
+}
+
 /** Ensures internal redirects stay relative to our own origin. */
 export function sanitizeMobileNextPath(rawNext: string | null | undefined): string {
   if (!rawNext || !rawNext.startsWith("/") || rawNext.startsWith("//")) {

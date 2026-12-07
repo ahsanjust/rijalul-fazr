@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { shouldShowApkUpdateBanner } from "@/lib/capacitorClient";
 import {
   detectInstallPlatform,
   isInstalledAppEnvironment,
@@ -75,5 +76,71 @@ test("isInstalledAppEnvironment detects Capacitor, TWA, and standalone PWA shell
   assert.equal(
     isInstalledAppEnvironment({ ...browserEnv, savedTwaFlag: true }),
     true
+  );
+});
+
+test("shouldShowApkUpdateBanner restricts APK upgrade banner to app shells only", () => {
+  const base = {
+    capacitorNative: false,
+    displayModeStandalone: false,
+    fromTwaReferrer: false,
+    sessionTwaFlag: false,
+    knownVersion: 0,
+    latestVersion: 4,
+    dismissed: false,
+  };
+
+  // Regular desktop/mobile websites (Brave, Chrome, Safari) and web PWAs must never see it.
+  assert.equal(shouldShowApkUpdateBanner(base), false);
+  assert.equal(
+    shouldShowApkUpdateBanner({ ...base, displayModeStandalone: true }),
+    false
+  );
+
+  // Older Capacitor APK (?apk=3) sees it; latest (?apk=4) hides it.
+  assert.equal(
+    shouldShowApkUpdateBanner({
+      ...base,
+      capacitorNative: true,
+      knownVersion: 3,
+    }),
+    true
+  );
+  assert.equal(
+    shouldShowApkUpdateBanner({
+      ...base,
+      capacitorNative: true,
+      knownVersion: 4,
+    }),
+    false
+  );
+
+  // Legacy TWA standalone sessions still see it, unless dismissed.
+  assert.equal(
+    shouldShowApkUpdateBanner({
+      ...base,
+      displayModeStandalone: true,
+      fromTwaReferrer: true,
+      knownVersion: 2,
+    }),
+    true
+  );
+  assert.equal(
+    shouldShowApkUpdateBanner({
+      ...base,
+      displayModeStandalone: true,
+      sessionTwaFlag: true,
+      knownVersion: 2,
+    }),
+    true
+  );
+  assert.equal(
+    shouldShowApkUpdateBanner({
+      ...base,
+      capacitorNative: true,
+      knownVersion: 3,
+      dismissed: true,
+    }),
+    false
   );
 });

@@ -2,19 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { Download, Sparkles, X } from "lucide-react";
-import { isCapacitorNative } from "@/lib/capacitorClient";
+import {
+  isCapacitorNative,
+  shouldShowApkUpdateBanner,
+} from "@/lib/capacitorClient";
 
 const LATEST_APK_VERSION = 4;
 const APK_DOWNLOAD_URL = "/downloads/rijalul-fazr-v3.apk";
 const TWA_PACKAGE_REFERRER = "android-app://bond.rijalul_fazr.app";
 const TWA_STORAGE_KEY = "rf_is_twa";
+const TWA_SESSION_KEY = "rf_twa_session";
 const APK_VERSION_STORAGE_KEY = "rf_apk_version";
 const DISMISS_SESSION_KEY = "rf_apk_update_dismissed_v4";
 
 /**
- * Detects whether the user is running inside an older Android APK (`v1` / `v2`)
- * and offers a 1-tap APK download to upgrade to `v3` (native Capacitor WebView, `?apk=3`).
- * Regular browser, web-PWA, and v3 native users never see this banner.
+ * Detects whether the user is running inside an older Android APK (`v1`–`v3`)
+ * and offers a 1-tap APK download to upgrade to `v1.1.3` (`?apk=4`).
+ * Regular browsers, web-PWAs, and latest native APK users never see this banner.
  */
 export function TwaUpdateBanner() {
   const [visible, setVisible] = useState(false);
@@ -30,39 +34,74 @@ export function TwaUpdateBanner() {
       try {
         const params = new URLSearchParams(window.location.search);
         const apkParam = Number(params.get("apk") || "0");
+        const capacitorNative = isCapacitorNative();
+        const displayModeStandalone = Boolean(
+          window.matchMedia?.("(display-mode: standalone)")?.matches ||
+            window.matchMedia?.("(display-mode: fullscreen)")?.matches
+        );
+        const fromTwaReferrer = document.referrer.startsWith(
+          TWA_PACKAGE_REFERRER
+        );
 
         if (apkParam > 0) {
-          window.localStorage.setItem(TWA_STORAGE_KEY, "1");
-          window.localStorage.setItem(APK_VERSION_STORAGE_KEY, String(apkParam));
           params.delete("apk");
           const nextQuery = params.toString();
           const cleanUrl = `${window.location.pathname}${
             nextQuery ? `?${nextQuery}` : ""
           }${window.location.hash}`;
           window.history.replaceState(null, "", cleanUrl);
-          if (apkParam >= LATEST_APK_VERSION) {
-            return;
-          }
         }
 
-        const fromTwaReferrer = document.referrer.startsWith(
-          TWA_PACKAGE_REFERRER
-        );
-        if (fromTwaReferrer) {
+        // Only record app session markers inside actual native/TWA shells so
+        // Chrome/Brave regular browser localStorage is never poisoned.
+        if (capacitorNative) {
           window.localStorage.setItem(TWA_STORAGE_KEY, "1");
+          if (apkParam > 0) {
+            window.localStorage.setItem(
+              APK_VERSION_STORAGE_KEY,
+              String(apkParam)
+            );
+          }
+        } else if (
+          fromTwaReferrer ||
+          (apkParam > 0 && displayModeStandalone)
+        ) {
+          window.sessionStorage.setItem(TWA_SESSION_KEY, "1");
+          if (apkParam > 0) {
+            window.sessionStorage.setItem(
+              APK_VERSION_STORAGE_KEY,
+              String(apkParam)
+            );
+          }
+        } else if (!displayModeStandalone) {
+          // Clean up any legacy TWA marker leaked into a regular browser tab.
+          window.localStorage.removeItem(TWA_STORAGE_KEY);
+          window.localStorage.removeItem(APK_VERSION_STORAGE_KEY);
+          window.sessionStorage.removeItem(TWA_SESSION_KEY);
         }
 
-        const isTwa =
-          isCapacitorNative() ||
-          fromTwaReferrer ||
-          window.localStorage.getItem(TWA_STORAGE_KEY) === "1";
-        const knownVersion = Number(
-          window.localStorage.getItem(APK_VERSION_STORAGE_KEY) || "0"
-        );
+        const sessionTwaFlag =
+          window.sessionStorage.getItem(TWA_SESSION_KEY) === "1";
+        const knownVersion = capacitorNative
+          ? Number(window.localStorage.getItem(APK_VERSION_STORAGE_KEY) || "0")
+          : Number(
+              window.sessionStorage.getItem(APK_VERSION_STORAGE_KEY) || "0"
+            );
+        const effectiveVersion = apkParam > 0 ? apkParam : knownVersion;
         const dismissed =
           window.sessionStorage.getItem(DISMISS_SESSION_KEY) === "1";
 
-        if (isTwa && knownVersion < LATEST_APK_VERSION && !dismissed) {
+        if (
+          shouldShowApkUpdateBanner({
+            capacitorNative,
+            displayModeStandalone,
+            fromTwaReferrer,
+            sessionTwaFlag,
+            knownVersion: effectiveVersion,
+            latestVersion: LATEST_APK_VERSION,
+            dismissed,
+          })
+        ) {
           setVisible(true);
         }
       } catch {
