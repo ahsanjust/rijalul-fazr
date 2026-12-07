@@ -1,6 +1,16 @@
 "use client";
 
-import { FormEvent, MouseEvent, useEffect, useState } from "react";
+import {
+  FormEvent,
+  MouseEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -107,9 +117,6 @@ function writeEmailDraft(value: string): void {
 
 export default function LoginPage() {
   const [mode, setMode] = useState<"login" | "signup" | "reset">("login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
   const [gender, setGender] = useState<Gender>("male");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -117,32 +124,70 @@ export default function LoginPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const fullNameRef = useRef<HTMLInputElement>(null);
+  const toggleSnapshotRef = useRef<{
+    email: string;
+    password: string;
+    selStart: number | null;
+    selEnd: number | null;
+  } | null>(null);
+
   const configured = isSupabaseConfigured();
 
   useEffect(() => {
     const draft = readEmailDraft();
+    if (draft && emailRef.current && !emailRef.current.value) {
+      emailRef.current.value = draft;
+    }
     const err = new URLSearchParams(window.location.search).get("error");
-    if (!draft && err !== "oauth") return;
+    if (err !== "oauth") return;
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
-      if (draft) {
-        setEmail((prev) => prev || draft);
-      }
-      if (err === "oauth") {
-        setErrorMsg(
-          "Google লগইন সম্পন্ন হয়নি। আবার চেষ্টা করুন অথবা ইমেইল দিয়ে প্রবেশ করুন।"
-        );
-      }
+      setErrorMsg(
+        "Google লগইন সম্পন্ন হয়নি। আবার চেষ্টা করুন অথবা ইমেইল দিয়ে প্রবেশ করুন।"
+      );
     });
     return () => {
       active = false;
     };
   }, []);
 
-  function handleEmailChange(nextEmail: string) {
-    setEmail(nextEmail);
-    writeEmailDraft(nextEmail);
+  useIsomorphicLayoutEffect(() => {
+    const snap = toggleSnapshotRef.current;
+    if (!snap) return;
+    toggleSnapshotRef.current = null;
+
+    if (emailRef.current && snap.email && emailRef.current.value !== snap.email) {
+      emailRef.current.value = snap.email;
+    }
+    const passEl = passwordRef.current;
+    if (passEl) {
+      if (snap.password && passEl.value !== snap.password) {
+        passEl.value = snap.password;
+      }
+      if (snap.selStart !== null && snap.selEnd !== null) {
+        try {
+          passEl.setSelectionRange(snap.selStart, snap.selEnd);
+        } catch {
+          // Some WebView input modes disallow setSelectionRange briefly on type switch.
+        }
+      }
+    }
+  }, [showPassword]);
+
+  function handleTogglePassword() {
+    const passEl = passwordRef.current;
+    const emailEl = emailRef.current;
+    toggleSnapshotRef.current = {
+      email: emailEl?.value ?? "",
+      password: passEl?.value ?? "",
+      selStart: passEl?.selectionStart ?? null,
+      selEnd: passEl?.selectionEnd ?? null,
+    };
+    setShowPassword((prev) => !prev);
   }
 
   function handleGoogleClick(e: MouseEvent<HTMLAnchorElement>) {
@@ -202,18 +247,25 @@ export default function LoginPage() {
     setErrorMsg(null);
     setInfoMsg(null);
 
-    const trimmedEmail = email.trim();
+    const rawEmail = emailRef.current?.value ?? "";
+    const rawPassword = passwordRef.current?.value ?? "";
+    const rawFullName = fullNameRef.current?.value ?? "";
+    const trimmedEmail = rawEmail.trim();
+    if (trimmedEmail) {
+      writeEmailDraft(trimmedEmail);
+    }
+
     if (!trimmedEmail || !trimmedEmail.includes("@")) {
       setErrorMsg("অনুগ্রহ করে সঠিক ইমেইল লিখুন।");
       return;
     }
 
-    if (mode === "signup" && !fullName.trim()) {
+    if (mode === "signup" && !rawFullName.trim()) {
       setErrorMsg("অনুগ্রহ করে আপনার নাম লিখুন।");
       return;
     }
 
-    if (mode !== "reset" && password.length < 6) {
+    if (mode !== "reset" && rawPassword.length < 6) {
       setErrorMsg("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
       return;
     }
@@ -229,7 +281,7 @@ export default function LoginPage() {
       if (mode === "login") {
         const { data, error } = await supabase.auth.signInWithPassword({
           email: trimmedEmail,
-          password,
+          password: rawPassword,
         });
         if (error) {
           setErrorMsg(getLoginErrorMessage(error));
@@ -270,10 +322,10 @@ export default function LoginPage() {
       } else {
         const { data, error } = await supabase.auth.signUp({
           email: trimmedEmail,
-          password,
+          password: rawPassword,
           options: {
             data: {
-              full_name: fullName.trim() || trimmedEmail.split("@")[0],
+              full_name: rawFullName.trim() || trimmedEmail.split("@")[0],
               gender,
             },
           },
@@ -527,12 +579,12 @@ export default function LoginPage() {
                             aria-hidden="true"
                           />
                           <input
+                            ref={fullNameRef}
                             id="full-name"
                             type="text"
                             autoComplete="name"
                             required
-                            value={fullName}
-                            onChange={(e) => setFullName(e.target.value)}
+                            defaultValue=""
                             placeholder="যেমন: আহসান হাবিব"
                             className="rf-input !rounded-2xl !border-[color:var(--line-strong)] !bg-[var(--paper)]/70 py-3 pl-10 pr-4 placeholder:!text-[color:var(--ink-muted)]/65 focus:!bg-[var(--surface)]"
                           />
@@ -583,6 +635,7 @@ export default function LoginPage() {
                         aria-hidden="true"
                       />
                       <input
+                        ref={emailRef}
                         id="email"
                         type="email"
                         autoComplete="email"
@@ -590,8 +643,9 @@ export default function LoginPage() {
                         autoCorrect="off"
                         spellCheck={false}
                         required
-                        value={email}
-                        onChange={(e) => handleEmailChange(e.target.value)}
+                        defaultValue=""
+                        onInput={(e) => writeEmailDraft(e.currentTarget.value)}
+                        onChange={(e) => writeEmailDraft(e.currentTarget.value)}
                         placeholder="name@example.com"
                         className="rf-input !rounded-2xl !border-[color:var(--line-strong)] !bg-[var(--paper)]/70 py-3 pl-10 pr-4 placeholder:!text-[color:var(--ink-muted)]/65 focus:!bg-[var(--surface)]"
                       />
@@ -623,6 +677,7 @@ export default function LoginPage() {
                           aria-hidden="true"
                         />
                         <input
+                          ref={passwordRef}
                           id="password"
                           type={showPassword ? "text" : "password"}
                           autoComplete={
@@ -635,14 +690,15 @@ export default function LoginPage() {
                           spellCheck={false}
                           required
                           minLength={6}
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
+                          defaultValue=""
                           placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
                           className="rf-input !rounded-2xl !border-[color:var(--line-strong)] !bg-[var(--paper)]/70 py-3 pl-10 pr-11 placeholder:!text-[color:var(--ink-muted)]/65 focus:!bg-[var(--surface)]"
                         />
                         <button
                           type="button"
-                          onClick={() => setShowPassword((prev) => !prev)}
+                          onPointerDown={(e) => e.preventDefault()}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={handleTogglePassword}
                           aria-label={
                             showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"
                           }
