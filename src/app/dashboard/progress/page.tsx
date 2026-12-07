@@ -126,7 +126,7 @@ export default function ProgressPage() {
       if (!res.ok) return;
       const json = (await res.json()) as AnalyticsApiResponse;
       setCache(`analytics:${target}`, json);
-      saveOfflineAnalyticsSnapshot(target, json);
+      saveOfflineAnalyticsSnapshot(target, json, { updateLastMonth: false });
       setCachedMonths((prev) => ({ ...prev, [target]: json.days }));
       setPrevMonthCache((curr) => curr ?? json);
     } catch {
@@ -136,9 +136,17 @@ export default function ProgressPage() {
 
   useEffect(() => {
     let active = true;
-    const snap = boot.data ? null : readOfflineAnalyticsSnapshot();
-    const targetMonth = boot.month || snap?.data?.month || "";
-    const lbSnap = readOfflineLeaderboardSnapshot(targetMonth || undefined);
+    const currentAmalMonth = getAmalDateString(new Date()).slice(0, 7);
+    const targetMonth = boot.month || currentAmalMonth;
+    const offlineNow =
+      typeof navigator !== "undefined" && navigator.onLine === false;
+    const snap = boot.data
+      ? null
+      : readOfflineAnalyticsSnapshot(targetMonth) ??
+        (offlineNow ? readOfflineAnalyticsSnapshot() : null);
+    const lbSnap = readOfflineLeaderboardSnapshot(
+      snap?.data?.month || targetMonth
+    );
 
     queueMicrotask(() => {
       if (!active) return;
@@ -148,11 +156,9 @@ export default function ProgressPage() {
           ...prev,
           [snap.data.month]: snap.data.days,
         }));
-        if (snap.data.month) {
-          setMonth((prev) => prev || snap.data.month);
-        }
         setLoading(false);
       }
+      setMonth((prev) => prev || snap?.data?.month || targetMonth);
       if (lbSnap?.data) {
         setLeaderboard((prev) => prev ?? lbSnap.data);
         setLeaderboardLoading(false);

@@ -151,7 +151,8 @@ function writeTimedEntry<T>(
   keyPrefix: string,
   lastMonthKey: string,
   month: string,
-  data: T
+  data: T,
+  options?: { updateLastMonth?: boolean }
 ): void {
   const store = getStorage();
   if (!store || !month) return;
@@ -162,7 +163,9 @@ function writeTimedEntry<T>(
       savedAt: Date.now(),
     };
     store.setItem(`${keyPrefix}${month}`, JSON.stringify(entry));
-    store.setItem(lastMonthKey, month);
+    if (options?.updateLastMonth !== false) {
+      store.setItem(lastMonthKey, month);
+    }
   } catch {
     // Quota limits or blocked storage must never break the page.
   }
@@ -255,9 +258,16 @@ export function readOfflineProfileSnapshot(): OfflineProfileSnapshot | null {
  */
 export function saveOfflineAnalyticsSnapshot(
   month: string,
-  data: AnalyticsApiResponse
+  data: AnalyticsApiResponse,
+  options?: { updateLastMonth?: boolean }
 ): void {
-  writeTimedEntry(ANALYTICS_KEY_PREFIX, ANALYTICS_LAST_MONTH_KEY, month, data);
+  writeTimedEntry(
+    ANALYTICS_KEY_PREFIX,
+    ANALYTICS_LAST_MONTH_KEY,
+    month,
+    data,
+    options
+  );
 }
 
 /**
@@ -279,13 +289,15 @@ export function readOfflineAnalyticsSnapshot(
  */
 export function saveOfflineLeaderboardSnapshot(
   month: string,
-  data: LeaderboardResponse
+  data: LeaderboardResponse,
+  options?: { updateLastMonth?: boolean }
 ): void {
   writeTimedEntry(
     LEADERBOARD_KEY_PREFIX,
     LEADERBOARD_LAST_MONTH_KEY,
     month,
-    data
+    data,
+    options
   );
 }
 

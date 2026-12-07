@@ -329,6 +329,14 @@ test("profile, analytics, and leaderboard offline snapshots round-trip and clear
   } as unknown as AnalyticsApiResponse;
 
   saveOfflineAnalyticsSnapshot("2026-12", analyticsSample);
+  // Background prefetch of previous month must not hijack the default last-viewed month.
+  saveOfflineAnalyticsSnapshot(
+    "2026-11",
+    { ...analyticsSample, month: "2026-11" },
+    { updateLastMonth: false }
+  );
+  assert.equal(readOfflineAnalyticsSnapshot()?.data.month, "2026-12");
+  assert.equal(readOfflineAnalyticsSnapshot("2026-11")?.data.month, "2026-11");
 
   const selfEntry: LeaderboardResponse["topEntries"][number] = {
     rank: 1,
