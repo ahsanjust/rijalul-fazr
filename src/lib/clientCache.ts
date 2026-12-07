@@ -33,6 +33,12 @@ export function hasCache(key: string): boolean {
   return store.has(key);
 }
 
+export function isCacheFresh(key: string, maxAgeMs: number): boolean {
+  const entry = getCache<unknown>(key);
+  if (!entry) return false;
+  return Date.now() - entry.updatedAt < maxAgeMs;
+}
+
 export function invalidateCache(key: string): void {
   if (!isBrowser()) return;
   store.delete(key);

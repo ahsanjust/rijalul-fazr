@@ -32,7 +32,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { getCache, invalidatePrefix, setCache } from "@/lib/clientCache";
+import { getCache, invalidatePrefix, isCacheFresh, setCache } from "@/lib/clientCache";
 import {
   clearOfflineDailySnapshots,
   readOfflineDailySnapshot,
@@ -371,7 +371,7 @@ export function ProfileView() {
           );
           setLoading(false);
         }
-      } else {
+      } else if (!isCacheFresh(PROFILE_CACHE_KEY, 60_000)) {
         void loadProfile();
       }
     });

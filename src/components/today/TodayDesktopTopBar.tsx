@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Bell, CircleHelp, CloudOff } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { bn } from "@/lib/i18n/todayBn";
@@ -25,6 +27,11 @@ export function TodayDesktopTopBar({
   onOpenHelp,
   onOpenNotifications,
 }: TodayDesktopTopBarProps) {
+  const router = useRouter();
+  useEffect(() => {
+    for (const tab of DESKTOP_TABS) router.prefetch(tab.href);
+  }, [router]);
+
   const bellLabel =
     unreadCount > 0
       ? `${bn.appBar.notifications}, ${bn.appBar.unread(unreadCount)}`

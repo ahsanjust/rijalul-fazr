@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
 import { ProgressScreenView } from "@/components/progress/v2/ProgressScreenView";
-import { getCache, setCache } from "@/lib/clientCache";
+import { getCache, isCacheFresh, setCache } from "@/lib/clientCache";
 import { bn } from "@/lib/i18n/progressBn";
 import type { LeaderboardResponse } from "@/lib/leaderboard";
 import {
@@ -47,7 +47,9 @@ export default function ProgressPage() {
 
   const [month, setMonth] = useState(boot.month);
   const [data, setData] = useState<AnalyticsApiResponse | null>(boot.data);
-  const [campaign, setCampaign] = useState<CampaignSettings | null>(null);
+  const [campaign, setCampaign] = useState<CampaignSettings | null>(
+    () => getCache<CampaignSettings>("campaign")?.data ?? null
+  );
   const [leaderboard, setLeaderboard] = useState<LeaderboardResponse | null>(
     () =>
       boot.month
@@ -86,11 +88,15 @@ export default function ProgressPage() {
   }, [leaderboard]);
 
   useEffect(() => {
+    if (isCacheFresh("campaign", 5 * 60_000)) return;
     let active = true;
     fetch("/api/campaign", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((c: CampaignSettings | null) => {
-        if (active && c) setCampaign(c);
+        if (active && c) {
+          setCache("campaign", c);
+          setCampaign(c);
+        }
       })
       .catch(() => null);
     return () => {
@@ -170,6 +176,15 @@ export default function ProgressPage() {
   useEffect(() => {
     if (deferInitialLoadRef.current) {
       deferInitialLoadRef.current = false;
+      return;
+    }
+
+    if (
+      retryCount === 0 &&
+      month &&
+      isCacheFresh(`analytics:${month}`, 45_000) &&
+      isCacheFresh(`leaderboard:${month}`, 45_000)
+    ) {
       return;
     }
 

@@ -8,7 +8,7 @@ import {
   getSavedReportLanguage,
   saveReportLanguage,
   type ReportLanguage,
-} from "@/lib/pdfReport";
+} from "@/lib/reportPrefs";
 
 export interface ReportCardProps {
   analytics: AnalyticsApiResponse;

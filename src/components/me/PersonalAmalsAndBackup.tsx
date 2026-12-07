@@ -11,7 +11,6 @@ import {
   serializeCustomAmalsBackup,
   subscribeCustomAmals,
 } from "@/lib/customAmals";
-import { downloadUserMonthlyPdfReport } from "@/lib/pdfReport";
 import { readOfflineAnalyticsSnapshot } from "@/lib/offlineSnapshot";
 import { toBanglaNumber } from "@/lib/scoring";
 import type { AnalyticsApiResponse } from "@/app/api/analytics/route";
@@ -95,6 +94,7 @@ export const PersonalAmalsAndBackup = memo(function PersonalAmalsAndBackup({
         );
       }
 
+      const { downloadUserMonthlyPdfReport } = await import("@/lib/pdfReport");
       await downloadUserMonthlyPdfReport(json, { userName });
       setBackupMsg("মাসিক পিডিএফ রিপোর্ট ডাউনলোড হয়েছে।");
     } catch (error) {

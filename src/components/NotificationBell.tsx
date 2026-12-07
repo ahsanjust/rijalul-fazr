@@ -10,8 +10,12 @@ import {
   UserCheck,
 } from "lucide-react";
 import { DialogShell } from "@/components/ui";
+import { getCache, isCacheFresh, setCache } from "@/lib/clientCache";
 import { toBanglaNumber } from "@/lib/scoring";
 import type { AppNotification, NotificationKind } from "@/types/amal";
+
+const NOTIF_CACHE_KEY = "notifications:list";
+const NOTIF_FRESH_MS = 60_000;
 
 const KIND_META: Record<
   NotificationKind,
@@ -74,8 +78,17 @@ export function NotificationBell({
   };
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState(false);
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [notifications, setNotifications] = useState<AppNotification[]>(
+    () =>
+      getCache<{ notifications?: AppNotification[] }>(NOTIF_CACHE_KEY)?.data
+        ?.notifications ?? []
+  );
+  const [unreadCount, setUnreadCount] = useState(
+    () =>
+      Number(
+        getCache<{ unreadCount?: number }>(NOTIF_CACHE_KEY)?.data?.unreadCount
+      ) || 0
+  );
   const [markingAll, setMarkingAll] = useState(false);
 
   const onUnreadCountChangeRef = useRef(onUnreadCountChange);
@@ -91,6 +104,9 @@ export function NotificationBell({
         notifications?: AppNotification[];
         unreadCount?: number;
       } | null;
+      if (json && Array.isArray(json.notifications)) {
+        setCache(NOTIF_CACHE_KEY, json);
+      }
       return json;
     } catch {
       return null;
@@ -99,6 +115,19 @@ export function NotificationBell({
 
   useEffect(() => {
     let active = true;
+    const cached = getCache<{
+      notifications?: AppNotification[];
+      unreadCount?: number;
+    }>(NOTIF_CACHE_KEY)?.data;
+    if (cached && Array.isArray(cached.notifications)) {
+      onUnreadCountChangeRef.current?.(Number(cached.unreadCount) || 0);
+    }
+    if (isCacheFresh(NOTIF_CACHE_KEY, NOTIF_FRESH_MS)) {
+      return () => {
+        active = false;
+      };
+    }
+
     void fetchNotifications().then((json) => {
       if (!active || !json || !Array.isArray(json.notifications)) return;
       setNotifications(json.notifications);

@@ -98,6 +98,11 @@ export function MobileHeader({ onOpenHelp }: { onOpenHelp?: () => void } = {}) {
 export function DesktopTopNav({ onOpenHelp }: { onOpenHelp?: () => void } = {}) {
   const pathname = usePathname();
   const router = useRouter();
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    queueMicrotask(() => setPendingHref(null));
+  }, [pathname]);
 
   useEffect(() => {
     for (const item of NAV_ITEMS) router.prefetch(item.href);
@@ -116,15 +121,20 @@ export function DesktopTopNav({ onOpenHelp }: { onOpenHelp?: () => void } = {}) 
           className="flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] p-1"
         >
           {NAV_ITEMS.map((item) => {
-            const isActive =
+            const matchesPath =
               item.href === "/dashboard"
                 ? pathname === "/dashboard"
                 : pathname.startsWith(item.href);
+            const isActive = pendingHref ? pendingHref === item.href : matchesPath;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                aria-current={isActive ? "page" : undefined}
+                prefetch={true}
+                onClick={() => {
+                  if (!matchesPath) setPendingHref(item.href);
+                }}
+                aria-current={matchesPath ? "page" : undefined}
                 className={`inline-flex min-h-10 items-center rounded-full px-4 text-[15px] font-semibold transition-colors ${
                   isActive
                     ? "bg-[var(--brand)] text-[var(--on-brand)] shadow-xs"
@@ -176,6 +186,11 @@ export function DashboardFrame({ children }: { children: React.ReactNode }) {
 export function BottomNav({ embedded = false }: { embedded?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    queueMicrotask(() => setPendingHref(null));
+  }, [pathname]);
 
   useEffect(() => {
     for (const item of NAV_ITEMS) router.prefetch(item.href);
@@ -191,16 +206,21 @@ export function BottomNav({ embedded = false }: { embedded?: boolean }) {
     >
       <div className="mx-auto grid h-[64px] max-w-md grid-cols-3 gap-1.5 px-3 py-1.5">
         {NAV_ITEMS.map((item) => {
-          const isActive =
+          const matchesPath =
             item.href === "/dashboard"
               ? pathname === "/dashboard"
               : pathname.startsWith(item.href);
+          const isActive = pendingHref ? pendingHref === item.href : matchesPath;
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
-              aria-current={isActive ? "page" : undefined}
+              prefetch={true}
+              onClick={() => {
+                if (!matchesPath) setPendingHref(item.href);
+              }}
+              aria-current={matchesPath ? "page" : undefined}
               className={`flex min-h-[48px] items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-colors ${
                 isActive
                   ? "bg-[var(--brand-tint)] text-[var(--ink)]"

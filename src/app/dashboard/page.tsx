@@ -60,6 +60,7 @@ import {
 import {
   getCache,
   invalidatePrefix,
+  isCacheFresh,
   setCache,
 } from "@/lib/clientCache";
 import {
@@ -454,6 +455,7 @@ export default function DashboardTodayPage() {
 
         invalidatePrefix("analytics:");
         invalidatePrefix("leaderboard:");
+        invalidatePrefix("profile");
 
         if (
           aliveRef.current &&
@@ -579,6 +581,13 @@ export default function DashboardTodayPage() {
 
     let active = true;
     const requestedDate = selectedDate;
+    if (
+      reloadNonce === 0 &&
+      requestedDate &&
+      isCacheFresh(`daily:${requestedDate}`, 20_000)
+    ) {
+      return;
+    }
     const seqAtStart = requestedDate
       ? seqByDateRef.current.get(requestedDate) ?? 0
       : -1;
