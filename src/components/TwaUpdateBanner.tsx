@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { Download, Sparkles, X } from "lucide-react";
 import { isCapacitorNative } from "@/lib/capacitorClient";
 
-const LATEST_APK_VERSION = 3;
+const LATEST_APK_VERSION = 4;
 const APK_DOWNLOAD_URL = "/downloads/rijalul-fazr-v3.apk";
 const TWA_PACKAGE_REFERRER = "android-app://bond.rijalul_fazr.app";
 const TWA_STORAGE_KEY = "rf_is_twa";
 const APK_VERSION_STORAGE_KEY = "rf_apk_version";
-const DISMISS_SESSION_KEY = "rf_apk_update_dismissed_v3";
+const DISMISS_SESSION_KEY = "rf_apk_update_dismissed_v4";
 
 /**
  * Detects whether the user is running inside an older Android APK (`v1` / `v2`)
@@ -31,19 +31,18 @@ export function TwaUpdateBanner() {
         const params = new URLSearchParams(window.location.search);
         const apkParam = Number(params.get("apk") || "0");
 
-        if (isCapacitorNative() || apkParam >= LATEST_APK_VERSION) {
+        if (apkParam > 0) {
           window.localStorage.setItem(TWA_STORAGE_KEY, "1");
-          window.localStorage.setItem(
-            APK_VERSION_STORAGE_KEY,
-            String(Math.max(apkParam, LATEST_APK_VERSION))
-          );
+          window.localStorage.setItem(APK_VERSION_STORAGE_KEY, String(apkParam));
           params.delete("apk");
           const nextQuery = params.toString();
           const cleanUrl = `${window.location.pathname}${
             nextQuery ? `?${nextQuery}` : ""
           }${window.location.hash}`;
           window.history.replaceState(null, "", cleanUrl);
-          return;
+          if (apkParam >= LATEST_APK_VERSION) {
+            return;
+          }
         }
 
         const fromTwaReferrer = document.referrer.startsWith(
@@ -54,6 +53,7 @@ export function TwaUpdateBanner() {
         }
 
         const isTwa =
+          isCapacitorNative() ||
           fromTwaReferrer ||
           window.localStorage.getItem(TWA_STORAGE_KEY) === "1";
         const knownVersion = Number(
@@ -101,7 +101,7 @@ export function TwaUpdateBanner() {
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[var(--ink)]">
-                  অ্যাপের নতুন ভার্সন এসেছে (v1.1.0)
+                  অ্যাপের নতুন ভার্সন এসেছে (v1.1.3)
                 </p>
                 <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--ink-muted)]">
                   {downloadStarted

@@ -26,14 +26,48 @@ export interface NaflSheetProps {
  */
 export function NaflSheet({ open, details, readOnly = false, onToggle, onClose }: NaflSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const onCloseRef = useRef(onClose);
+  const pushedHistoryRef = useRef(false);
   const titleId = useId();
   const captionId = useId();
 
   useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+
+    if (open) {
+      if (!dialog.open) dialog.showModal();
+      try {
+        window.history.pushState({ rfSheet: "nafl" }, "");
+        pushedHistoryRef.current = true;
+      } catch {
+        pushedHistoryRef.current = false;
+      }
+
+      const handlePopState = () => {
+        if (pushedHistoryRef.current) {
+          pushedHistoryRef.current = false;
+          onCloseRef.current();
+        }
+      };
+      window.addEventListener("popstate", handlePopState);
+      return () => {
+        window.removeEventListener("popstate", handlePopState);
+        if (
+          pushedHistoryRef.current &&
+          window.history.state?.rfSheet === "nafl"
+        ) {
+          pushedHistoryRef.current = false;
+          window.history.back();
+        }
+      };
+    }
+
+    if (dialog.open) dialog.close();
   }, [open]);
 
   return (

@@ -55,9 +55,18 @@ export function DailyNote({
 }: DailyNoteProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const caretRef = useRef<number | null>(null);
+  const isComposingRef = useRef(false);
+  const [isComposing, setIsComposing] = useState(false);
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const [syncedValue, setSyncedValue] = useState(value);
   const titleId = useId();
   const bodyId = useId();
+
+  if (value !== syncedValue && !isComposing) {
+    setSyncedValue(value);
+    setDraft(value);
+  }
 
   // Put the caret after an inserted prompt once React has committed the new value.
   useLayoutEffect(() => {
@@ -66,19 +75,22 @@ export function DailyNote({
       el.setSelectionRange(caretRef.current, caretRef.current);
       caretRef.current = null;
     }
-  }, [value]);
+  }, [draft]);
 
   const insertPrompt = (prompt: string) => {
     const el = textareaRef.current;
     const focused = el !== null && document.activeElement === el;
-    const start = focused ? (el.selectionStart ?? value.length) : value.length;
-    const end = focused ? (el.selectionEnd ?? start) : value.length;
-    const before = value.slice(0, start);
-    const after = value.slice(end);
+    const start = focused ? (el.selectionStart ?? draft.length) : draft.length;
+    const end = focused ? (el.selectionEnd ?? start) : draft.length;
+    const before = draft.slice(0, start);
+    const after = draft.slice(end);
     const lead = before && !before.endsWith("\n") ? "\n" : "";
     const inserted = `${lead}${prompt}\n`;
+    const next = before + inserted + after;
     caretRef.current = before.length + inserted.length;
-    onChange(before + inserted + after);
+    setDraft(next);
+    setSyncedValue(next);
+    onChange(next);
     el?.focus();
   };
 
@@ -97,12 +109,38 @@ export function DailyNote({
       className="rf-note-field"
       lang="bn"
       rows={4}
-      value={value}
+      value={draft}
       placeholder={bn.note.placeholder}
       aria-label={variant === "endOfDay" ? bn.note.endOfDayTitle : bn.note.rowTitle}
-      onChange={(event) => onChange(event.target.value)}
+      onCompositionStart={() => {
+        isComposingRef.current = true;
+        setIsComposing(true);
+      }}
+      onCompositionEnd={(event) => {
+        isComposingRef.current = false;
+        setIsComposing(false);
+        const next = event.currentTarget.value;
+        setDraft(next);
+        setSyncedValue(next);
+        onChange(next);
+      }}
+      onChange={(event) => {
+        const next = event.target.value;
+        setDraft(next);
+        const composing =
+          isComposingRef.current ||
+          Boolean((event.nativeEvent as InputEvent | undefined)?.isComposing);
+        if (!composing) {
+          setSyncedValue(next);
+          onChange(next);
+        }
+      }}
       onFocus={handleFocus}
-      onBlur={() => onFocusChange?.(false)}
+      onBlur={() => {
+        isComposingRef.current = false;
+        setIsComposing(false);
+        onFocusChange?.(false);
+      }}
     />
   );
 

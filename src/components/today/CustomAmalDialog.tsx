@@ -46,7 +46,6 @@ export function CustomAmalDialog({
             onChange={(e) => setTitle(e.target.value)}
             placeholder="যেমন: ১০০ বার দরূদ শরিফ বা ইস্তিগফার"
             className="rf-input w-full"
-            autoFocus
           />
         </label>
 

@@ -9,7 +9,6 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Award,
@@ -174,7 +173,6 @@ function ProfileFooter() {
 }
 
 export function ProfileView() {
-  const router = useRouter();
   const themePreference = useSyncExternalStore(
     subscribeToTheme,
     readThemePreference,
@@ -510,8 +508,7 @@ export function ProfileView() {
       } catch {
         // Cache storage is unavailable in some browsers.
       }
-      router.push("/login");
-      router.refresh();
+      window.location.replace("/login");
     }
   }
 

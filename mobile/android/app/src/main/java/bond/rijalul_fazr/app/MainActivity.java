@@ -1,8 +1,10 @@
 package bond.rijalul_fazr.app;
 
+import android.Manifest;
 import android.app.DownloadManager;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -34,6 +36,8 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
@@ -299,6 +303,10 @@ public class MainActivity extends BridgeActivity {
                     return;
                 }
 
+                if (!ensureLegacyStoragePermission()) {
+                    return;
+                }
+
                 try {
                     DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
                     if (mimeType != null && !mimeType.isEmpty()) {
@@ -355,6 +363,9 @@ public class MainActivity extends BridgeActivity {
         public boolean saveBase64File(String base64Data, String rawFilename, String rawMimeType) {
             try {
                 if (base64Data == null || base64Data.isEmpty()) {
+                    return false;
+                }
+                if (!ensureLegacyStoragePermission()) {
                     return false;
                 }
                 String safeFilename = sanitizeFilename(rawFilename);
@@ -428,6 +439,33 @@ public class MainActivity extends BridgeActivity {
             fos.write(bytes);
             fos.flush();
         }
+    }
+
+    private boolean ensureLegacyStoragePermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return true;
+        }
+        if (
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            return true;
+        }
+        runOnUiThread(() -> {
+            ActivityCompat.requestPermissions(
+                MainActivity.this,
+                new String[] { Manifest.permission.WRITE_EXTERNAL_STORAGE },
+                1001
+            );
+            Toast.makeText(
+                MainActivity.this,
+                "ডাউনলোডের জন্য স্টোরেজ অনুমতি দিয়ে আবার চেষ্টা করুন",
+                Toast.LENGTH_LONG
+            ).show();
+        });
+        return false;
     }
 
     private static String sanitizeFilename(String raw) {

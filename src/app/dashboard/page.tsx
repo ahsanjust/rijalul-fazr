@@ -93,6 +93,7 @@ import {
   writePendingLog,
 } from "@/lib/pendingLogs";
 import { getDayTimeline, getPhase } from "@/lib/prayerPhase";
+import { isCapacitorNative } from "@/lib/capacitorClient";
 import { useRegionPrayerSchedules } from "@/lib/prayerScheduleClient";
 import {
   formatMinutesToBangla,
@@ -1082,6 +1083,15 @@ export default function DashboardTodayPage() {
 
   const handleOpenReader = useCallback((kind: ReaderKind) => {
     if (kind === "adhkar") {
+      const browserPlugin = window.Capacitor?.Plugins?.Browser;
+      if (isCapacitorNative() && browserPlugin?.open) {
+        void browserPlugin
+          .open({ url: MORNING_EVENING_DUA_PDF_URL, toolbarColor: "#0e3f2d" })
+          .catch(() => {
+            window.open(MORNING_EVENING_DUA_PDF_URL, "_blank", "noopener,noreferrer");
+          });
+        return;
+      }
       window.open(MORNING_EVENING_DUA_PDF_URL, "_blank", "noopener,noreferrer");
       return;
     }

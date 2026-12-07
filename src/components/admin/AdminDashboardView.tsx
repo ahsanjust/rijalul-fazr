@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
@@ -77,7 +76,6 @@ function getDaysSinceLastLog(
 }
 
 export function AdminDashboardView() {
-  const router = useRouter();
   const [month, setMonth] = useState("");
   const [showAllOutreach, setShowAllOutreach] = useState(false);
   const [prefillNotif, setPrefillNotif] = useState<PrefillAdminNotification | null>(null);
@@ -196,8 +194,7 @@ export function AdminDashboardView() {
       } catch {
         // Cache storage is unavailable in some browsers.
       }
-      router.push("/login");
-      router.refresh();
+      window.location.replace("/login");
     }
   }
 

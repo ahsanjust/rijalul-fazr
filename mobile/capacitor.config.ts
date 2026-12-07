@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: "Rijalul Fazr",
   webDir: "www",
   server: {
-    url: "https://www.rijalul-fazr.bond/dashboard?apk=3",
+    url: "https://www.rijalul-fazr.bond/dashboard?apk=4",
     errorPath: "offline.html",
     allowNavigation: [
       "www.rijalul-fazr.bond",
