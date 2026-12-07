@@ -245,7 +245,10 @@ export function ProgressScreenView({
                   isOffline={isOffline}
                   onRetry={onRetryLeaderboard}
                   previewLimit={3}
-                  onOpenFull={() => setSegment("community")}
+                  onOpenFull={() => {
+                    setSegment("community");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
                 />
               </div>
 

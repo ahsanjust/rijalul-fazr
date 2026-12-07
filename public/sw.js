@@ -2,7 +2,7 @@
 // fallback. Never caches auth, API, admin, or login traffic.
 
 const STATIC_CACHE = "rf-static-v2";
-const PAGE_CACHE = "rf-pages-v1";
+const PAGE_CACHE = "rf-pages-v2";
 
 const OFFLINE_URL = "/offline.html";
 const DASHBOARD_URL = "/dashboard";
@@ -156,32 +156,41 @@ async function handleStaticAsset(request) {
   return response;
 }
 
-async function handleDashboardNavigation(event, request, pathname) {
+async function handleDashboardNavigation(_event, request, pathname) {
   const cachedPage = await caches.match(pathname, {
     cacheName: PAGE_CACHE,
   });
 
-  const networkPromise = (async () => {
-    const response = await fetch(request);
+  // Always prefer fresh server HTML while online so new deploys take effect
+  // immediately; fall back to cached shell if offline or timing out.
+  const controller = cachedPage ? new AbortController() : null;
+  const timeoutId = controller
+    ? setTimeout(() => controller.abort(), 3500)
+    : null;
+
+  try {
+    const response = await fetch(
+      request,
+      controller ? { signal: controller.signal } : undefined
+    );
+    if (timeoutId) clearTimeout(timeoutId);
 
     if (isSafeCacheableDashboardResponse(response, pathname)) {
       const cache = await caches.open(PAGE_CACHE);
       await cache.put(pathname, response.clone());
-    } else if (response && response.redirected && getSafeFinalPath(response) === "/login") {
+    } else if (
+      response &&
+      response.redirected &&
+      getSafeFinalPath(response) === "/login"
+    ) {
       await caches.delete(PAGE_CACHE);
     }
 
     return response;
-  })();
-
-  if (cachedPage) {
-    event.waitUntil(networkPromise.catch(() => undefined));
-    return cachedPage;
-  }
-
-  try {
-    return await networkPromise;
   } catch (error) {
+    if (timeoutId) clearTimeout(timeoutId);
+    if (cachedPage) return cachedPage;
+
     const offlinePage = await caches.match(OFFLINE_URL, {
       cacheName: STATIC_CACHE,
     });

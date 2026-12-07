@@ -73,11 +73,15 @@ export default function ProgressPage() {
   >(() => (boot.data ? { [boot.data.month]: boot.data.days } : {}));
   const [prevMonthCache, setPrevMonthCache] =
     useState<AnalyticsApiResponse | null>(null);
+  const [storageHydrated, setStorageHydrated] = useState(false);
 
   const prefetchedRef = useRef<Set<string>>(new Set());
   const dataMonthRef = useRef<string>(boot.data?.month ?? "");
-  const lbMonthRef = useRef<string>(boot.month);
-  const deferInitialLoadRef = useRef(false);
+  const lbMonthRef = useRef<string>(
+    boot.month && getCache<LeaderboardResponse>(`leaderboard:${boot.month}`)?.data
+      ? boot.month
+      : ""
+  );
 
   useEffect(() => {
     dataMonthRef.current = data?.month ?? "";
@@ -131,36 +135,35 @@ export default function ProgressPage() {
   }, []);
 
   useEffect(() => {
-    if (boot.data) return;
-    const snap = readOfflineAnalyticsSnapshot();
-    if (!snap?.data) return;
-
     let active = true;
-    if (snap.data.month) {
-      deferInitialLoadRef.current = true;
-    }
+    const snap = boot.data ? null : readOfflineAnalyticsSnapshot();
+    const targetMonth = boot.month || snap?.data?.month || "";
+    const lbSnap = readOfflineLeaderboardSnapshot(targetMonth || undefined);
+
     queueMicrotask(() => {
       if (!active) return;
-      setData(snap.data);
-      setCachedMonths((prev) => ({
-        ...prev,
-        [snap.data.month]: snap.data.days,
-      }));
-      if (snap.data.month) {
-        setMonth((prev) => prev || snap.data.month);
+      if (snap?.data) {
+        setData(snap.data);
+        setCachedMonths((prev) => ({
+          ...prev,
+          [snap.data.month]: snap.data.days,
+        }));
+        if (snap.data.month) {
+          setMonth((prev) => prev || snap.data.month);
+        }
+        setLoading(false);
       }
-      const lbSnap = readOfflineLeaderboardSnapshot(snap.data.month || undefined);
       if (lbSnap?.data) {
-        setLeaderboard(lbSnap.data);
+        setLeaderboard((prev) => prev ?? lbSnap.data);
         setLeaderboardLoading(false);
       }
-      setLoading(false);
+      setStorageHydrated(true);
     });
 
     return () => {
       active = false;
     };
-  }, [boot.data]);
+  }, [boot.data, boot.month]);
 
   useEffect(() => {
     const handleOnline = () => setRetryCount((c) => c + 1);
@@ -174,17 +177,18 @@ export default function ProgressPage() {
   }, []);
 
   useEffect(() => {
-    if (deferInitialLoadRef.current) {
-      deferInitialLoadRef.current = false;
-      return;
-    }
+    if (!storageHydrated) return;
 
-    if (
-      retryCount === 0 &&
-      month &&
-      isCacheFresh(`analytics:${month}`, 45_000) &&
-      isCacheFresh(`leaderboard:${month}`, 45_000)
-    ) {
+    const hasFreshAnalytics =
+      Boolean(month) &&
+      dataMonthRef.current === month &&
+      isCacheFresh(`analytics:${month}`, 45_000);
+    const hasFreshLeaderboard =
+      Boolean(month) &&
+      lbMonthRef.current === month &&
+      isCacheFresh(`leaderboard:${month}`, 45_000);
+
+    if (retryCount === 0 && hasFreshAnalytics && hasFreshLeaderboard) {
       return;
     }
 
@@ -313,7 +317,7 @@ export default function ProgressPage() {
     return () => {
       active = false;
     };
-  }, [month, prefetchMonth, retryCount]);
+  }, [month, prefetchMonth, retryCount, storageHydrated]);
 
   const dataMonth = data?.month ?? null;
   const resolvedPrevMonth = useMemo(() => {
@@ -522,7 +526,11 @@ export default function ProgressPage() {
       leaderboardError={leaderboardError}
       isOffline={isOfflineNotice}
       isStale={Boolean(loadError && data)}
-      onRetryLeaderboard={() => setRetryCount((c) => c + 1)}
+      onRetryLeaderboard={() => {
+        setLeaderboardError(false);
+        setLeaderboardLoading(true);
+        setRetryCount((c) => c + 1);
+      }}
       onJumpToMonth={goToMonth}
     />
   );

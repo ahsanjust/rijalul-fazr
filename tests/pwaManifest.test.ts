@@ -64,7 +64,7 @@ test("service worker ships logout cache clearing for authenticated pages", () =>
   assert.ok(sw.includes("WARM_DASHBOARD_ROUTES"));
   assert.ok(sw.includes("/dashboard/progress"));
   assert.ok(sw.includes("/dashboard/me"));
-  assert.ok(sw.includes("rf-pages-v1"));
+  assert.ok(sw.includes("rf-pages-v2"));
   assert.ok(sw.includes("rf-static-v2"));
   assert.ok(sw.includes("/offline.html"));
   assert.ok(sw.includes("/icon-maskable"));

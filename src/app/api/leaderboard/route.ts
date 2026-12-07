@@ -117,5 +117,7 @@ export async function GET(request: NextRequest) {
     limit: 15,
   });
 
-  return NextResponse.json(leaderboard);
+  return NextResponse.json(leaderboard, {
+    headers: { "Cache-Control": "no-store, max-age=0" },
+  });
 }
